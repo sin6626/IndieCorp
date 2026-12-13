@@ -300,7 +300,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     5. `INDICORP_LOCAL_SIM_BAD_JSON=1` 下资产请求触发 1 次重试后标 `structureIncomplete`；`pricing` 主推价等于 `newUserPrice`。
     6. `lang=ja` 的请求在本地模拟下返回日文模板。
 
-- [ ] **N10** `[Main]` 对局控制器、单一日历时钟与存档恢复
+- [x] **N10** `[Main]` 对局控制器、单一日历时钟与存档恢复
   - 合并自：T16、T19 的存档部分。落实 R13、R21。
   - 范围：`apps/web/src/core/game/controller.ts`、`apps/web/src/core/game/clock.ts`、`apps/web/src/core/game/useGame.ts`、`apps/web/src/core/game/save.ts`、`apps/web/src/core/game/controller.test.ts`、`apps/web/src/core/game/save.test.ts`。
   - 依据：PRD 5.2~5.4、15；TS 2 第 3 项契约。
