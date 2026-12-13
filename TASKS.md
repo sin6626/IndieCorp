@@ -350,7 +350,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     6. 导出单测：产品名「我的产品」的 slug 为 `product`；包含 PRD 10.3 中 v1 适用的 6 个章节；生成中的资产标注「生成中，未收录」。
     7. 启动本地模拟编排服务后，`node --experimental-eventsource scripts/e2e-local.ts` 打完一局，输出 10 份资产、0 次「发言未送达」，每份资产的来源都是 `local-sim`；加 `INDICORP_LOCAL_SIM_FAIL=stance:2` 再跑一次，日志显示该次重试。验完关闭服务。
 
-- [ ] **N13** `[UI]` 首页、开局阵容页与面试抽屉
+- [x] **N13** `[UI]` 首页、开局阵容页与面试抽屉
   - 合并自：T21、T22。落实 R14 渲染组件、R15 语言标签与地址链接。
   - 范围：`apps/web/src/screens/home/**`、`apps/web/src/screens/lineup/**`、`apps/web/src/ui/RichText.tsx`、`apps/web/src/ui/Receipt.tsx`、`apps/web/src/i18n/ui/**`。
   - 设计依据：UI 2.1「回执行」、3.5、3.6「页面清单」「长文本」「固定锚定」中的开局按钮与提示行、3.8；PRD 4.1~4.3、7.1、7.4、13、15、16「隐私」。

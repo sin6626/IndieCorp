@@ -1,5 +1,7 @@
-import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router';
+import { lazy, Suspense, useLayoutEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router';
+import { HomeScreen } from '../screens/home/HomeScreen.tsx';
+import { PlayRoute } from './PlayRoute.tsx';
 
 // 只在开发环境注册。生产构建里 import.meta.env.DEV 是字面量 false，
 // 这个动态导入和下面的 <Route> 都会被摇掉，dist 里没有 /dev/ui。
@@ -10,10 +12,15 @@ function Placeholder({ name }: { name: string }) {
 }
 
 export function AppRoutes() {
+  // BrowserRouter 不管滚动位置：换页时回到顶部，否则从首页表单处点「开始经营」，阵容页会停在半截。
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
   return (
     <Routes>
-      <Route path="/" element={<Placeholder name="home" />} />
-      <Route path="/play" element={<Placeholder name="play" />} />
+      <Route path="/" element={<HomeScreen />} />
+      <Route path="/play" element={<PlayRoute />} />
       <Route path="/leaderboard" element={<Placeholder name="leaderboard" />} />
       <Route path="/list-agent" element={<Placeholder name="list-agent" />} />
       <Route path="/r/:id" element={<Placeholder name="share" />} />

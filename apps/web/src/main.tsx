@@ -8,10 +8,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
 import { AppRoutes } from './app/routes.tsx';
+import { RuntimeProvider } from './app/runtime.tsx';
 import { bootstrap } from './core/index.ts';
 import { TooltipProvider } from './ui/Tooltip.tsx';
 
-bootstrap();
+const runtime = bootstrap();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html 缺少 #root');
@@ -21,9 +22,11 @@ createRoot(root).render(
     <MotionConfig reducedMotion="user">
       <LucideProvider size={16} strokeWidth={1.5} nonScalingStroke>
         <TooltipProvider>
-          <BrowserRouter>
-            <AppRoutes />
-          </BrowserRouter>
+          <RuntimeProvider runtime={runtime}>
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </RuntimeProvider>
         </TooltipProvider>
       </LucideProvider>
     </MotionConfig>

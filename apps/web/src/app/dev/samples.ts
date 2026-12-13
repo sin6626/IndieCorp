@@ -78,6 +78,8 @@ const zh = {
   longEnding: '高估值收到大厂收购邀约',
   longAi:
     'RelayPost 的用户多是独立开发者，对订阅价格极其敏感，$9 才是不用开会就能刷卡的冲动价。先用低价把候补名单里的 412 人尽快转成付费用户，拿到真实的留存曲线和口碑，再在第 13 天按功能分档涨价。我反对 C：$79 会把最早愿意替我们宣传的那批人挡在门外，而且我们现在也没有专职销售团队。',
+  aiRich:
+    '定位上我反对 <b>全量铺开</b>，<script>alert(1)</script> 只会显示成文字。\n**先打一个细分**，理由有两条：\n- 找 20 位独立开发者访谈\n- 把落地页改成单一卖点\n[链接](https://example.com) 和 ![图](x) 也原样显示。',
 };
 
 export type Copy = { [K in keyof typeof zh]: string };
@@ -156,6 +158,8 @@ const en = {
   longEnding: 'A big-tech acquisition offer at a high valuation',
   longAi:
     "RelayPost users are indie developers who watch every subscription closely, and $9 is the price they pay without asking anyone. Let's convert the 412 people on the waitlist fast, learn our real retention and word of mouth, then move to feature tiers on day 13. I oppose C: at $79 we lose the earliest fans who would talk about us for free, and we have no sales team to chase large accounts right now, so that revenue would never arrive.",
+  aiRich:
+    'I am against a <b>broad launch</b>, and <script>alert(1)</script> stays plain text.\n**Win one niche first**, for two reasons:\n- Interview 20 indie developers\n- Rewrite the landing page around one promise\n[link](https://example.com) and ![image](x) also stay as typed.',
 } satisfies Copy;
 
 const ja = {
@@ -232,6 +236,8 @@ const ja = {
   longEnding: '高評価で大手から買収オファー',
   longAi:
     'RelayPost の利用者は個人開発者で、サブスクの価格にとても敏感です。$9 なら会議なしで払える価格です。まず低価格でウェイトリストの 412 人を有料ユーザーに変え、本当の継続率と口コミを得てから、13 日目に機能別の料金へ値上げします。C には反対です。$79 では初期の応援者を失います。',
+  aiRich:
+    'ポジショニングは <b>全面展開</b> に反対です。<script>alert(1)</script> は文字のまま表示されます。\n**まずひとつのニッチを取る**。理由は二つ：\n- 個人開発者 20 人に話を聞く\n- ランディングページを一つの約束に絞る\n[リンク](https://example.com) と ![画像](x) もそのまま表示します。',
 } satisfies Copy;
 
 const ko = {
@@ -308,6 +314,8 @@ const ko = {
   longEnding: '높은 기업가치로 대기업 인수 제안',
   longAi:
     'RelayPost 사용자는 1인 개발자라 구독 가격에 민감합니다. $9면 회의 없이 바로 결제합니다. 먼저 낮은 가격으로 대기자 412명을 유료로 바꾸고, 유지율과 입소문을 확인한 뒤 13일째에 요금제를 나눠 올립시다. C안은 반대합니다. $79는 초기 팬을 막습니다.',
+  aiRich:
+    '포지셔닝은 <b>전면 확장</b>에 반대합니다. <script>alert(1)</script>은 글자 그대로 보입니다.\n**먼저 틈새 하나를 잡자**, 이유는 두 가지입니다:\n- 인디 개발자 20명 인터뷰\n- 랜딩 페이지를 약속 하나로 정리\n[링크](https://example.com)와 ![이미지](x)도 그대로 표시됩니다.',
 } satisfies Copy;
 
 export const COPY: Record<Lang, Copy> = { zh, en, ja, ko };

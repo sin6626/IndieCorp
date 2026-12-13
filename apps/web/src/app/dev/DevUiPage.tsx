@@ -16,6 +16,10 @@ import { Stamp } from '../../ui/Stamp.tsx';
 import { toast, Toaster } from '../../ui/Toast.tsx';
 import { Tooltip } from '../../ui/Tooltip.tsx';
 import { COPY, LANGS, type Copy, type Lang } from './samples.ts';
+import { useI18n } from '../runtime.tsx';
+import type { AiEntry } from '../../core/index.ts';
+import { Receipt as AiReceipt, Thinking } from '../../ui/Receipt.tsx';
+import { RichText } from '../../ui/RichText.tsx';
 import './dev.css';
 
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
@@ -60,18 +64,10 @@ const AMOUNTS = ['$4,000', '$1,111', '$8,888', '−$12,480', '+$38', '$10,000'];
 // 立场区按 3 行正文 + 1 行回执预留高度，立场到达、思考中、未送达都只替换内容（UI 3.6）。
 const STANCE_BOX = 'flex h-[calc(var(--text-body--line-height)*3+var(--text-meta--line-height)+4px)] flex-col gap-1';
 
-function initialLang(): Lang {
-  return LANGS.find((lang) => document.documentElement.lang.startsWith(lang)) ?? 'en';
-}
-
 export default function DevUiPage() {
-  const [lang, setLang] = useState(initialLang);
+  const { lang, setLang } = useI18n();
   const reduced = useReducedMotion();
   const t = COPY[lang];
-
-  useEffect(() => {
-    document.documentElement.lang = lang;
-  }, [lang]);
 
   return (
     <main className="mx-auto flex max-w-300 flex-col px-4 pb-16 sm:px-6">
@@ -249,6 +245,10 @@ export default function DevUiPage() {
 
       <Section name="OptionRadio">
         <DecisionDemo t={t} />
+      </Section>
+
+      <Section name="RichText + Receipt">
+        <AiTextDemo t={t} lang={lang} />
       </Section>
 
       <Section name="MoodMeter">
@@ -504,4 +504,42 @@ function Figure({ value }: { value: number }) {
     return () => controls.stop();
   }, [amount, value, reduced]);
   return <motion.span className="inline-block min-w-[9ch] text-right text-figure font-medium">{text}</motion.span>;
+}
+
+const SAMPLE_ADDRESS = 'agent1qv2cxfl3r772kxh64javs4t3vgc4dcx2kdf9am0ry05c8f7y35m7zqp0qzf';
+
+// 真实的 RichText 和 Receipt：白名单节点、`<b>` 原样显示、回执行的 5 种状态、AI 文本语言与界面不同时的语言标签。
+function AiTextDemo({ t, lang }: { t: Copy; lang: Lang }) {
+  const [startedAt] = useState(() => new Date(Date.now() - 7000).toISOString());
+  const other: Lang = lang === 'en' ? 'ja' : 'en';
+  const meta = (inferenceSource: string, metaLang: Lang) => ({
+    messageId: 'msg-sample',
+    address: SAMPLE_ADDRESS,
+    inferenceSource,
+    latencyMs: 3200,
+    ackAt: startedAt,
+    requestedAt: startedAt,
+    lang: metaLang,
+  });
+  const base = { id: 'stance:1:A', kind: 'stance', agentId: 'mira', day: 1, requestedAt: startedAt } as const;
+  const rows: [string, AiEntry][] = [
+    ['arrived · local-sim', { ...base, status: 'arrived', text: COPY[lang].aiRich, meta: meta('local-sim', lang) }],
+    [`arrived · asi1-mini · ${other}`, { ...base, status: 'arrived', text: COPY[other].aiRich, meta: meta('asi1-mini', other) }],
+    ['pending', { ...base, status: 'pending' }],
+    ['pending · acked', { ...base, status: 'pending', ackAt: startedAt }],
+    ['failed', { ...base, status: 'failed', statusKey: 'agent.undelivered' }],
+  ];
+  return (
+    <div className="flex max-w-160 flex-col divide-y divide-rule">
+      {rows.map(([label, entry]) => (
+        <div key={label} className="flex flex-col gap-2 py-4">
+          <Caption>{label}</Caption>
+          <div className="text-body text-ink-1">
+            {entry.status === 'arrived' ? <RichText text={entry.text ?? ''} /> : entry.status === 'pending' ? <p className="text-ink-2"><Thinking since={entry.requestedAt} /></p> : <p className="text-ink-2">{t.undelivered}</p>}
+          </div>
+          <AiReceipt entry={entry} address={SAMPLE_ADDRESS} />
+        </div>
+      ))}
+    </div>
+  );
 }
