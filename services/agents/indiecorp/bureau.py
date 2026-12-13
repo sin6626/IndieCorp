@@ -12,7 +12,7 @@ from uagents_core.identity import Identity
 
 from indiecorp import IDENTITIES, OFFICIAL_AGENTS, ORCHESTRATOR, seed_env_key
 from indiecorp.config import ConfigError, Settings
-from indiecorp.inference import InferenceClient
+from indiecorp.inference import CounterStore, InferenceClient
 from indiecorp.official_agent import OfficialResponder, build_official_agent
 from indiecorp.orchestrator import Orchestrator
 from indiecorp.personas import PERSONAS
@@ -34,7 +34,12 @@ class Services:
         await self.orchestrator.transport.aclose()
 
 
-def build_services(settings: Settings, *, orchestrator_kwargs: dict | None = None) -> Services:
+def official_addresses(settings: Settings) -> dict[str, str]:
+    """官方身份 id -> 由种子推出的 agent1q 地址，按 PRD 7.2 顺序，最后是复盘官。"""
+    return {identity: Identity.from_seed(settings.seeds[identity], 0).address for identity in OFFICIAL_AGENTS}
+
+
+def build_services(settings: Settings, *, store: CounterStore | None = None, orchestrator_kwargs: dict | None = None) -> Services:
     missing = [seed_env_key(identity) for identity in IDENTITIES if identity not in settings.seeds]
     if missing:
         raise ConfigError(f'缺少种子：{", ".join(missing)}。先运行 scripts/lock_seeds.py 或在部署平台填入。')
@@ -50,17 +55,16 @@ def build_services(settings: Settings, *, orchestrator_kwargs: dict | None = Non
         'loop': asyncio.get_running_loop(),
     }
 
-    official_addresses = [Identity.from_seed(settings.seeds[identity], 0).address for identity in OFFICIAL_AGENTS]
     transport = Transport(
         Identity.from_seed(settings.seeds[ORCHESTRATOR], 0),
-        official_addresses,
+        official_addresses(settings).values(),
         resolver,
         allow_private=settings.allow_private_endpoints,
     )
     orchestrator = Orchestrator(transport, **(orchestrator_kwargs or {}))
     orchestrator_agent = orchestrator.build_agent(settings.seeds[ORCHESTRATOR], **common)
 
-    inference = InferenceClient(settings)
+    inference = InferenceClient(settings, store=store)
     officials = {}
     if settings.official_agents:
         for identity in OFFICIAL_AGENTS:

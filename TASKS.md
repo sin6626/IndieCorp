@@ -262,7 +262,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     6. `INDICORP_OFFICIAL_AGENTS=off` 时，发给官方 uAgent 的请求在 20 秒加 1 次重试后上报失败。
     7. `INDICORP_ENV=production` 加 `INDICORP_AGENT_INBOUND=none` 时拒绝启动。
 
-- [ ] **N08** `[Main]` 对局会话、三类限额、SQLite、跨域、`/api/health` 与 `/api/market`
+- [x] **N08** `[Main]` 对局会话、三类限额、SQLite、跨域、`/api/health` 与 `/api/market`
   - 合并自：T11。落实 R6、R8、R10、裁决 (1)(2)、裁决 (5)。
   - 范围：`services/agents/indiecorp/db.py`、`services/agents/indiecorp/limits.py`、`services/agents/indiecorp/http.py`（CORS、真实 IP、访问日志过滤）、`services/agents/indiecorp/api_session.py`、`services/agents/indiecorp/api_health.py`、`services/agents/indiecorp/api_market.py`、`services/agents/tests/test_limits.py`、`services/agents/tests/test_http.py`。
   - 依据：PRD 8.2、14.4、16「健康检查」；TS 3.6、3.7。

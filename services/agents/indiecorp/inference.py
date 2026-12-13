@@ -126,8 +126,12 @@ class InferenceClient:
     def _degrade(self) -> None:
         self._degraded_until[self.settings.asi1_api_key] = self.clock() + self.limits.degrade_seconds
 
+    def budget_key(self, provider: str) -> str:
+        """每日预算计数的键：推理接口加 UTC 日期。"""
+        return f'{provider}:{time.strftime("%Y-%m-%d", time.gmtime(self.wall_clock()))}'
+
     def _budget(self, provider: str, limit: int) -> bool:
-        return self.store.take(f'{provider}:{time.strftime("%Y-%m-%d", time.gmtime(self.wall_clock()))}', limit)
+        return self.store.take(self.budget_key(provider), limit)
 
     async def complete(self, kind: str, messages: list[Message], *, lang: str = 'en', speaker: str = '') -> InferenceResult:
         """生成一段文本。排队、ASI:One 与 Cloudflare 共用一个 12 秒时限；ASI:One 超时或出错都触发 10 分钟降级。"""

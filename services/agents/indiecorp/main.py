@@ -5,16 +5,24 @@
 """
 
 import asyncio
+import logging
 import os
 import signal
 import sys
 from pathlib import Path
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from indiecorp.bureau import Services, build_services
+from indiecorp import api_health, api_market, api_session
+from indiecorp.api_session import SessionError
+from indiecorp.bureau import build_services, official_addresses
 from indiecorp.config import ConfigError, Settings, load_settings
+from indiecorp.db import AuditHandler, Database, SqliteCounterStore
+from indiecorp.http import AccessLog, AppContext
+from indiecorp.limits import LimitExceeded, Limits
 from indiecorp.local_isolation import isolate_if_local
 
 ENV_PATH = Path(__file__).resolve().parents[1] / '.env'
@@ -39,17 +47,38 @@ def install_noop_signal_handlers() -> None:
         signal.signal(sig, lambda *_: None)
 
 
-def create_app(services: Services) -> FastAPI:
-    """公网唯一端口。接口从 N08 起挂在这里。"""
-    app = FastAPI()
-    app.state.services = services
+def create_app(ctx: AppContext) -> FastAPI:
+    """公网唯一端口：CORS 白名单、稳定错误码和全部 /api 路由。"""
+    app = FastAPI(title='Indie Corp orchestrator', docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(ctx.settings.web_origins),
+        allow_methods=['GET', 'POST'],
+        allow_headers=['content-type', 'last-event-id'],
+    )
+    app.add_middleware(AccessLog)
+
+    @app.exception_handler(LimitExceeded)
+    async def limit_exceeded(_request: Request, error: LimitExceeded) -> JSONResponse:
+        return JSONResponse({'error': error.code}, status_code=429)
+
+    @app.exception_handler(SessionError)
+    async def session_error(_request: Request, error: SessionError) -> JSONResponse:
+        return JSONResponse({'error': error.code}, status_code=401)
+
+    for module in (api_session, api_health, api_market):
+        app.include_router(module.router(ctx))
     return app
 
 
 async def serve(settings: Settings) -> None:
     install_noop_signal_handlers()
-    services = build_services(settings)
-    server = uvicorn.Server(uvicorn.Config(create_app(services), host=settings.api_host, port=settings.api_port, log_level='warning', lifespan='off'))
+    db = Database(settings.db_path)
+    audit = AuditHandler(db)
+    logging.getLogger('indiecorp.audit').addHandler(audit)
+    services = build_services(settings, store=SqliteCounterStore(db))
+    ctx = AppContext(settings, db, Limits(db), services.inference, official_addresses(settings))
+    server = uvicorn.Server(uvicorn.Config(create_app(ctx), host=settings.api_host, port=settings.api_port, log_level='warning', access_log=False, lifespan='off'))
     api = asyncio.create_task(server.serve())
     try:
         # Bureau 的 run_async 收尾时会取消循环里的其他任务，所以它跑在主任务里（N02 架构发现第 4 条）。
@@ -57,6 +86,8 @@ async def serve(settings: Settings) -> None:
         await asyncio.gather(api, return_exceptions=True)
     finally:
         await services.aclose()
+        logging.getLogger('indiecorp.audit').removeHandler(audit)
+        db.close()
 
 
 def main() -> int:

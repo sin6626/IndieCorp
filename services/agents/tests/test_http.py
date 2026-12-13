@@ -1,0 +1,201 @@
+"""N08 验收 2、3、5：真实 IP 与签发额度、会话令牌、CORS 白名单、库里没有原始 IP、访问日志脱敏、/api/health 与 /api/market。"""
+
+import asyncio
+import json
+import logging
+import secrets
+
+import httpx
+import pytest
+from starlette.requests import Request
+from uagents_core.identity import Identity
+
+from indiecorp import IDENTITIES, OFFICIAL_AGENTS, seed_env_key
+from indiecorp.api_session import SessionError, verify_session
+from indiecorp.bureau import official_addresses
+from indiecorp.config import load_settings
+from indiecorp.db import AuditHandler, Database
+from indiecorp.http import AppContext, client_ip, hash_ip
+from indiecorp.inference import InferenceClient
+from indiecorp.limits import LimitExceeded, Limits
+from indiecorp.main import create_app
+
+ALLOWED = 'https://indiecorp.pages.dev'
+IP_A, IP_B = '203.0.113.7', '198.51.100.9'
+
+
+class Clock:
+    def __init__(self):
+        self.now = 1_800_000_000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+class Client:
+    """同步调用 ASGI 应用：每次请求一个新的 httpx.AsyncClient，不经过网络。"""
+
+    def __init__(self, ctx: AppContext):
+        self.ctx = ctx
+        self.app = create_app(ctx)
+
+    def request(self, method: str, url: str, **kwargs) -> httpx.Response:
+        async def send() -> httpx.Response:
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=self.app), base_url='http://testserver') as client:
+                return await client.request(method, url, **kwargs)
+
+        return asyncio.run(send())
+
+    def get(self, url: str, **kwargs) -> httpx.Response:
+        return self.request('GET', url, **kwargs)
+
+    def post(self, url: str, **kwargs) -> httpx.Response:
+        return self.request('POST', url, **kwargs)
+
+    def options(self, url: str, **kwargs) -> httpx.Response:
+        return self.request('OPTIONS', url, **kwargs)
+
+
+@pytest.fixture
+def app(tmp_path):
+    seeds = {seed_env_key(identity): secrets.token_hex(24) for identity in IDENTITIES}
+    settings = load_settings({**seeds, 'INDICORP_WEB_ORIGINS': f'{ALLOWED},http://localhost:5173', 'INDICORP_CLIENT_IP_HEADER': 'X-Real-Client-IP'})
+    db = Database(tmp_path / 'indiecorp.sqlite3')
+    yield Client(AppContext(settings, db, Limits(db, clock=Clock()), InferenceClient(settings), official_addresses(settings)))
+    db.close()
+
+
+def issue(client, ip: str):
+    return client.post('/api/session', headers={'X-Real-Client-IP': ip})
+
+
+def test_two_forwarded_ips_do_not_share_the_session_quota(app):
+    for _ in range(6):
+        assert issue(app, IP_A).status_code == 200
+    seventh = issue(app, IP_A)
+    assert (seventh.status_code, seventh.json()) == (429, {'error': 'ip_session_rate'})
+    assert issue(app, IP_B).status_code == 200
+
+
+def test_rightmost_forwarded_hop_is_the_client_and_spoofed_prefixes_do_not_help(app):
+    for n in range(6):
+        assert issue(app, f'10.0.0.{n}, {IP_A}').status_code == 200, '只有最右一跳（平台追加）算数'
+    assert issue(app, f'10.9.9.9, {IP_A}').json() == {'error': 'ip_session_rate'}
+
+
+def test_repeated_forwarded_header_lines_cannot_spoof_the_session_quota(app):
+    """客户端自带一行伪造的同名头，平台代理再追加一行真实地址：只有最后一行的最右一项算数。"""
+    for n in range(6):
+        headers = [('X-Real-Client-IP', f'1.2.3.{n}'), ('X-Real-Client-IP', f'10.0.0.{n}, {IP_A}')]
+        assert app.post('/api/session', headers=headers).status_code == 200
+    spoofed = app.post('/api/session', headers=[('X-Real-Client-IP', IP_B), ('X-Real-Client-IP', IP_A)])
+    assert (spoofed.status_code, spoofed.json()) == (429, {'error': 'ip_session_rate'})
+    trailing_empty = app.post('/api/session', headers=[('X-Real-Client-IP', '9.9.9.9'), ('X-Real-Client-IP', f'{IP_A}, , ')])
+    assert trailing_empty.json() == {'error': 'ip_session_rate'}, '末尾的空逗号项不算一跳'
+    assert app.post('/api/session', headers=[('X-Real-Client-IP', IP_A), ('X-Real-Client-IP', IP_B)]).status_code == 200
+
+
+def request_with(*lines: str) -> Request:
+    headers = [(b'x-real-client-ip', line.encode()) for line in lines]
+    return Request({'type': 'http', 'method': 'POST', 'path': '/api/requests', 'headers': headers, 'client': ('127.0.0.1', 50000)})
+
+
+def test_client_ip_takes_the_last_non_empty_hop_across_header_lines():
+    header = 'x-real-client-ip'
+    assert client_ip(request_with('1.2.3.4', f'{IP_A}'), header) == IP_A
+    assert client_ip(request_with('1.2.3.4, 5.6.7.8', f'10.0.0.1,{IP_B} ,, '), header) == IP_B
+    assert client_ip(request_with('1.2.3.4', ' , '), header) == '1.2.3.4', '最后一行全空时取前面行里最右的非空项'
+    assert client_ip(request_with(), header) == '127.0.0.1', '没有转发头时用对端地址'
+    assert client_ip(request_with('2001:0db8:0000::1'), header) == '2001:db8::1'
+
+
+def test_repeated_header_lines_cannot_spoof_the_request_rate(app):
+    """每 IP 请求额度（N09 的 /api/requests 用同一个 client_ip）：伪造首行换来换去也逃不过同一个真实 IP 的 300 次上限。"""
+    ctx = app.ctx
+    for session in ('s1', 's2', 's3', 's4'):
+        ctx.db.conn.execute("INSERT INTO sessions (id, seed, ip_hash, issued_at, expires_at) VALUES (?, 1, 'h', 0, 0)", (session,))
+    secret, header = ctx.settings.session_secret, ctx.settings.client_ip_header
+    for n in range(300):
+        ip = client_ip(request_with(f'1.2.{n // 250}.{n % 250}', f'{IP_A}, '), header)
+        ctx.limits.take_request(('s1', 's2', 's3')[n // 100], hash_ip(secret, ip))
+    with pytest.raises(LimitExceeded, match='^ip_request_rate$'):
+        ctx.limits.take_request('s4', hash_ip(secret, client_ip(request_with('8.8.8.8', IP_A), header)))
+    ctx.limits.take_request('s4', hash_ip(secret, client_ip(request_with(IP_A, IP_B), header)))
+
+
+def test_session_response_and_token_expiry(app):
+    body = issue(app, IP_A).json()
+    assert set(body) == {'sessionId', 'seed', 'token', 'expiresAt', 'limits'}
+    assert body['limits'] == {'requestsPerSession': 120, 'ipRequestsPerHour': 300, 'ipSessionsPerHour': 6}
+    assert 0 <= body['seed'] < 2**32
+    ctx = app.ctx
+    assert verify_session(ctx, body['sessionId'], body['token']) == body['seed']
+
+    expires, _, mac = body['token'].partition('.')
+    for token in (f'{int(expires) + 3600}.{mac}', body['token'][:-1] + ('0' if body['token'][-1] != '0' else '1'), 'garbage'):
+        with pytest.raises(SessionError, match='^session_token$'):
+            verify_session(ctx, body['sessionId'], token)
+    ctx.limits.clock.now += 3 * 3600
+    with pytest.raises(SessionError, match='^session_expired$'):
+        verify_session(ctx, body['sessionId'], body['token'])
+
+
+def test_cors_headers_only_for_whitelisted_origins(app):
+    allowed = app.get('/api/market', headers={'Origin': ALLOWED})
+    other = app.get('/api/market', headers={'Origin': 'https://evil.example'})
+    assert allowed.headers['access-control-allow-origin'] == ALLOWED
+    assert 'access-control-allow-origin' not in other.headers
+    preflight = app.options('/api/session', headers={'Origin': ALLOWED, 'Access-Control-Request-Method': 'POST'})
+    blocked = app.options('/api/session', headers={'Origin': 'https://evil.example', 'Access-Control-Request-Method': 'POST'})
+    assert preflight.status_code == 200 and preflight.headers['access-control-allow-origin'] == ALLOWED
+    assert 'access-control-allow-origin' not in blocked.headers
+
+
+def test_database_never_stores_raw_ips(app):
+    for ip in (IP_A, IP_B, '2001:db8::1'):
+        issue(app, ip)
+    dump = '\n'.join(app.ctx.db.conn.iterdump())
+    assert 'INSERT INTO "sessions"' in dump and 'INSERT INTO "ip_events"' in dump
+    for raw in (IP_A, IP_B, '2001:db8::1', '2001:0db8'):
+        assert raw not in dump
+
+
+def test_access_log_drops_the_sse_query_string(app, caplog):
+    caplog.set_level(logging.INFO, logger='indiecorp.access')
+    app.get('/api/sessions/abc123/events?token=1800000000.deadbeef&x=1')
+    app.get('/api/market?lang=zh', headers={'X-Real-Client-IP': IP_A})
+    lines = [record.getMessage() for record in caplog.records if record.name == 'indiecorp.access']
+    assert lines[0].startswith('GET /api/sessions/abc123/events 404') and 'token' not in lines[0] and 'deadbeef' not in lines[0]
+    assert lines[1].startswith('GET /api/market?lang=zh 200') and IP_A not in lines[1], '访问日志不记客户端 IP'
+
+
+def test_market_lists_the_ten_official_agents_from_seeds(app):
+    agents = app.get('/api/market').json()['agents']
+    assert [agent['id'] for agent in agents] == list(OFFICIAL_AGENTS)
+    assert all(agent['address'].startswith('agent1q') and agent['official'] for agent in agents)
+    assert [agent['hireable'] for agent in agents] == [True] * 9 + [False]
+    blaze = next(agent for agent in agents if agent['id'] == 'blaze')
+    assert blaze['address'] == Identity.from_seed(app.ctx.settings.seeds['blaze'], 0).address
+
+
+def test_health_reports_agents_last_reply_and_degrade_state(app):
+    blaze = app.ctx.official_addresses['blaze']
+    logger = logging.getLogger('indiecorp.audit')
+    handler = AuditHandler(app.ctx.db)
+    logger.addHandler(handler)
+    previous = logger.level
+    logger.setLevel(logging.INFO)
+    try:
+        logger.info(json.dumps({'event': 'reply', 'target': blaze, 'messageId': 'm', 'status': 'ok'}))
+    finally:
+        logger.removeHandler(handler)
+        logger.setLevel(previous)
+
+    response = app.get('/api/health')
+    assert response.status_code == 200
+    body = response.json()
+    assert body['status'] == 'ok' and body['officialAgents'] == 'on' and body['env'] == 'development'
+    by_id = {agent['id']: agent for agent in body['agents']}
+    assert len(by_id) == 10 and by_id['blaze']['lastReplyAt'] is not None and by_id['mira']['lastReplyAt'] is None
+    assert body['inference']['degraded'] is False
+    assert body['inference']['budget'] == {'asi1': {'used': 0, 'limit': 4000}, 'cloudflare': {'used': 0, 'limit': 2000}}

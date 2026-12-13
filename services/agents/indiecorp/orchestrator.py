@@ -124,7 +124,7 @@ class Orchestrator:
 
         metadata = _metadata(reply)
         ok = metadata.get(STATUS, 'ok') == 'ok'
-        audit('reply', requestId=request_id, messageId=message.msg_id, replyMessageId=reply.msg_id, status=metadata.get(STATUS, 'ok'))
+        audit('reply', requestId=request_id, target=target, messageId=message.msg_id, replyMessageId=reply.msg_id, status=metadata.get(STATUS, 'ok'))
         return Reply(
             ok=ok,
             text=_text(reply),

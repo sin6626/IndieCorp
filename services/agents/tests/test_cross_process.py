@@ -60,7 +60,7 @@ class FakeShipmas(BaseHTTPRequestHandler):
 
 
 @pytest.fixture(scope='module')
-def services():
+def services(tmp_path_factory):
     telemetry = ThreadingHTTPServer(('127.0.0.1', free_port()), FakeShipmas)
     threading.Thread(target=telemetry.serve_forever, daemon=True).start()
     api_port, bureau_port, probe_port = free_port(), free_port(), free_port()
@@ -77,6 +77,7 @@ def services():
         MS_PROJECT_ID='indiecorp-test',
         MS_INGEST_KEY='test-ingest-key',
         MS_USERS_ENDPOINT=f'http://127.0.0.1:{telemetry.server_port}/api/v1/public/users',
+        INDICORP_DB_PATH=str(tmp_path_factory.mktemp('db') / 'indiecorp.sqlite3'),
     )
     # 日志写临时文件而不是管道：管道写满会卡住子进程。
     log = tempfile.TemporaryFile('w+')

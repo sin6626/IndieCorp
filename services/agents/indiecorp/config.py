@@ -4,8 +4,10 @@
 """
 
 import os
+import secrets
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from indiecorp import IDENTITIES, seed_env_key
 
@@ -36,6 +38,11 @@ INBOUND_MAX_BYTES = 16 * 1024  # 入站消息字节上限（8.5）
 EXTERNAL_DISTINGUISHES_CONCURRENT: bool | None = None  # 外部 Agent 能否区分并发请求（8.5），待测；不能区分时编排服务串行排队
 # 第 21 章另两项不是数字：多个 uAgent 共用进程时的 Mailbox 注册方式记在 services/agents/README.md，
 # asi1-mini 的日韩质量由 Sin 抽看后记进 PRD 第 13 章。
+
+# --- 对局会话与限额（PRD 8.2、14.4，TS 3.6） ---
+
+IP_SESSIONS_PER_HOUR = 6  # 每个 IP 每小时最多签发的对局会话数
+SESSION_TOKEN_TTL_SECONDS = 3 * 3600  # 会话令牌签发后 3 小时过期
 
 # --- 推理接口（TS 3.4） ---
 
@@ -95,6 +102,13 @@ class Settings:
     local_endpoints: Mapping[str, str] = field(default_factory=dict)
     #: 身份 -> AGENT_SEED_*，缺哪个由 bureau.build_services 在启动时报出
     seeds: Mapping[str, str] = field(default_factory=dict)
+    #: 允许跨域访问的网页来源（INDICORP_WEB_ORIGINS，逗号分隔）
+    web_origins: tuple[str, ...] = ()
+    #: 部署平台写入真实客户端 IP 的请求头；逗号分隔的多跳取最右一个（平台代理追加的那一个）
+    client_ip_header: str = 'x-forwarded-for'
+    #: 会话令牌和 IP 哈希的 HMAC 密钥；生产必填，开发缺省时每次启动随机生成
+    session_secret: str = field(default_factory=lambda: secrets.token_hex(32))
+    db_path: Path = Path(__file__).resolve().parents[1] / 'data' / 'indiecorp.sqlite3'
 
 
 def _delay(raw: str) -> tuple[int, int]:
@@ -158,6 +172,9 @@ def load_settings(environ: Mapping[str, str] = os.environ) -> Settings:
     if official_agents not in ('on', 'off'):
         raise ConfigError(f'INDICORP_OFFICIAL_AGENTS 只能是 on 或 off，收到 {official_agents!r}')
     production = env == 'production'
+    secret = environ.get('INDICORP_SESSION_SECRET', '')
+    if production and len(secret) < 32:
+        raise ConfigError('INDICORP_ENV=production 时必须设置不少于 32 个字符的 INDICORP_SESSION_SECRET')
     return Settings(
         env=env,
         agent_inbound=inbound,
@@ -168,6 +185,10 @@ def load_settings(environ: Mapping[str, str] = os.environ) -> Settings:
         allow_private_endpoints=environ.get('INDICORP_ALLOW_PRIVATE_ENDPOINTS') == '1',
         local_endpoints=_endpoints(environ.get('INDICORP_LOCAL_ENDPOINTS', '')),
         seeds={identity: environ[seed_env_key(identity)] for identity in IDENTITIES if environ.get(seed_env_key(identity))},
+        web_origins=tuple(origin.strip() for origin in environ.get('INDICORP_WEB_ORIGINS', '').split(',') if origin.strip()),
+        client_ip_header=environ.get('INDICORP_CLIENT_IP_HEADER', 'x-forwarded-for').lower(),
+        session_secret=secret or secrets.token_hex(32),
+        db_path=Path(environ['INDICORP_DB_PATH']) if environ.get('INDICORP_DB_PATH') else Settings.db_path,
         asi1_api_key=environ.get('ASI1_API_KEY', ''),
         cf_account_id=environ.get('CF_ACCOUNT_ID', ''),
         cf_api_token=environ.get('CF_API_TOKEN', ''),
