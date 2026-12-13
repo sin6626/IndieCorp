@@ -316,7 +316,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     4. 存档后恢复，引擎状态逐字段相等；生成中条目恢复为失败；版本不一致时拒绝恢复。
     5. 全部测试用 `node --test` 运行，不依赖浏览器全局对象。
 
-- [ ] **N11** `[Main]` 多语言运行时与游戏内容四语文案
+- [x] **N11** `[Main]` 多语言运行时与游戏内容四语文案
   - 合并自：T18。落实 R18 内容清单补漏。
   - 范围：`apps/web/src/i18n/runtime.ts`、`apps/web/src/i18n/content/{en,zh,ja,ko}.ts`、`apps/web/src/i18n/ui/{en,zh,ja,ko}.ts`（只建空字典，之后归 UI）、`apps/web/src/i18n/runtime.test.ts`。
   - 依据：PRD 4.2、5.1、6.5、6.6、6.9、7.2、7.4、10.3、13、16；TS 4「多语言」；UI 1.7。
