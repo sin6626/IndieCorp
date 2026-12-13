@@ -71,7 +71,7 @@
 | 端口 | 用途 |
 | --- | --- |
 | `8000` | 编排服务 FastAPI。本机开发用 `8000`，生产用平台注入的 `$PORT`，这是唯一的公网端口。 |
-| `8001` | uAgents `Bureau` 的 ASGI 服务，只在容器内部和本机使用，平台不配置路由。 |
+| `8011`（容器内 `8001`） | uAgents `Bureau` 的 ASGI 服务（环境变量 `INDICORP_BUREAU_PORT`），只在容器内部和本机使用，平台不配置路由；本机默认 `8011` 以避开同机 `ShipRoast` 占用的 `8001`。 |
 | `5173` | Vite 开发服务器。 |
 | `8102` | 本地测试外部 Agent。 |
 | `8788` | `wrangler pages dev` 本地 Pages Functions。 |
@@ -153,7 +153,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     5. `pnpm --filter web build` 成功；`pnpm --filter web dev` 下 6 条路由都能打开，验完关闭开发服务器。
     6. `pnpm -r typecheck` 和 `pnpm test` 退出码为 0。
 
-- [ ] **N02** `[Main]` Python 脚手架、锁种、本地 spike 与 G2 上线手册
+- [x] **N02** `[Main]` Python 脚手架、锁种、本地 spike 与 G2 上线手册
   - 合并自：T02。落实 R1、R20、裁决 (6)、裁决 (8)。
   - 范围：`services/agents/pyproject.toml`、`services/agents/uv.lock`、`services/agents/.python-version`、`services/agents/indiecorp/__init__.py`、`services/agents/scripts/lock_seeds.py`、`services/agents/scripts/spike_local.py`、`services/agents/scripts/spike_real.py`、`services/agents/.env.example`、`services/agents/README.md`、`services/agents/G2.md`。
   - 依据：TS 3.1、3.2；PRD 17.1、17.3、17.6、19「开工前准备」、21。
@@ -248,7 +248,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
   - 范围：`services/agents/indiecorp/orchestrator.py`、`services/agents/indiecorp/transport.py`、`services/agents/indiecorp/bureau.py`、`services/agents/indiecorp/main.py`、`services/agents/tests/test_roundtrip.py`、`services/agents/tests/test_cross_process.py`。
   - 依据：PRD 8.1、8.5、8.6；TS 3.2、3.3、3.5。
   - 做法：
-    - 按 TS 3.2 第 1~5 条实现：FastAPI 监听 `8000` 或 `$PORT`；`Bureau` 只监听 `8001`；入口 `asyncio.run(main())`，循环启动后构造 11 个身份和 `Bureau(loop=当前循环)`，`gather` 两个服务；`INDICORP_AGENT_INBOUND=none|mailbox`，生产必须 `mailbox`。
+    - 按 TS 3.2 第 1~5 条实现：FastAPI 监听 `8000` 或 `$PORT`；`Bureau` 只监听 `INDICORP_BUREAU_PORT`（容器默认 `8001`，本机开发默认 `8011`）；入口 `asyncio.run(main())`，循环启动后构造 11 个身份和 `Bureau(loop=当前循环)`，`gather` 两个服务；`INDICORP_AGENT_INBOUND=none|mailbox`，生产必须 `mailbox`。
     - `INDICORP_OFFICIAL_AGENTS=off` 时只起编排身份（R7）。
     - `transport.py` 提供一个发送函数和两种传输：官方 uAgent 走同进程分发；外部 uAgent 走自建 `httpx`，`follow_redirects=False`，解析端点后校验 IP（R11）。
     - 每个请求用独立协议会话，按「发送方地址加会话」匹配回复；只取第 1 条含 `TextContent` 的回复；丢弃不匹配在途请求的消息；入站先按字节检查（初值 16 KB）再解析；非文本忽略，资源 URI 不抓取。
@@ -256,7 +256,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
   - 验收：
     1. `INDICORP_LOCAL_SIM_INFERENCE=1 uv run pytest -q tests/test_roundtrip.py`：编排身份给 10 个官方 uAgent 各发 1 条，全部收到回执和回复，来源为 `local-sim`。
     2. `INDICORP_LOCAL_SIM_DELAY_MS=3000,3000` 下并发向同一 Agent 发 2 个请求：两条回执都先于任一条回复到达，两条回复各自对上（R3）。
-    3. `tests/test_cross_process.py`：第二个进程里的普通 uAgent 用 `RulesBasedResolver` 指向 `http://127.0.0.1:8001/submit` 给 Blaze 发 `ChatMessage`，断言收到回执和回复、触发了上报分支（上报端点用本地假服务）、第 21 条被限流。这一条是 ASI:One 直连的本地替身（R5）。
+    3. `tests/test_cross_process.py`：第二个进程里的普通 uAgent 用 `RulesBasedResolver` 指向 `http://127.0.0.1:<INDICORP_BUREAU_PORT>/submit`（默认 `8011`）给 Blaze 发 `ChatMessage`，断言收到回执和回复、触发了上报分支（上报端点用本地假服务）、第 21 条被限流。这一条是 ASI:One 直连的本地替身（R5）。
     4. 单测断言：不匹配消息被丢弃；超过字节上限的消息被拒收且不解析；第 2 条文本回复被忽略；`INDICORP_LOCAL_SIM_FAIL` 触发的失败说明会被重试 1 次，再失败时上报失败。
     5. 发 `SIGTERM` 后 10 秒内干净退出。
     6. `INDICORP_OFFICIAL_AGENTS=off` 时，发给官方 uAgent 的请求在 20 秒加 1 次重试后上报失败。

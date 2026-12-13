@@ -50,13 +50,13 @@
 
 ### 3.2 入站架构与进程模型（已定，不在实现时现场选择）
 
-1. **公网只暴露 FastAPI 一个端口**，即部署平台注入的 `$PORT`（本机开发为 `8000`）。`Bureau` 的 ASGI 服务只监听容器内部的 `8001`，平台不为它配置路由。不做同端口挂载，因为那需要访问 `bureau._server` 这类私有属性。
+1. **公网只暴露 FastAPI 一个端口**，即部署平台注入的 `$PORT`（本机开发为 `8000`）。`Bureau` 的 ASGI 服务只监听容器/本机内部的 `INDICORP_BUREAU_PORT`（容器默认 `8001`，本机开发默认 `8011` 以避开同机 `ShipRoast` 占用的 `8001`），平台不为它配置路由。不做同端口挂载，因为那需要访问 `bureau._server` 这类私有属性。
 2. **入站一律走 Mailbox**：10 个官方 uAgent 加编排服务身份共 11 个身份。这是官方 starter 和主办方文档写明的路径，评委从 ASI:One 找 Blaze 走的就是它；Blaze 存根与正式实现使用同一种模式，交接不需要重新注册。`Bureau` 原生支持多个 Mailbox Agent。
 3. **出站分两种传输**：编排服务对官方 uAgent 走同进程分发（`ctx.send` 命中同进程 `dispatcher` 时不签信封、不走 HTTP、不查 Almanac）；对外部 uAgent 走自建 `httpx` 出站（`follow_redirects=False`，解析端点后校验 IP，拒绝环回、私网、链路本地地址），外部回信经编排身份的 Mailbox 进来。不用 `ctx.send` 发外部消息，因为它的出站会跟随重定向且不校验地址。
 4. **单一事件循环**：入口是一个 `asyncio.run(main())`。循环启动之后才构造 Agent 和 `Bureau(loop=当前循环)`，然后 `asyncio.gather(bureau.run_async(), uvicorn.Server(config).serve())`。禁止在模块导入时构造 Agent。收到 `SIGTERM` 后 10 秒内干净退出。
 5. **开发期入站开关**：`INDICORP_AGENT_INBOUND=none|mailbox`。开发默认 `none`，不连 Agentverse；生产必须是 `mailbox`，否则拒绝启动。
 6. **注册**：`Bureau` 的 `/connect` 只接受本机请求，部署到云上后 Inspector 无法逐个 Connect。真实 spike 时二选一：优先用脚本调用 `uagents.mailbox.register_in_agentverse` 加 Sin 的 Agentverse Token 一次注册 11 个身份；不可行时由 Sin 在本机逐个启动、逐个点 Connect。资料页文案通过 `Agent(readme_path=..., handle=...)` 随注册发布。
-7. **备选方案**，只在真实 spike 证明 Mailbox 不可用时启用，触发条件是 Agentverse 对 11 路每秒轮询限流，或者 Mailbox 带来的额外延迟 P90 超过 2 秒：FastAPI 增加 `POST` 和 `HEAD` 的 `/submit`，原样转发到 `127.0.0.1:8001/submit`，并设置 `Bureau(endpoint="https://<公网域名>/submit")`。仍然只有一个公网端口，约 15 行代码。
+7. **备选方案**，只在真实 spike 证明 Mailbox 不可用时启用，触发条件是 Agentverse 对 11 路每秒轮询限流，或者 Mailbox 带来的额外延迟 P90 超过 2 秒：FastAPI 增加 `POST` 和 `HEAD` 的 `/submit`，原样转发到 `127.0.0.1:<INDICORP_BUREAU_PORT>/submit`，并设置 `Bureau(endpoint="https://<公网域名>/submit")`。仍然只有一个公网端口，约 15 行代码。
 
 ### 3.3 官方 uAgent 与消息约定
 

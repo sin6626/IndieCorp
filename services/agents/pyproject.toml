@@ -1,0 +1,23 @@
+[project]
+name = "indiecorp-agents"
+version = "0.1.0"
+description = "Indie Corp 编排服务与 Fetch.ai 官方 uAgents"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "uagents>=0.22.0",
+    "uagents-core>=0.3.0",
+    "fastapi",
+    "uvicorn",
+    "httpx",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "indiecorp"
+module-root = ""
