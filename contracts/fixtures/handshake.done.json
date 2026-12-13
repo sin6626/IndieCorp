@@ -1,0 +1,9 @@
+{
+  "id": 11,
+  "event": "handshake.done",
+  "data": {
+    "listed": true,
+    "verifiedAt": "2026-12-16T10:00:03.640+00:00",
+    "ackCapable": true
+  }
+}

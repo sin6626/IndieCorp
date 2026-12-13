@@ -25,6 +25,7 @@ from indiecorp.events import EVENT_MODELS, EventHub, RequestAccepted
 from indiecorp.http import AppContext
 from indiecorp.inference import InferenceClient
 from indiecorp.limits import Limits
+from indiecorp.listings import HANDSHAKE_EVENTS, ListingForm
 from indiecorp.main import create_app
 from test_roundtrip import free_port, run
 
@@ -61,6 +62,10 @@ def test_every_contract_fixture_parses():
             REQUEST.validate_python(fixture)
         elif path.name == 'response.error.json':
             assert fixture['error'] in ERROR_CODES
+        elif path.name == 'handshake.request.json':
+            ListingForm.model_validate(fixture)
+        elif path.name.startswith('handshake.'):
+            HANDSHAKE_EVENTS[fixture['event']].model_validate(fixture['data'])
         elif path.name == 'response.market.json':
             assert [set(agent) for agent in fixture['agents']] == [{'id', 'address', 'official', 'hireable'}] * len(fixture['agents'])
         else:

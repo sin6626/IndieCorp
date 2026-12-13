@@ -451,7 +451,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     2. 回归对拍：N05 导出的 v1 日志（不含解雇和失联）用 `rules: 'v2'` 重放，300 局逐日快照与 `'v1'` 完全相同，只有结局判定可以不同。
     3. 用种子加操作日志复现 S、A、B、C、F1、F3 共 6 种结局，日志存 `packages/engine/test/fixtures/endings/`。
 
-- [ ] **N20** `[Main]` 外部挂牌握手：5 步事件流、地址校验与出站安全
+- [x] **N20** `[Main]` 外部挂牌握手：5 步事件流、地址校验与出站安全
   - 合并自：T31。落实 R11、R17、裁决 (1)。
   - 范围：`services/agents/indiecorp/listings.py`、`services/agents/indiecorp/outbound.py`、`services/agents/indiecorp/api_listings.py`、`services/agents/tests/test_listings.py`、`services/agents/tests/fixtures/external_agent.py`、`contracts/fixtures/handshake*.json`、`contracts/README.md`。
   - 依据：PRD 8.5「出站限制」、11.1、11.2；TS 2 第 4 项契约、TS 3.6、3.7。

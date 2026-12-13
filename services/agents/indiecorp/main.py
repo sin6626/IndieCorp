@@ -17,7 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from indiecorp import api_health, api_market, api_requests, api_session
+from indiecorp import api_health, api_listings, api_market, api_requests, api_session
 from indiecorp.api_requests import BadRequest
 from indiecorp.api_session import SessionError
 from indiecorp.bureau import build_services, official_addresses
@@ -76,7 +76,7 @@ def create_app(ctx: AppContext) -> FastAPI:
     async def invalid_body(_request: Request, _error: RequestValidationError) -> JSONResponse:
         return JSONResponse({'error': 'bad_request'}, status_code=400)
 
-    for module in (api_session, api_requests, api_health, api_market):
+    for module in (api_session, api_requests, api_listings, api_health, api_market):
         app.include_router(module.router(ctx))
     return app
 

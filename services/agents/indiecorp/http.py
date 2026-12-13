@@ -18,6 +18,7 @@ from indiecorp.limits import Limits
 from indiecorp.orchestrator import Orchestrator
 
 SSE_PATH = re.compile(r'^/api/sessions/[^/?]+/events')
+LISTING_EVENTS_PATH = re.compile(r'^/api/listings/[^/?]+/events')
 
 
 @dataclass
@@ -30,9 +31,11 @@ class AppContext:
     inference: InferenceClient
     #: 官方身份 id -> 由种子推出的 agent1q 地址，按 PRD 7.2 顺序，最后是复盘官
     official_addresses: dict[str, str]
-    #: 不起 Bureau 的测试可以不给编排身份；/api/requests 需要它
+    #: 不起 Bureau 的测试可以不给编排身份；/api/requests 和 /api/listings 需要它
     orchestrator: Orchestrator | None = None
     events: EventHub = field(default_factory=EventHub)
+    #: 挂牌握手事件流，键是 listingId
+    listing_events: EventHub = field(default_factory=EventHub)
 
 
 def client_ip(request: Request, header: str) -> str:
@@ -58,7 +61,10 @@ ACCESS = logging.getLogger('indiecorp.access')
 
 
 def loggable_path(path: str, query: bytes) -> str:
-    """访问日志里的路径：/api/sessions/:id/events 一律不带查询串，令牌不进日志（裁决 (5)）。"""
+    """访问日志里的路径：/api/sessions/:id/events 一律不带查询串，令牌不进日志（裁决 (5)）；
+    listingId 本身就是读挂牌事件流的凭据，路径里的它也抹掉。"""
+    if LISTING_EVENTS_PATH.match(path):
+        return '/api/listings/:id/events'
     if not query or SSE_PATH.match(path):
         return path
     return f'{path}?{query.decode("latin-1")}'

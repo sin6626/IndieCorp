@@ -42,6 +42,8 @@ EXTERNAL_DISTINGUISHES_CONCURRENT: bool | None = None  # 外部 Agent 能否区�
 # --- 对局会话与限额（PRD 8.2、14.4，TS 3.6） ---
 
 IP_SESSIONS_PER_HOUR = 6  # 每个 IP 每小时最多签发的对局会话数
+IP_LISTINGS_PER_HOUR = 3  # 每个 IP 每小时最多提交的外部 Agent 挂牌数（TS 3.6）
+HANDSHAKE_RESOLVE_SECONDS = 10.0  # 挂牌握手第 3 步解析地址的时限
 SESSION_TOKEN_TTL_SECONDS = 3 * 3600  # 会话令牌签发后 3 小时过期
 
 # --- 推理接口（TS 3.4） ---

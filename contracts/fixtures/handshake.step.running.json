@@ -1,0 +1,13 @@
+{
+  "id": 7,
+  "event": "handshake.step",
+  "data": {
+    "step": 4,
+    "startedAt": "2026-12-16T10:00:01.204+00:00",
+    "finishedAt": null,
+    "timeLimitMs": 10000,
+    "result": "running",
+    "reason": null,
+    "ackReceived": null
+  }
+}

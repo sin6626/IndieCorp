@@ -1,4 +1,4 @@
-"""编排服务这一层只管三类限额（R10）：每 IP 每小时签发 6 局、每局 120 次请求、每 IP 每小时 300 次请求。
+"""编排服务这一层的限额（R10）：每 IP 每小时签发 6 局、每局 120 次请求、每 IP 每小时 300 次请求、每 IP 每小时 3 次挂牌。
 
 每日推理预算和推理并发在 inference.py。计数都在 SQLite 里，窗口是严格的滑动 1 小时。
 """
@@ -29,12 +29,14 @@ class Limits:
         sessions_per_hour: int = config.IP_SESSIONS_PER_HOUR,
         requests_per_session: int = config.SESSION_REQUEST_LIMIT,
         requests_per_hour: int = config.IP_REQUESTS_PER_HOUR,
+        listings_per_hour: int = config.IP_LISTINGS_PER_HOUR,
     ):
         self.db = db
         self.clock = clock
         self.sessions_per_hour = sessions_per_hour
         self.requests_per_session = requests_per_session
         self.requests_per_hour = requests_per_hour
+        self.listings_per_hour = listings_per_hour
 
     def _ip_used(self, ip_hash: str, kind: str, now: float) -> int:
         conn = self.db.conn
@@ -48,6 +50,14 @@ class Limits:
             if self._ip_used(ip_hash, 'session', now) >= self.sessions_per_hour:
                 raise LimitExceeded('ip_session_rate')
             conn.execute("INSERT INTO ip_events (ip_hash, kind, at) VALUES (?, 'session', ?)", (ip_hash, now))
+
+    def take_listing(self, ip_hash: str) -> None:
+        """提交外部 Agent 挂牌前调用；本小时已提交 3 次则抛 ip_listing_rate。"""
+        now = self.clock()
+        with self.db.transaction() as conn:
+            if self._ip_used(ip_hash, 'listing', now) >= self.listings_per_hour:
+                raise LimitExceeded('ip_listing_rate')
+            conn.execute("INSERT INTO ip_events (ip_hash, kind, at) VALUES (?, 'listing', ?)", (ip_hash, now))
 
     def take_request(self, session_id: str, ip_hash: str) -> None:
         """每次 uAgent 请求前调用（N09）。两项都有余量才同时扣减，任一超限都不扣。"""

@@ -7,7 +7,8 @@ const FIXTURES = new URL('../../../../../contracts/fixtures/', import.meta.url);
 const read = (name: string): unknown => JSON.parse(readFileSync(new URL(name, FIXTURES), 'utf8'));
 
 test('contracts/fixtures 的全部样例都通过类型守卫', () => {
-  const names = readdirSync(FIXTURES).filter((name) => name.endsWith('.json'));
+  // 挂牌握手样例（handshake.*）由 N22 的 core/listings 守卫解析。
+  const names = readdirSync(FIXTURES).filter((name) => name.endsWith('.json') && !name.startsWith('handshake.'));
   assert.equal(names.length, 12);
   for (const name of names) {
     const sample = read(name) as { id?: number; event?: string; data?: unknown };

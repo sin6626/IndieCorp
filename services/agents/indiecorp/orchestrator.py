@@ -18,6 +18,7 @@ from uagents_core.contrib.protocols.chat import (
     ChatAcknowledgement,
     ChatMessage,
     MetadataContent,
+    StartSessionContent,
     TextContent,
     chat_protocol_spec,
 )
@@ -25,6 +26,7 @@ from uagents_core.contrib.protocols.chat import (
 from indiecorp import config
 from indiecorp.local_isolation import make_agent
 from indiecorp.official_agent import INFERENCE_SOURCE, KIND, LANG, REASON, REQUEST_ID, STATUS
+from indiecorp.outbound import Outcome
 from indiecorp.transport import Transport
 
 AUDIT = logging.getLogger('indiecorp.audit')
@@ -39,7 +41,8 @@ def audit(event: str, **fields: object) -> None:
 class Reply:
     ok: bool
     text: str
-    #: 失败原因：官方 uAgent 回程的 reason，或 noReply（等待超时）、unreachable（外部端点不可达）
+    #: 失败原因：官方 uAgent 回程的 reason；noReply（等待超时）、emptyReply（等到的只有无文本回复）；
+    #: 外部投递失败时是 outbound.Outcome 的 unreachable、unsafe 或 rejected
     reason: str
     metadata: dict[str, str]
     message_id: str
@@ -57,6 +60,8 @@ class Reply:
 class _Pending:
     message_id: UUID
     on_ack: Callable[[], None] | None = None
+    #: 收到过不含文本的回复：超时时据此报 emptyReply 而不是 noReply（挂牌握手第 5 步）
+    empty: bool = False
     acked: asyncio.Future[float] = field(default_factory=lambda: asyncio.get_running_loop().create_future())
     replied: asyncio.Future[tuple[float, ChatMessage]] = field(default_factory=lambda: asyncio.get_running_loop().create_future())
 
@@ -114,16 +119,17 @@ class Orchestrator:
         started = loop.time()
         audit('sent', requestId=request_id, target=target, session=session, messageId=message.msg_id, attempt=attempt)
         try:
-            delivered = await self.transport.send(target, message, session)
-            # 官方 uAgent 没有运行时同样按等待时限判失败；外部端点连不上立即判失联（PRD 11.4）。
-            if not delivered and not official:
-                audit('unreachable', requestId=request_id, messageId=message.msg_id)
-                return Reply(False, '', 'unreachable', {}, str(message.msg_id), None, None, None, attempt)
+            outcome = await self.transport.send(target, message, session)
+            # 官方 uAgent 没有运行时同样按等待时限判失败；外部端点投递失败立即判失联（PRD 11.4）。
+            if outcome is not Outcome.DELIVERED and not official:
+                audit(outcome, requestId=request_id, messageId=message.msg_id)
+                return Reply(False, '', outcome, {}, str(message.msg_id), None, None, None, attempt)
             try:
                 replied_at, reply = await asyncio.wait_for(pending.replied, self.official_wait if official else self.external_wait)
             except TimeoutError:
                 audit('timeout', requestId=request_id, messageId=message.msg_id, attempt=attempt)
-                return Reply(False, '', 'noReply', {}, str(message.msg_id), None, _ack_ms(pending, started), None, attempt)
+                reason = 'emptyReply' if pending.empty else 'noReply'
+                return Reply(False, '', reason, {}, str(message.msg_id), None, _ack_ms(pending, started), None, attempt)
         finally:
             del self._pending[(target, session)]
 
@@ -142,11 +148,31 @@ class Orchestrator:
             attempts=attempt,
         )
 
+    async def ping(self, target: str, *, wait: float = config.HANDSHAKE_ACK_SECONDS) -> tuple[Outcome, bool]:
+        """发 1 条只含 StartSessionContent 的 ChatMessage，等回执。返回投递结果和是否收到回执（没有回执不算失败）。"""
+        session = uuid4()
+        message = ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(), content=[StartSessionContent(type='start-session')])
+        pending = self._pending[(target, session)] = _Pending(message.msg_id)
+        audit('ping', target=target, session=session, messageId=message.msg_id)
+        try:
+            outcome = await self.transport.send(target, message, session)
+            if outcome is not Outcome.DELIVERED:
+                return outcome, False
+            try:
+                await asyncio.wait_for(pending.acked, wait)
+            except TimeoutError:
+                return outcome, False
+            return outcome, True
+        finally:
+            del self._pending[(target, session)]
+
     def on_message(self, sender: str, session: UUID, msg: ChatMessage) -> None:
         pending = self._pending.get((sender, session))
         if pending is None:
             audit('dropped', sender=sender, session=session, messageId=msg.msg_id, why='不匹配在途请求')
         elif pending.replied.done() or not _text(msg):
+            if not pending.replied.done():
+                pending.empty = True
             audit('ignored', sender=sender, session=session, messageId=msg.msg_id, why='已有回复或没有文本')
         else:
             pending.replied.set_result((asyncio.get_running_loop().time(), msg))

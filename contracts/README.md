@@ -65,6 +65,35 @@
 
 资产请求的 `asset` 是按 PRD 10.1 规整后的 JSON；结构校验失败重试 1 次仍失败时为 `null`、`structureIncomplete=true`，`text` 保留原始文本。`pricing` 主推档的 `monthlyPrice` 由服务端写成请求里的 `newUserPrice`。
 
+## 外部 Agent 挂牌（v2）
+
+样例：请求体 `handshake.request.json`，事件 `handshake.step.running.json`、`handshake.step.pass.json`、`handshake.step.fail.json`、`handshake.done.json`。服务端模型在 `services/agents/indiecorp/listings.py`。
+
+- `POST /api/listings`：返回 HTTP 202 和 `{"listingId": ...}`。
+  - 请求体字段：`address`、`name`、`role`（PRD 7.2 的 9 个岗位 id 之一）、`persona`、`author`（可空）、`authorLink`（可空）。不允许多余字段。
+  - 类型不对或超过总长度上限时返回 400 `bad_request`；字段规则（PRD 11.1）不满足时照常返回 202，握手第 1 步以 `format` 失败。
+  - 每个 IP 每小时 3 次，超过返回 429 `ip_listing_rate`。库里只存 IP 的哈希。
+  - `listingId` 是 192 位随机数，同时是读取下面事件流的凭据。访问日志把路径里的它记成 `:id`。
+- `GET /api/listings/:id/events`：`text/event-stream`，每次挂牌的事件 id 从 1 递增，支持 `Last-Event-ID` 补发，空闲时每 15 秒发一次 `: ping`。`listingId` 不存在时返回 404 `listing_not_found`。
+
+前端数据契约 4：5 步依次执行，每步先推一条 `result=running`，再推一条 `pass` 或 `fail`；任一步失败即停，最后推 `handshake.done`。
+
+| 事件 | 数据 |
+| --- | --- |
+| `handshake.step` | `step`（1 格式、2 查重、3 解析地址、4 Ping、5 试面试）、`startedAt`、`finishedAt`（running 时为 null）、`timeLimitMs`（第 1、2 步为 null，第 3~5 步为 10000、10000、25000）、`result`（`running`、`pass`、`fail`）、`reason`（失败时为下表之一，否则 null）、`ackReceived`（第 4、5 步是否收到 `ChatAcknowledgement`，其余为 null） |
+| `handshake.done` | `listed`、`verifiedAt`（上架时间，未上架为 null）、`ackCapable`（第 4 步是否收到回执，没走到第 4 步为 null） |
+
+| `reason` | 含义 |
+| --- | --- |
+| `format` | 第 1 步：地址不是 bech32 校验和正确的 `agent1q` 地址，或其他字段不符合 PRD 11.1 |
+| `duplicate` | 第 2 步：该地址已上架 |
+| `unresolvable_or_unsafe` | 第 3 步解析不出端点，或端点不是公网 https、解析到环回、私网或链路本地地址；第 4、5 步端点返回重定向（不跟随） |
+| `timeout` | 第 4、5 步连不上或 5xx；第 5 步 25 秒内没有回复 |
+| `empty_reply` | 第 5 步只收到不含文本的回复 |
+| `protocol_incompatible` | 第 4、5 步端点用 4xx 拒收 Chat Protocol 信封 |
+
+第 4 步 Ping 是只含 `StartSessionContent` 的 `ChatMessage`，等 10 秒回执；没有回执不算失败，`ackCapable=false`。第 5 步发岗位对应的固定英文试面试题，25 秒内收到非空 `TextContent` 才通过。
+
 ## 错误码与状态键
 
 HTTP 错误响应体都是 `{"error": 错误码}`。核心层只输出状态键，文案放在 `content` 命名空间。
@@ -78,5 +107,7 @@ HTTP 错误响应体都是 `{"error": 错误码}`。核心层只输出状态键�
 | `ip_session_rate` | 429 | `error.tooManyGames` |
 | `session_quota` | 429 | `error.sessionQuota` |
 | `ip_request_rate` | 429 | `error.tooManyRequests` |
+| `ip_listing_rate` | 429 | `error.tooManyListings`（N22 补文案） |
+| `listing_not_found` | 404 | `error.listingNotFound`（N22 补文案） |
 
 `request.failed` 的 `reason` 与 `statusKey`：`budgetExhausted` 对应 `agent.quotaExhausted`（「AI 额度已用完」）；`timeout`、`noReply`、`upstreamError`、`localSimFail`、`unreachable`、`badRequest` 都对应 `agent.undelivered`（「发言未送达」）。

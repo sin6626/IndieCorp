@@ -1,4 +1,4 @@
-"""SQLite（WAL）持久化（TS 3.7）：对局会话、单局与每 IP 计数、每日预算计数、消息审计。
+"""SQLite（WAL）持久化（TS 3.7）：对局会话、单局与每 IP 计数、每日预算计数、消息审计、外部 Agent 挂牌。
 
 只存 IP 的哈希值，任何表都没有原始 IP 列。调用都很短，直接在事件循环里同步执行。
 """
@@ -39,6 +39,23 @@ CREATE TABLE IF NOT EXISTS message_audit (
     detail TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS message_audit_replies ON message_audit (event, target, at);
+CREATE TABLE IF NOT EXISTS external_listings (
+    listing_id TEXT PRIMARY KEY,
+    address TEXT NOT NULL,
+    name TEXT NOT NULL,
+    role TEXT NOT NULL,
+    persona TEXT NOT NULL,
+    author TEXT,
+    author_link TEXT,
+    ip_hash TEXT NOT NULL,
+    status TEXT NOT NULL,
+    failed_step INTEGER,
+    reason TEXT,
+    ack_capable INTEGER,
+    created_at REAL NOT NULL,
+    verified_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS external_listings_listed ON external_listings (address) WHERE status = 'listed';
 """
 
 

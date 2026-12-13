@@ -23,7 +23,8 @@ from indiecorp.bureau import Services, build_services
 from indiecorp.config import load_settings
 from indiecorp.local_isolation import isolate_if_local
 from indiecorp.orchestrator import Orchestrator
-from indiecorp.transport import SCHEMA_DIGEST, Transport, UnsafeEndpoint, check_endpoint
+from indiecorp.outbound import Outcome, UnsafeEndpoint, pinned
+from indiecorp.transport import SCHEMA_DIGEST, Transport
 
 isolate_if_local()
 
@@ -191,12 +192,12 @@ def test_oversized_inbound_message_is_rejected_before_parsing(caplog):
 )
 def test_external_endpoints_must_be_public_https(url):
     with pytest.raises(UnsafeEndpoint):
-        asyncio.run(check_endpoint(url, allow_private=False))
+        asyncio.run(pinned(url, allow_private=False))
 
 
 def test_public_ip_passes_and_private_is_allowed_only_when_enabled():
-    asyncio.run(check_endpoint('https://8.8.8.8/submit', allow_private=False))
-    asyncio.run(check_endpoint('http://127.0.0.1:8102/submit', allow_private=True))
+    assert asyncio.run(pinned('https://8.8.8.8/submit', allow_private=False)) == ('https://8.8.8.8/submit', {'host': '8.8.8.8', 'connection': 'close'}, {'sni_hostname': '8.8.8.8'})
+    assert asyncio.run(pinned('http://127.0.0.1:8102/submit', allow_private=True)) == ('http://127.0.0.1:8102/submit', {}, {})
 
 
 def test_external_send_signs_the_envelope_and_never_follows_redirects():
@@ -221,7 +222,7 @@ def test_external_send_signs_the_envelope_and_never_follows_redirects():
         return delivered, session
 
     delivered, session = asyncio.run(scenario())
-    assert delivered is False and len(seen) == 1, '302 不跟随，只发出 1 次请求'
+    assert delivered is Outcome.UNSAFE and len(seen) == 1, '302 不跟随，只发出 1 次请求，按不安全处理'
     envelope = seen[0]
     assert envelope.verify() and envelope.sender == identity.address and envelope.target == target and envelope.session == session
 
@@ -239,4 +240,4 @@ def test_unsafe_external_endpoint_is_never_contacted():
         )
         return await transport.send(target, ChatMessage(msg_id=uuid4(), content=[TextContent(type='text', text='hi')]), uuid4())
 
-    assert asyncio.run(scenario()) is False and calls == []
+    assert asyncio.run(scenario()) is Outcome.UNSAFE and calls == []
