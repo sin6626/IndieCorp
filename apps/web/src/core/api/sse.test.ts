@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FakeEventSource } from '../game/testing.ts';
-import { REOPEN_DELAY_MS, openEventStream } from './sse.ts';
+import { REOPEN_DELAY_MS, closeOnPageHide, openEventStream } from './sse.ts';
 import type { ServerEvent } from './types.ts';
 
 test('解析事件；不合契约的丢掉；连接彻底关闭后新建连接，断开与恢复都回报', (t) => {
@@ -45,4 +45,30 @@ test('解析事件；不合契约的丢掉；连接彻底关闭后新建连接�
   sources[1]!.emit('error');
   t.mock.timers.tick(REOPEN_DELAY_MS);
   assert.equal(sources.length, 2);
+});
+
+test('离开页面时关掉事件流；从往返缓存恢复时用同一组监听器重连；关闭后不再重连', () => {
+  const sources: FakeEventSource[] = [];
+  let page: ((shown: boolean) => void) | null = null;
+  const open = closeOnPageHide((url) => sources[sources.push(new FakeEventSource(url)) - 1]!, {
+    subscribe(listener) {
+      page = listener;
+      return () => (page = null);
+    },
+  });
+  const received: string[] = [];
+  const stream = open('/events?token=x');
+  stream.addEventListener('request.acked', (event) => received.push(event.data));
+
+  page!(false);
+  assert.ok(sources[0]!.closed);
+  page!(true);
+  assert.equal(sources.length, 2);
+  sources[1]!.emit('request.acked', { requestId: 'req-1' });
+  assert.deepEqual(received, ['{"requestId":"req-1"}']);
+  assert.equal(stream.readyState, 1);
+
+  stream.close();
+  assert.ok(sources[1]!.closed);
+  assert.equal(page, null);
 });

@@ -187,3 +187,23 @@ def test_bad_json_only_affects_local_asset_requests():
         assert stance.ok and not stance.text.startswith('{')
 
     asyncio.run(run())
+
+
+def test_local_sim_fail_counts_requests_in_arrival_order_even_when_delays_differ():
+    class Delays:
+        """第 1 个请求延时 60 毫秒，第 2 个 0 毫秒：第 2 个先完成。"""
+
+        def __init__(self):
+            self.values = [60, 0]
+
+        def uniform(self, _low, _high):
+            return self.values.pop(0)
+
+    async def run():
+        settings = load_settings({'INDICORP_LOCAL_SIM_FAIL': 'stance:1', 'INDICORP_LOCAL_SIM_DELAY_MS': '0,60'})
+        inference = InferenceClient(settings, rng=Delays())
+        first, second = await asyncio.gather(inference.complete('stance', MESSAGES), inference.complete('stance', MESSAGES))
+        assert not first.ok
+        assert second.ok and second.source == LOCAL_SOURCE
+
+    asyncio.run(run())

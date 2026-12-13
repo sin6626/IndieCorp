@@ -17,6 +17,11 @@ export interface EventSourceLike {
 }
 export type OpenEventSource = (url: string) => EventSourceLike;
 
+/** 页面生命周期：`pagehide` 时回调 false，从往返缓存（bfcache）恢复的 `pageshow` 时回调 true。 */
+export interface PageLifecycle {
+  subscribe(listener: (shown: boolean) => void): () => void;
+}
+
 export interface StreamHandlers {
   onEvent(event: ServerEvent): void;
   /** 连接断开（重连中或已关闭）。 */
@@ -38,7 +43,9 @@ export function openEventStream(url: string, open: OpenEventSource, handlers: St
     source.addEventListener('open', () => handlers.onUp());
     source.addEventListener('error', () => {
       handlers.onDown();
-      if (source.readyState === CLOSED && !stopped) timer = setTimeout(connect, REOPEN_DELAY_MS);
+      if (source.readyState !== CLOSED || stopped) return;
+      source.close();
+      timer = setTimeout(connect, REOPEN_DELAY_MS);
     });
     for (const name of EVENT_NAMES) {
       source.addEventListener(name, (message) => {
@@ -60,5 +67,36 @@ export function openEventStream(url: string, open: OpenEventSource, handlers: St
     stopped = true;
     clearTimeout(timer);
     source.close();
+  };
+}
+
+/**
+ * 离开页面（`pagehide`）时关掉底层连接：进了往返缓存的页面不再占着 Chrome 同源 6 条连接的名额。
+ * 从往返缓存恢复时用同一组监听器重新连上；新连接没有 Last-Event-ID，服务端补发缓存，会话层丢弃已了结的请求。
+ */
+export function closeOnPageHide(open: OpenEventSource, page: PageLifecycle): OpenEventSource {
+  return (url) => {
+    const listeners: [string, (event: MessageEvent) => void][] = [];
+    let source = open(url);
+    const stop = page.subscribe((shown) => {
+      if (!shown) source.close();
+      else if (source.readyState === CLOSED) {
+        source = open(url);
+        for (const [type, listener] of listeners) source.addEventListener(type, listener);
+      }
+    });
+    return {
+      get readyState() {
+        return source.readyState;
+      },
+      addEventListener(type, listener) {
+        listeners.push([type, listener]);
+        source.addEventListener(type, listener);
+      },
+      close() {
+        stop();
+        source.close();
+      },
+    };
   };
 }

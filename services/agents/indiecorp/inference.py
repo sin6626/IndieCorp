@@ -77,11 +77,12 @@ class LocalSimulator:
         self.counts: dict[str, int] = {}
 
     async def complete(self, kind: str, lang: str, speaker: str, messages: list[Message]) -> str | None:
-        self.counts[kind] = self.counts.get(kind, 0) + 1
+        # 在等待之前定下这是第几次：并发请求的随机延时不同，等完再读共享计数会错位。
+        nth = self.counts[kind] = self.counts.get(kind, 0) + 1
         low, high = self.settings.delay_ms
         if high:
             await asyncio.sleep(self.rng.uniform(low, high) / 1000)
-        if self.counts[kind] in self.settings.fail.get(kind, ()):
+        if nth in self.settings.fail.get(kind, ()):
             return None
         if kind != 'asset':
             return local_text(kind, lang, speaker)

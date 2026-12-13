@@ -404,7 +404,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     1. 第 4 次私聊按钮不可用并显示「下一阶段恢复」（PRD 19 v1 验收 6）。
     2. 导出文件名与内容符合 N12 的规则。
 
-- [ ] **N17** `[Main]` 合规与运维收口、v1 本地整体验证
+- [x] **N17** `[Main]` 合规与运维收口、v1 本地整体验证
   - 合并自：T27、T28。落实 R7、R9。
   - 范围：`services/agents/Dockerfile`、`services/agents/railway.toml` 或 `fly.toml`、`services/agents/.env.example`、`apps/web/index.html`（`/u.js`）、`apps/web/public/_headers`、`scripts/check-secrets.sh`、`README.md`、`CHANGELOG.md`（v1 小节）。
   - 依据：PRD 8.7、8.8、16、17.1~17.4、17.6、19 v1 验收 1~12、14。

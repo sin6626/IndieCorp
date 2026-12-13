@@ -1,6 +1,7 @@
 import { I18n } from '../i18n/runtime.ts';
 import { Api, logCall } from './api/client.ts';
-import type { OpenEventSource } from './api/sse.ts';
+import { closeOnPageHide } from './api/sse.ts';
+import type { OpenEventSource, PageLifecycle } from './api/sse.ts';
 import type { Scheduler, VisibilitySource } from './game/controller.ts';
 import { Market } from './game/market.ts';
 import type { KeyValueStorage } from './game/save.ts';
@@ -34,9 +35,21 @@ export interface CoreRuntime {
  */
 export function bootstrap(): CoreRuntime {
   const api = new Api({ base: import.meta.env.VITE_API_BASE ?? '', fetch: (input, init) => fetch(input, init), log: import.meta.env.DEV ? logCall : undefined });
+  const page: PageLifecycle = {
+    subscribe(listener) {
+      const hide = () => listener(false);
+      const show = (event: PageTransitionEvent) => event.persisted && listener(true);
+      window.addEventListener('pagehide', hide);
+      window.addEventListener('pageshow', show);
+      return () => {
+        window.removeEventListener('pagehide', hide);
+        window.removeEventListener('pageshow', show);
+      };
+    },
+  };
   return {
     api,
-    openEvents: (url) => new EventSource(url),
+    openEvents: closeOnPageHide((url) => new EventSource(url), page),
     market: new Market(api),
     scheduler: {
       now: () => Date.now(),
