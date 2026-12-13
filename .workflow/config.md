@@ -7,6 +7,7 @@
 - **Hackathon Deadline**: 2026-12-20 15:59 CST（Merry Shipmas 2026 第 2 独立参赛项目槽位）
 - **Languages**: 中文（zh）、英文（en）、日文（ja）、韩语（ko），默认依据 `navigator.language` 自动适配且顶栏一键切换。
 - **Core Stack Requirement**: 真 Fetch.ai `uAgents` + Agentverse + `ASI:One` 推理 API（`https://api.asi1.ai/v1/chat/completions`，`asi1-mini` / `asi1`，免费额度不足时允许以 Cloudflare Workers AI 兜底并诚实标注）。
+- **UI Stage 2 & Iteration Rule（Sin 拍板）**: 阶段 2 与后续 `v1` 到 `v5` 全部迭代默认**不使用 Ryugi 画板展示**，仅由 UI Agent 交付「视觉技术栈选型 + 标杆设计师/参考站链接 + 风格设计方向方案」供 Sin 拍板后直接锁定 `TechStack.md` 进阶段 3；仅在 Sin 主动提出「我要扣细节」时才启用 Ryugi 画板。
 
 ## Models（Sin 拍板锁定）
 - **Main Agent**: `claude/claude-opus-5-5` (`--effort xhigh`)

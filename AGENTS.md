@@ -19,3 +19,4 @@
 6. **浏览器验证规范**：页面验证与截图一律使用 `ego-browser`（ego-lite，默认 `Sin (Chrome)` / `Profile 6`），验完调用 `task.finish({ keep: [] })` 关闭任务空间。严禁操作用户日常 Chrome，严禁触碰 `space 0`（番茄）与 `space 45`（`xianyu-im-bridge`）。
 7. **电脑资源管理**：长驻 dev server 或后端 Agent 服务启动前先查端口，任务完成后主动关闭，避免占用本机内存。
 8. **串行写码互斥**：严格按 `TASKS.md` 顺序串行执行，同一时刻仅允许一个写手（Main 或 UI）修改本工作区；每条任务完成后须经只读 Reviewer 审查通过再提交。
+9. **UI 调研跳过 Ryugi 画板（Sin 拍板）**：阶段 2 与后续 `v1` 到 `v5` 所有迭代默认不使用 Ryugi 交互画板展示，UI Agent 直接交付调研后的风格设计方案、视觉技术栈选型与参考站链接供 Sin 拍板；仅当 Sin 主动明确要求扣细节时才启用 Ryugi 画板。
