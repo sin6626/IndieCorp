@@ -130,7 +130,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
 
 时间窗口：`2026-12-14 21:00` 到 `2026-12-16 18:00`（PRD 19），实际从 Advisor (a) 通过后立即开工。顺序：Main N01~N02，UI N03，Main N04~N12，UI N13~N16，Main N17~N18。
 
-- [ ] **N01** `[Main]` monorepo 根、TypeScript 基线与 `apps/web` 脚手架
+- [x] **N01** `[Main]` monorepo 根、TypeScript 基线与 `apps/web` 脚手架
   - 合并自：T01、T14。落实 R6、R9、R13、R18、裁决 (3)。
   - 范围：`package.json`、`pnpm-workspace.yaml`、`.npmrc`、`tsconfig.base.json`、`.gitignore`、`contracts/README.md`、`CHANGELOG.md`、`packages/engine/package.json`、`packages/engine/src/index.ts`（只导出 `ENGINE_VERSION`）、`apps/web/package.json`、`apps/web/vite.config.ts`、`apps/web/tsconfig.json`、`apps/web/index.html`、`apps/web/src/main.tsx`、`apps/web/src/app/routes.tsx`、`apps/web/src/styles/app.css`、`apps/web/src/core/index.ts`、`apps/web/src/core/smoke.test.ts`。
   - 依据：TS 1、TS 2「`.ts` 直跑的 4 条护栏」、TS 4；`AGENTS.md` 第 1 条。
