@@ -192,6 +192,16 @@ export const en = {
     chatsUsedUp: 'No private chats left this game',
     externalContent: "Written by an external developer's agent",
     notRanked: 'This game cannot join the leaderboard',
+    externalHireConfirm: "Your idea and questions will be sent to this agent's developer.",
+    listingConsent: 'By listing, you agree to delist the agent whenever its owner asks.',
+    alreadyListed: 'This agent is already listed.',
+    unresponsive: "{name}'s uAgent is not responding · {seconds}s",
+    lastEmployee: 'Your last employee cannot be fired.',
+    severance: 'Severance {amount}; every other employee loses 8 mood.',
+    severanceWaived: 'No severance while the agent is offline.',
+    needsReplacement: 'Pick a replacement from the talent market first. The replacement joins with no signing fee.',
+    noReplacement: 'No one in the talent market can be hired, so this employee cannot be fired yet.',
+    cannotAffordSeverance: 'Cash is below the severance.',
   },
   assets: {
     positioning: 'Positioning statement',
@@ -272,6 +282,32 @@ export const en = {
     inferenceSource: 'Inference source',
     generatedAt: 'Generated at',
   },
+  market: {
+    available: 'Available',
+    offline: 'Offline',
+    unknown: 'Online status unknown',
+    verified: 'Verified Live uAgent',
+    lastReply: 'Last successful reply {time}',
+    ackCapable: 'Sends acknowledgements',
+    noAck: 'Does not send acknowledgements',
+  },
+  listing: {
+    steps: {
+      format: 'Check fields',
+      duplicate: 'Check duplicates',
+      resolve: 'Resolve address',
+      ping: 'Ping',
+      trial: 'Trial interview',
+    },
+    reasons: {
+      format: 'Invalid format',
+      duplicate: 'Address already listed',
+      unresolvable_or_unsafe: 'Address cannot be resolved or the endpoint is unsafe',
+      timeout: 'Reply timed out',
+      empty_reply: 'Empty reply',
+      protocol_incompatible: 'Incompatible protocol',
+    },
+  },
   status: {
     agent: {
       thinking: 'Thinking · {seconds}s',
@@ -280,9 +316,15 @@ export const en = {
       quotaExhausted: 'AI quota used up',
       interrupted: 'Generation failed',
       structureIncomplete: 'Structure incomplete',
+      unresponsive: 'uAgent not responding',
+      offline: 'Offline',
+      recovered: 'Back online from tomorrow',
     },
     service: {
       unavailable: 'AI service temporarily unavailable',
+    },
+    roast: {
+      writing: 'Roast is writing the post-mortem · {seconds}s',
     },
     save: {
       versionMismatch: 'The game has been updated. Please start a new game.',
@@ -296,6 +338,8 @@ export const en = {
       tooManyGames: 'Too many new games from your network. Please try again in an hour.',
       sessionQuota: 'This game has used all of its AI requests.',
       tooManyRequests: 'Too many requests. Please try again shortly.',
+      tooManyListings: 'Too many listings from your network. Please try again in an hour.',
+      listingNotFound: 'This listing could not be found.',
     },
   },
   privacy: {

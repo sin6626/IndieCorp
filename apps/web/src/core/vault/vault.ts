@@ -26,9 +26,17 @@ export function vaultEntries(texts: readonly AiEntry[], type?: VaultType): AiEnt
     .sort((a, b) => a.day - b.day);
 }
 
-/** 官方员工的姓名就是首字母大写的 id（Atlas、Mira……），4 种语言相同。 */
-export function staffName(id: string): string {
-  return id.charAt(0).toUpperCase() + id.slice(1);
+/** 人才市场的 id → uAgent 地址，外部 Agent 另有作者填的名字；`MarketSnapshot.agents` 满足它。 */
+export type MarketAgents = Readonly<Record<string, { address: string; name?: string }>>;
+
+/**
+ * 官方员工的姓名就是首字母大写的 id（Atlas、Mira……），4 种语言相同。
+ * 外部员工的 id 是 uAgent 地址：用人才市场里作者填的名字；市场没加载或已下架时原样显示地址（bech32 大小写敏感，不能改）。
+ */
+export function staffName(id: string, market: MarketAgents = {}): string {
+  const listed = Object.hasOwn(market, id) ? market[id]?.name : undefined;
+  if (listed) return listed;
+  return id.startsWith('agent1q') ? id : id.charAt(0).toUpperCase() + id.slice(1);
 }
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
@@ -66,8 +74,8 @@ function generatedAt(meta: AiMeta): string {
   return new Date(Date.parse(meta.requestedAt) + meta.latencyMs).toISOString();
 }
 
-/** 一条知识库条目的 Markdown：标题、来源信息和正文。固定标题用 `lang`，AI 内容保持生成时的语言。 */
-export function entryMarkdown(entry: AiEntry, lang: Lang): string {
+/** 一条知识库条目的 Markdown：标题、来源信息和正文。固定标题用 `lang`，AI 内容保持生成时的语言。`market` 给外部作者的名字。 */
+export function entryMarkdown(entry: AiEntry, lang: Lang, market: MarketAgents = {}): string {
   const t: Translate = (key, params) => translate(lang, key as MessageKey, params);
   const type = vaultType(entry) ?? 'chat_note';
   const title = `### ${t(`content.assets.${type}`)} · D${entry.day}`;
@@ -81,7 +89,7 @@ export function entryMarkdown(entry: AiEntry, lang: Lang): string {
   };
   const { meta } = entry;
   const facts = [
-    labelled(t('content.vault.author'), meta ? `${staffName(entry.agentId)} (${meta.address})` : staffName(entry.agentId)),
+    labelled(t('content.vault.author'), meta ? `${staffName(entry.agentId, market)} (${meta.address})` : staffName(entry.agentId, market)),
     labelled(t('content.vault.source'), type === 'chat_note' ? t('content.vault.privateChat') : t('content.vault.decisionDay', { day: entry.day })),
     ...(meta
       ? [labelled(t('content.vault.inferenceSource'), meta.inferenceSource), labelled(t('content.export.language'), meta.lang), labelled(t('content.vault.generatedAt'), generatedAt(meta))]

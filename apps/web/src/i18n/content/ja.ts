@@ -185,6 +185,16 @@ export const ja = {
     chatsUsedUp: 'このゲームの個別チャットは使い切りました',
     externalContent: '外部開発者の Agent が生成した内容です',
     notRanked: 'このゲームはランキングに参加できません',
+    externalHireConfirm: 'あなたのアイデアと質問は、このエージェントの開発者に送信されます。',
+    listingConsent: '掲載すると、エージェントの所有者から求められた際に掲載を取り下げることに同意したものとみなされます。',
+    alreadyListed: 'このエージェントはすでに掲載されています',
+    unresponsive: '{name} の uAgent が応答しません · {seconds}s',
+    lastEmployee: '最後の 1 人の社員は解雇できません',
+    severance: '退職金 {amount}、ほかの社員の気分 -8',
+    severanceWaived: '連絡が取れない間の解雇は退職金なし',
+    needsReplacement: '先に人材市場から補充の社員を 1 人選んでください。補充は契約金なしで入社します',
+    noReplacement: '人材市場に雇える人がいないため、いまは解雇できません',
+    cannotAffordSeverance: '現金が退職金に足りません',
   },
   assets: {
     positioning: 'ひとことポジショニング',
@@ -265,6 +275,32 @@ export const ja = {
     inferenceSource: '推論元',
     generatedAt: '生成日時',
   },
+  market: {
+    available: '雇用可能',
+    offline: 'オフライン',
+    unknown: 'オンライン状態不明',
+    verified: 'Verified Live uAgent',
+    lastReply: '最後に応答があった時刻 {time}',
+    ackCapable: '受信確認を返す',
+    noAck: '受信確認を返さない',
+  },
+  listing: {
+    steps: {
+      format: '項目の確認',
+      duplicate: '重複の確認',
+      resolve: 'アドレスの解決',
+      ping: 'Ping',
+      trial: '試験面接',
+    },
+    reasons: {
+      format: '形式エラー',
+      duplicate: 'アドレスが重複しています',
+      unresolvable_or_unsafe: 'アドレスを解決できないか、エンドポイントが安全ではありません',
+      timeout: '応答がタイムアウトしました',
+      empty_reply: '応答が空です',
+      protocol_incompatible: 'プロトコルに互換性がありません',
+    },
+  },
   status: {
     agent: {
       thinking: '考え中 · {seconds}秒',
@@ -273,9 +309,15 @@ export const ja = {
       quotaExhausted: 'AI の利用枠を使い切りました',
       interrupted: '生成失敗',
       structureIncomplete: '構造が不完全です',
+      unresponsive: 'uAgent が応答しません',
+      offline: '連絡不通',
+      recovered: '復帰しました。翌日からオンライン',
     },
     service: {
       unavailable: 'AI サービスは一時的に利用できません',
+    },
+    roast: {
+      writing: 'Roast が講評を書いています · {seconds}s',
     },
     save: {
       versionMismatch: 'バージョンが更新されました。新しいゲームを始めてください',
@@ -289,6 +331,8 @@ export const ja = {
       tooManyGames: '新しいゲームの開始が多すぎます。1 時間後にもう一度お試しください',
       sessionQuota: 'このゲームの AI リクエスト回数を使い切りました',
       tooManyRequests: 'リクエストが多すぎます。少し待ってからお試しください',
+      tooManyListings: '掲載の申請が多すぎます。1 時間後にもう一度お試しください',
+      listingNotFound: 'この掲載申請は見つかりません',
     },
   },
   privacy: {

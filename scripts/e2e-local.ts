@@ -6,12 +6,12 @@
  * 再在仓库根目录运行：
  *   node --experimental-eventsource scripts/e2e-local.ts
  *
- * 编排服务地址默认 http://127.0.0.1:8000，可用 INDICORP_E2E_API 改。决策用引擎批量模拟的 expert 策略，
+ * 编排服务地址默认 http://127.0.0.1:8000，可用 INDICORP_E2E_API 改。按当前规则（v2）开局，决策用引擎批量模拟的 expert 策略，
  * 每阶段私聊 1 次。通过条件：打到 D30、10 份资产全部到达且来源都是 local-sim、0 次「发言未送达」、
- * 导出的「团队变动」里每位员工都带人才市场给出的 agent1q 地址，否则以 1 退出。
+ * 结局后 20 秒内收到复盘官复盘且导出收录了这一章、导出的「团队变动」里每位员工都带人才市场给出的 agent1q 地址，否则以 1 退出。
  */
 
-import { AgentFlows, Api, GameController, GameSession, Market, exportMarkdown, staffName, translate, vaultEntries } from '../apps/web/src/core/index.ts';
+import { AgentFlows, Api, GameController, GameSession, Market, ROAST_ID, exportMarkdown, staffName, translate, vaultEntries } from '../apps/web/src/core/index.ts';
 import type { AiEntry, Lang, MessageKey } from '../apps/web/src/core/index.ts';
 import { STRATEGIES } from '../packages/engine/scripts/bots.ts';
 import { OFFICIAL_STAFF } from '../packages/engine/src/index.ts';
@@ -20,6 +20,8 @@ import type { GameState } from '../packages/engine/src/index.ts';
 const API = process.env.INDICORP_E2E_API ?? 'http://127.0.0.1:8000';
 const LANG: Lang = 'zh';
 const WAIT_MS = 90_000;
+/** PRD 19 v2：结局后 20 秒内复盘到达。 */
+const ROAST_MS = 20_000;
 const TEAM = ['mira', 'blaze'];
 const IDEA = {
   name: translate(LANG, 'content.presets.relayPost.name'),
@@ -77,9 +79,9 @@ async function main(): Promise<number> {
 
     const { seed, sessionId } = await session.start();
     if (sessionId === null) throw new Error(`签发会话失败（${session.getSnapshot().statusKey}），确认编排服务已在 ${API} 启动`);
-    console.log(`开局：会话 ${sessionId}，种子 ${seed}，阵容 ${TEAM.map(staffName).join(' + ')}`);
+    console.log(`开局：会话 ${sessionId}，种子 ${seed}，阵容 ${TEAM.map((id) => staffName(id)).join(' + ')}`);
 
-    const game = GameController.create({ seed, rules: 'v1', sessionId, idea: IDEA, team: TEAM }, { scheduler: { now: () => Date.now(), setInterval: () => null, clearInterval: () => {} } });
+    const game = GameController.create({ seed, sessionId, idea: IDEA, team: TEAM }, { scheduler: { now: () => Date.now(), setInterval: () => null, clearInterval: () => {} } });
     controller = game;
     flows.attach(game);
     const bot = STRATEGIES.expert(seed);
@@ -111,7 +113,12 @@ async function main(): Promise<number> {
     }
 
     const { state } = game.getSnapshot();
-    console.log(`结局：${state.ending?.code} · ${translate(LANG, `content.endings.${state.ending!.code}.name` as MessageKey)}，D${state.day}，MRR $${Math.round(state.mrr)}`);
+    const endedAt = Date.now();
+    console.log(`结局（${state.rules}）：${state.ending?.code} · ${translate(LANG, `content.endings.${state.ending!.code}.name` as MessageKey)}，D${state.day}，MRR $${Math.round(state.mrr)}`);
+    await waitFor('复盘官复盘', () => settled(entry(ROAST_ID)));
+    const roastMs = Date.now() - endedAt;
+    const roast = entry(ROAST_ID)!;
+    console.log(`复盘官：结局后 ${roastMs}ms 到达，${describe(roast)}\n${roast.text ?? ''}`);
     await waitFor('全部资产', () => game.getSnapshot().texts.every(settled));
 
     const { texts } = game.getSnapshot();
@@ -132,6 +139,8 @@ async function main(): Promise<number> {
     const chapters = lines.filter((line) => line.startsWith('## '));
     const teamStart = lines.indexOf(`## ${translate(LANG, 'content.export.team')}`);
     const team = lines.slice(teamStart + 1, lines.findIndex((line, index) => index > teamStart && line.startsWith('## '))).filter((line) => line.startsWith('- '));
+    const roastHeading = `## ${translate(LANG, 'content.export.roast')}`;
+    const roastOk = roast.status === 'arrived' && roastMs <= ROAST_MS && chapters.includes(roastHeading) && exported.content.includes(`${roastHeading}\n\n${roast.text}`);
     const teamOk =
       team.every((line) => / · agent1q[a-z0-9]{58}$/.test(line)) && state.staff.every((employee) => team.some((line) => line.includes(` · ${staffName(employee.profile.id)} · agent1q`)));
 
@@ -139,7 +148,8 @@ async function main(): Promise<number> {
     console.log(`资产 ${assets.length} 份，来源 local-sim ${localSim} 份；发言未送达 ${undelivered} 次；失败 ${failed} 次`);
     console.log(`导出 ${exported.filename}：${chapters.join(' / ')}，${exported.content.length} 字符`);
     console.log(`团队变动：\n${team.join('\n')}`);
-    const ok = state.day === 30 && state.history.length === 30 && assets.length === 10 && localSim === 10 && undelivered === 0 && failed === 0 && teamOk;
+    console.log(`复盘章节：${roastOk ? '已收录' : '缺失'}，用时 ${roastMs}ms（上限 ${ROAST_MS}ms）`);
+    const ok = state.day === 30 && state.history.length === 30 && assets.length === 10 && localSim === 10 && undelivered === 0 && failed === 0 && roastOk && teamOk;
     console.log(ok ? '\n通过' : '\n未通过');
     return ok ? 0 : 1;
   } finally {

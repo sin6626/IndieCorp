@@ -1,6 +1,6 @@
 /** 只给 node --test 用的假时钟、假页面可见性和开局助手，应用代码不引用这个文件。 */
 
-import type { Rules } from '@indiecorp/engine';
+import type { HireSpec, Rules, StaffId } from '@indiecorp/engine';
 import { Api } from '../api/client.ts';
 import type { EventSourceLike } from '../api/sse.ts';
 import type { RequestBody } from '../api/types.ts';
@@ -56,10 +56,13 @@ export class FakeVisibility implements VisibilitySource {
 
 export const IDEA = { name: 'RelayPost', oneLiner: 'Write one product update and post it everywhere.', targetUsers: 'indie developers' };
 
-export function newGame(extra: Partial<ControllerDeps> = {}, seed = 7, rules: Rules = 'v1') {
+/** 外部员工测试用的合法 uAgent 地址（contracts/fixtures 里的外部 Agent）。 */
+export const EXTERNAL = 'agent1qdl7rutl3dc62r55494qkp0353hxnx60fna30hs5qun0ah0ue8z9cwvtd7u';
+
+export function newGame(extra: Partial<ControllerDeps> = {}, seed = 7, rules: Rules = 'v1', team: readonly (StaffId | HireSpec)[] = ['mira', 'blaze']) {
   const scheduler = new FakeScheduler();
   const visibility = new FakeVisibility();
-  const controller = GameController.create({ seed, rules, sessionId: 'session-1', idea: IDEA, team: ['mira', 'blaze'] }, { scheduler, visibility, ...extra });
+  const controller = GameController.create({ seed, rules, sessionId: 'session-1', idea: IDEA, team }, { scheduler, visibility, ...extra });
   return { controller, scheduler, visibility };
 }
 
@@ -132,8 +135,14 @@ export class FakeServer {
     this.sources.at(-1)?.emit('agent.text', { requestId, kind: request?.kind, agentId: request?.agentId, text, meta, asset: null, structureIncomplete: false }, String(this.requests.length));
   }
 
-  fail(requestId: string): void {
-    this.sources.at(-1)?.emit('request.failed', { requestId, reason: 'localSimFail', statusKey: 'agent.undelivered' }, '9');
+  fail(requestId: string, statusKey = 'agent.undelivered'): void {
+    this.sources.at(-1)?.emit('request.failed', { requestId, reason: statusKey === 'agent.unresponsive' ? 'timeout' : 'localSimFail', statusKey }, '9');
+  }
+
+  /** offline_retry 成功：外部员工又回应了。 */
+  recover(requestId: string): void {
+    const request = this.requests.find((item) => item.requestId === requestId);
+    this.sources.at(-1)?.emit('agent.recovered', { requestId, agentId: request?.agentId, recoveredAt: '2026-12-14T13:00:00.000+00:00' }, String(this.requests.length));
   }
 }
 

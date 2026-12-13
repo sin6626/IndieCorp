@@ -4,11 +4,11 @@
  * 守卫只检查键和类型；长度等业务规则由服务端校验。`contracts/fixtures/*.json` 的全部样例都必须通过这里的守卫。
  */
 
-import type { OptionId } from '@indiecorp/engine';
+import type { EndingCode, OptionId, RoleId } from '@indiecorp/engine';
 import { LANGS } from '../../i18n/runtime.ts';
 import type { Lang } from '../../i18n/runtime.ts';
 
-export type RequestKind = 'interview' | 'stance' | 'asset' | 'chat';
+export type RequestKind = 'interview' | 'stance' | 'asset' | 'chat' | 'roast' | 'offline_retry';
 
 /** PRD 10.1 的资产结构，按服务端 assets.py 规整后的字段。`chat_note` 由网页从私聊答复收录。 */
 export interface AssetContent {
@@ -55,12 +55,23 @@ export interface ChatContext {
   history: { question: string; answer: string }[];
 }
 
+/** PRD 7.5 复盘官的摘要：没有任何自由文本字段，立场原文和外部员工的回复放不进来。 */
+export interface RoastSummary {
+  ending: EndingCode;
+  endingDay: number;
+  days: { day: number; cash: number; mrr: number; nps: number; morale: number }[];
+  decisions: { day: number; title: string; choice: string }[];
+  team: { day: number; change: 'hired' | 'fired' | 'left'; staff: string }[];
+}
+
 /** 各类请求的专有字段，条目里存这一份，重试时按当前语言原样重发。 */
 export type RequestPayload =
   | { kind: 'interview'; agentId: string; question: string }
   | { kind: 'stance'; agentId: string; decision: DecisionBody; option: OptionId }
   | { kind: 'asset'; agentId: string; assetType: AssetType; decision?: DecisionBody; choice?: OptionId; newUserPrice?: number }
-  | ({ kind: 'chat'; agentId: string; question: string } & ChatContext);
+  | ({ kind: 'chat'; agentId: string; question: string } & ChatContext)
+  | { kind: 'roast'; agentId: 'roast'; summary: RoastSummary }
+  | { kind: 'offline_retry'; agentId: string };
 
 export type OutgoingRequest = RequestPayload & { lang: Lang; idea: Idea };
 export type RequestBody = OutgoingRequest & { sessionId: string; token: string };
@@ -73,13 +84,31 @@ export interface SessionResponse {
   limits: { requestsPerSession: number; ipRequestsPerHour: number; ipSessionsPerHour: number };
 }
 
-/** GET /api/market 的一条：v1 只有 10 个官方 uAgent，复盘官不可雇佣。 */
-export interface MarketAgent {
+/** GET /api/market 的一条：先是 10 个官方 uAgent（复盘官不可雇佣），v2 起后面接已上架的外部 Agent。 */
+export interface OfficialMarketAgent {
   id: string;
   address: string;
-  official: boolean;
+  official: true;
   hireable: boolean;
 }
+/** 外部 Agent：id 就是地址；作者填的文字一律按纯文本显示，作者链接只显示域名（PRD 11.1）。 */
+export interface ExternalMarketAgent {
+  id: string;
+  address: string;
+  official: false;
+  hireable: boolean;
+  /** available 可雇佣、offline 离线、unknown 在线状态未知（不发回执的 Agent） */
+  status: 'available' | 'offline' | 'unknown';
+  lastReplyAt: string | null;
+  name: string;
+  role: RoleId;
+  persona: string;
+  author: string | null;
+  authorLink: string | null;
+  verifiedAt: string;
+  ackCapable: boolean;
+}
+export type MarketAgent = OfficialMarketAgent | ExternalMarketAgent;
 export interface MarketResponse {
   agents: MarketAgent[];
 }
@@ -98,6 +127,8 @@ export const ERROR_STATUS = {
   ip_session_rate: 'error.tooManyGames',
   session_quota: 'error.sessionQuota',
   ip_request_rate: 'error.tooManyRequests',
+  ip_listing_rate: 'error.tooManyListings',
+  listing_not_found: 'error.listingNotFound',
 } as const;
 export type ErrorCode = keyof typeof ERROR_STATUS;
 export interface ErrorResponse {
@@ -105,7 +136,13 @@ export interface ErrorResponse {
 }
 
 /** `content.status.<键>` 都有 4 语种文案。 */
-export type StatusKey = (typeof ERROR_STATUS)[ErrorCode] | 'agent.undelivered' | 'agent.quotaExhausted' | 'agent.interrupted' | 'service.unavailable';
+export type StatusKey =
+  | (typeof ERROR_STATUS)[ErrorCode]
+  | 'agent.undelivered'
+  | 'agent.quotaExhausted'
+  | 'agent.interrupted'
+  | 'agent.unresponsive'
+  | 'service.unavailable';
 
 export interface AgentText {
   requestId: string;
@@ -115,6 +152,8 @@ export interface AgentText {
   meta: AiMeta;
   asset: Asset | null;
   structureIncomplete: boolean;
+  /** v2：外部开发者的 Agent 写的，已截断到 1,200 字符 */
+  external?: boolean;
 }
 
 /** 事件流里的事件；`system.status` 不带 id。 */
@@ -123,8 +162,38 @@ export type ServerEvent =
   | { event: 'request.accepted'; id: number | null; data: { requestId: string; kind: string; agentId: string; requestedAt: string } }
   | { event: 'request.acked'; id: number | null; data: { requestId: string; ackAt: string } }
   | { event: 'agent.text'; id: number | null; data: AgentText }
-  | { event: 'request.failed'; id: number | null; data: { requestId: string; reason: string; statusKey: string } };
+  | { event: 'request.failed'; id: number | null; data: { requestId: string; reason: string; statusKey: string } }
+  | { event: 'agent.recovered'; id: number | null; data: { requestId: string; agentId: string; recoveredAt: string } };
 export type EventName = ServerEvent['event'];
+
+/** 挂牌表单（PRD 11.1）。 */
+export interface ListingForm {
+  address: string;
+  name: string;
+  role: RoleId;
+  persona: string;
+  author?: string | null;
+  authorLink?: string | null;
+}
+export type HandshakeReason = 'format' | 'duplicate' | 'unresolvable_or_unsafe' | 'timeout' | 'empty_reply' | 'protocol_incompatible';
+/** 前端数据契约 4。 */
+export interface HandshakeStep {
+  step: 1 | 2 | 3 | 4 | 5;
+  startedAt: string;
+  finishedAt: string | null;
+  timeLimitMs: number | null;
+  result: 'running' | 'pass' | 'fail';
+  reason: HandshakeReason | null;
+  ackReceived: boolean | null;
+}
+export interface HandshakeDone {
+  listed: boolean;
+  verifiedAt: string | null;
+  ackCapable: boolean | null;
+}
+export type HandshakeEvent = { event: 'handshake.step'; id: number | null; data: HandshakeStep } | { event: 'handshake.done'; id: number | null; data: HandshakeDone };
+export const HANDSHAKE_REASONS: readonly HandshakeReason[] = ['format', 'duplicate', 'unresolvable_or_unsafe', 'timeout', 'empty_reply', 'protocol_incompatible'];
+export const ROLES: readonly RoleId[] = ['architect', 'designer', 'growth', 'success', 'legal', 'intern', 'sales', 'data', 'sre'];
 
 type Check = (value: unknown) => boolean;
 
@@ -180,6 +249,25 @@ const REQUESTS: Record<RequestKind, Check> = {
     },
     true,
   ),
+  roast: shape(
+    {
+      ...common,
+      kind: oneOf('roast'),
+      agentId: oneOf('roast'),
+      summary: shape(
+        {
+          ending: oneOf('S', 'A', 'B', 'C', 'F1', 'F2', 'F3', 'survived'),
+          endingDay: num,
+          days: list(shape({ day: num, cash: num, mrr: num, nps: num, morale: num }, true), 30),
+          decisions: list(shape({ day: num, title: str, choice: str }, true), 30),
+          team: list(shape({ day: num, change: oneOf('hired', 'fired', 'left'), staff: str }, true), 60),
+        },
+        true,
+      ),
+    },
+    true,
+  ),
+  offline_retry: shape({ ...common, kind: oneOf('offline_retry') }, true),
 };
 
 const EVENTS: Record<EventName, Check> = {
@@ -188,8 +276,33 @@ const EVENTS: Record<EventName, Check> = {
   'request.acked': shape({ requestId: str, ackAt: str }),
   'agent.text': shape({ requestId: str, kind: str, agentId: str, text: str, meta: isMeta, asset: nullable(isRecord), structureIncomplete: oneOf(true, false) }),
   'request.failed': shape({ requestId: str, reason: str, statusKey: str }),
+  'agent.recovered': shape({ requestId: str, agentId: str, recoveredAt: str }),
 };
 export const EVENT_NAMES = Object.keys(EVENTS) as EventName[];
+
+const HANDSHAKE_EVENTS: Record<HandshakeEvent['event'], Check> = {
+  'handshake.step': shape({
+    step: oneOf(1, 2, 3, 4, 5),
+    startedAt: str,
+    finishedAt: nullable(str),
+    timeLimitMs: nullable(num),
+    result: oneOf('running', 'pass', 'fail'),
+    reason: nullable(oneOf(...HANDSHAKE_REASONS)),
+    ackReceived: nullable(oneOf(true, false)),
+  }),
+  'handshake.done': shape({ listed: oneOf(true, false), verifiedAt: nullable(str), ackCapable: nullable(oneOf(true, false)) }),
+};
+export const HANDSHAKE_EVENT_NAMES = Object.keys(HANDSHAKE_EVENTS) as HandshakeEvent['event'][];
+
+export const isListingForm = shape(
+  { address: str, name: str, role: oneOf(...ROLES), persona: str, author: optional(nullable(str)), authorLink: optional(nullable(str)) },
+  true,
+) as (value: unknown) => value is ListingForm;
+
+export function parseHandshakeEvent(event: string, data: unknown, id: number | null): HandshakeEvent | null {
+  if (!Object.hasOwn(HANDSHAKE_EVENTS, event) || !HANDSHAKE_EVENTS[event as HandshakeEvent['event']](data)) return null;
+  return { event, id, data } as HandshakeEvent;
+}
 
 export function isRequestBody(value: unknown): value is RequestBody {
   if (!isRecord(value) || typeof value.kind !== 'string' || !Object.hasOwn(REQUESTS, value.kind)) return false;
@@ -204,8 +317,24 @@ export const isSessionResponse = shape({
   limits: shape({ requestsPerSession: num, ipRequestsPerHour: num, ipSessionsPerHour: num }),
 }) as (value: unknown) => value is SessionResponse;
 
+const isOfficialMarketAgent = shape({ id: str, address: str, official: oneOf(true), hireable: oneOf(true, false) });
+const isExternalMarketAgent = shape({
+  id: str,
+  address: str,
+  official: oneOf(false),
+  hireable: oneOf(true, false),
+  status: oneOf('available', 'offline', 'unknown'),
+  lastReplyAt: nullable(str),
+  name: str,
+  role: oneOf(...ROLES),
+  persona: str,
+  author: nullable(str),
+  authorLink: nullable(str),
+  verifiedAt: str,
+  ackCapable: oneOf(true, false),
+});
 export const isMarketResponse = shape({
-  agents: list(shape({ id: str, address: str, official: oneOf(true, false), hireable: oneOf(true, false) })),
+  agents: list((agent) => isOfficialMarketAgent(agent) || isExternalMarketAgent(agent)),
 }) as (value: unknown) => value is MarketResponse;
 
 export function isErrorResponse(value: unknown): value is ErrorResponse {

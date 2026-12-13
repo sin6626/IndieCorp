@@ -1,19 +1,19 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { isErrorResponse, isMarketResponse, isRequestBody, isSessionResponse, parseServerEvent } from './types.ts';
+import { isErrorResponse, isListingForm, isMarketResponse, isRequestBody, isSessionResponse, parseHandshakeEvent, parseServerEvent } from './types.ts';
 
 const FIXTURES = new URL('../../../../../contracts/fixtures/', import.meta.url);
 const read = (name: string): unknown => JSON.parse(readFileSync(new URL(name, FIXTURES), 'utf8'));
 
 test('contracts/fixtures 的全部样例都通过类型守卫', () => {
-  // v2 新增的挂牌握手（handshake.*）、offline_retry 请求和 agent.recovered 事件由 N22 的核心层守卫解析。
-  const v2 = new Set(['request.offline_retry.json', 'event.agent.recovered.json']);
-  const names = readdirSync(FIXTURES).filter((name) => name.endsWith('.json') && !name.startsWith('handshake.') && !v2.has(name));
-  assert.equal(names.length, 12);
+  const names = readdirSync(FIXTURES).filter((name) => name.endsWith('.json'));
+  assert.equal(names.length, 20);
   for (const name of names) {
     const sample = read(name) as { id?: number; event?: string; data?: unknown };
-    if (name.startsWith('request.')) assert.ok(isRequestBody(sample), name);
+    if (name === 'handshake.request.json') assert.ok(isListingForm(sample), name);
+    else if (name.startsWith('handshake.')) assert.ok(parseHandshakeEvent(sample.event ?? '', sample.data, sample.id ?? null), name);
+    else if (name.startsWith('request.')) assert.ok(isRequestBody(sample), name);
     else if (name === 'response.session.json') assert.ok(isSessionResponse(sample), name);
     else if (name === 'response.error.json') assert.ok(isErrorResponse(sample), name);
     else if (name === 'response.market.json') assert.ok(isMarketResponse(sample), name);
@@ -26,6 +26,9 @@ test('守卫拒绝多余字段、未知 kind、未知错误码和不合契约的
   const stance = read('request.stance.json') as Record<string, unknown>;
   assert.equal(isRequestBody({ ...stance, extra: 1 }), false);
   assert.equal(isRequestBody({ ...stance, kind: 'roast' }), false);
+  const roast = read('request.roast.json') as { summary: Record<string, unknown> };
+  assert.equal(isRequestBody({ ...roast, summary: { ...roast.summary, quotes: ['立场原文'] } }), false, '复盘摘要不收多余字段');
+  assert.equal(isRequestBody({ ...roast, agentId: 'blaze' }), false, 'roast 只发给复盘官');
   assert.equal(isRequestBody({ ...stance, kind: 'toString' }), false);
   assert.equal(isRequestBody({ ...stance, lang: 'fr' }), false);
   assert.equal(isErrorResponse({ error: 'teapot' }), false);

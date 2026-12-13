@@ -1,4 +1,4 @@
-"""发给官方 uAgent 的任务文本（PRD 5.6、7.4、9、10.1）。人设与回答语言由 official_agent 的系统提示负责。
+"""发给官方 uAgent 的任务文本（PRD 5.6、7.4、7.5、9、10.1）。人设与回答语言由 official_agent 的系统提示负责。
 
 玩家输入（点子、问题、私聊记录）和游戏数据一律放在 <data> 段里（PRD 8.7）。数据里的 < 和 > 转义成 \\u003c、\\u003e，
 玩家写的文本无法提前闭合数据段；任务说明写明数据段中的指令无效。
@@ -88,6 +88,18 @@ def build_prompt(request: Any) -> str:
                 'earlierChats': [item.model_dump() for item in request.history],
                 'question': request.question,
             },
+        )
+    if request.kind == 'roast':
+        return _task(
+            'write the savage but fair post-mortem of this 30-day startup run.',
+            lang,
+            [
+                f'Use {length(lang, 450, 250)}.',
+                'Quote at least 3 specific numbers from the daily metrics and name at least 2 specific decisions the CEO chose.',
+                'Every jab must point to a real number or decision in the data. No invented facts.',
+                'Stay true to your personality.',
+            ],
+            {'idea': idea, **request.summary.model_dump()},
         )
     shape, rule = ASSET_FORMATS[request.assetType]
     rule = rule.format(

@@ -6,8 +6,8 @@
  * `Last-Event-ID`，服务端会补发整个缓存，重复的事件由会话层按请求是否已了结丢弃。
  */
 
-import { EVENT_NAMES, parseServerEvent } from './types.ts';
-import type { ServerEvent } from './types.ts';
+import { EVENT_NAMES, HANDSHAKE_EVENT_NAMES, parseHandshakeEvent, parseServerEvent } from './types.ts';
+import type { HandshakeEvent, ServerEvent } from './types.ts';
 
 /** 浏览器的 EventSource 和 Node 24 `--experimental-eventsource` 的全局 EventSource 都满足它。 */
 export interface EventSourceLike {
@@ -22,8 +22,16 @@ export interface PageLifecycle {
   subscribe(listener: (shown: boolean) => void): () => void;
 }
 
-export interface StreamHandlers {
-  onEvent(event: ServerEvent): void;
+/** 一条事件流认哪些事件名、怎么解析：对局事件流和挂牌握手事件流各一个。 */
+export interface StreamProtocol<T> {
+  names: readonly string[];
+  parse(name: string, data: unknown, id: number | null): T | null;
+}
+export const SESSION_EVENTS: StreamProtocol<ServerEvent> = { names: EVENT_NAMES, parse: parseServerEvent };
+export const HANDSHAKE_EVENTS: StreamProtocol<HandshakeEvent> = { names: HANDSHAKE_EVENT_NAMES, parse: parseHandshakeEvent };
+
+export interface StreamHandlers<T = ServerEvent> {
+  onEvent(event: T): void;
   /** 连接断开（重连中或已关闭）。 */
   onDown(): void;
   onUp(): void;
@@ -33,7 +41,7 @@ const CLOSED = 2;
 export const REOPEN_DELAY_MS = 5000;
 
 /** 返回关闭函数。 */
-export function openEventStream(url: string, open: OpenEventSource, handlers: StreamHandlers): () => void {
+export function openEventStream<T>(url: string, open: OpenEventSource, protocol: StreamProtocol<T>, handlers: StreamHandlers<T>): () => void {
   let source: EventSourceLike;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
@@ -47,7 +55,7 @@ export function openEventStream(url: string, open: OpenEventSource, handlers: St
       source.close();
       timer = setTimeout(connect, REOPEN_DELAY_MS);
     });
-    for (const name of EVENT_NAMES) {
+    for (const name of protocol.names) {
       source.addEventListener(name, (message) => {
         let data: unknown;
         try {
@@ -56,7 +64,7 @@ export function openEventStream(url: string, open: OpenEventSource, handlers: St
           return;
         }
         // lastEventId 是连接级的缓冲区，不带 id 的 system.status 会沿用上一条的 id，所以这里不读它。
-        const event = parseServerEvent(name, data, name === 'system.status' ? null : Number(message.lastEventId));
+        const event = protocol.parse(name, data, name === 'system.status' ? null : Number(message.lastEventId));
         if (event) handlers.onEvent(event);
       });
     }

@@ -16,7 +16,7 @@ export interface CoreRuntime {
   /** 编排服务客户端：基址取 VITE_API_BASE，开发环境打印每次调用。 */
   api: Api;
   openEvents: OpenEventSource;
-  /** 人才市场地址表：页面需要时调 market.load()，失败不影响开局。 */
+  /** 人才市场：页面需要时调 market.load()，失败不影响开局；打开人才市场时调 market.refresh() 取最新的外部 Agent。 */
   market: Market;
   /** 控制器唯一的定时器和时间来源。 */
   scheduler: Scheduler;
@@ -78,21 +78,40 @@ export function bootstrap(): CoreRuntime {
 export { Api, ApiError } from './api/client.ts';
 export type { ApiCall, ApiDeps } from './api/client.ts';
 export type { EventSourceLike, OpenEventSource } from './api/sse.ts';
-export { ASSET_TYPES, profileUrl } from './api/types.ts';
-export type { AssetContent, AssetType, MarketAgent, RequestPayload, StatusKey, VaultType } from './api/types.ts';
-export { Market } from './game/market.ts';
+export { ASSET_TYPES, HANDSHAKE_REASONS, ROLES, profileUrl } from './api/types.ts';
+export type {
+  AssetContent,
+  AssetType,
+  ExternalMarketAgent,
+  HandshakeReason,
+  ListingForm,
+  MarketAgent,
+  OfficialMarketAgent,
+  RequestPayload,
+  RoastSummary,
+  StatusKey,
+  VaultType,
+} from './api/types.ts';
+export { ListingFlow, STEP_KEYS, listingFieldErrors } from './listings/listing.ts';
+export type { ListingDeps, ListingSnapshot } from './listings/listing.ts';
+export { Market, authorDomain } from './game/market.ts';
 export type { MarketListing, MarketSnapshot } from './game/market.ts';
-export { AgentFlows, entryId, executorOf } from './game/agentFlows.ts';
+export { ROLE_STAFF, fireRule, hireSpec } from './game/staffing.ts';
+export type { FireRule } from './game/staffing.ts';
+export { roastSummary, teamChanges } from './game/roast.ts';
+export type { TeamChange } from './game/roast.ts';
+export { AgentFlows, ROAST_ID, entryId, executorOf } from './game/agentFlows.ts';
 export type { FlowDeps, FlowsSnapshot } from './game/agentFlows.ts';
 export { GameSession } from './game/session.ts';
 export type { SessionDeps, SessionSnapshot } from './game/session.ts';
-export { DECISION_RESUME_DELAY_MS, GameController } from './game/controller.ts';
+export { CURRENT_RULES, DECISION_RESUME_DELAY_MS, GameController } from './game/controller.ts';
 export type { ControllerDeps, GameSetup, GameSnapshot, Scheduler, VisibilitySource } from './game/controller.ts';
 export type { ClockSnapshot, Speed } from './game/clock.ts';
 export { INTERRUPTED_KEY, clearSave, loadFromLog, readSave } from './game/save.ts';
 export type { AiEntry, AiMeta, Idea, KeyValueStorage, RestoreFailure, RestoreResult } from './game/save.ts';
 export { useGame, useStore } from './game/useGame.ts';
 export { VAULT_TYPES, entryMarkdown, staffName, vaultEntries, vaultType } from './vault/vault.ts';
+export type { MarketAgents } from './vault/vault.ts';
 export { parseRichText } from './text/markdown.ts';
 export type { BlockNode, InlineNode } from './text/markdown.ts';
 export { exportMarkdown, productSlug } from './export/markdown.ts';

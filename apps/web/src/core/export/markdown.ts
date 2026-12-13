@@ -1,6 +1,6 @@
 /**
  * Markdown 复盘包（PRD 10.3）。v1 共 6 章：封面、经营数据复盘、关键决策记录、团队变动、知识库资产、推理来源统计；
- * 复盘官毒舌复盘在 v2 加入。固定标题用导出时的界面语言，AI 生成的内容保持生成时的语言。
+ * v2 起在推理来源统计之前加第 6 章「复盘官毒舌复盘」，共 7 章。固定标题用导出时的界面语言，AI 生成的内容保持生成时的语言。
  */
 
 import { derived } from '@indiecorp/engine';
@@ -8,9 +8,11 @@ import type { GameState } from '@indiecorp/engine';
 import { formatMoney, translate } from '../../i18n/runtime.ts';
 import type { Lang, MessageKey } from '../../i18n/runtime.ts';
 import type { Idea } from '../api/types.ts';
-import { decisionAt, decisionBody, entryId, pastDecisions } from '../game/agentFlows.ts';
+import { ROAST_ID, decisionAt, decisionBody, entryId, pastDecisions } from '../game/agentFlows.ts';
+import { teamChanges } from '../game/roast.ts';
 import type { AiEntry } from '../game/save.ts';
 import { VAULT_TYPES, entryMarkdown, staffName, vaultEntries } from '../vault/vault.ts';
+import type { MarketAgents } from '../vault/vault.ts';
 
 /** 控制器快照满足这个接口。 */
 export interface ExportGame {
@@ -37,8 +39,11 @@ export function productSlug(name: string): string {
   );
 }
 
-/** `market` 是人才市场地址表（Market 快照的 agents）：团队变动里还没发过言的员工也能写出 uAgent 地址。 */
-export function exportMarkdown(game: ExportGame, lang: Lang, now: Date, market: Readonly<Record<string, { address: string }>> = {}): { filename: string; content: string } {
+/**
+ * `market` 是人才市场（Market 快照的 agents）：团队变动里还没发过言的员工也能写出 uAgent 地址，外部员工写作者填的名字。
+ * 外部员工的 id 本身就是 uAgent 地址，市场里没有（未加载或已下架）也照样写出。
+ */
+export function exportMarkdown(game: ExportGame, lang: Lang, now: Date, market: MarketAgents = {}): { filename: string; content: string } {
   const t = (key: string, params?: Record<string, string | number>) => translate(lang, key as MessageKey, params);
   const pair = (key: string, value: string | number) => `- ${t('content.vault.labelled', { label: `**${t(`content.export.${key}`)}**`, value })}`;
   const { state, idea, texts } = game;
@@ -96,7 +101,7 @@ export function exportMarkdown(game: ExportGame, lang: Lang, now: Date, market: 
         .map((option) =>
           option.speaker === null
             ? `- ${option.id} · ${t('content.hints.noAdvocate')}`
-            : `- ${t('content.vault.labelled', { label: `**${staffName(option.speaker)} · ${option.id}**`, value: stance(byId.get(entryId.stance(past.day, option.id))) })}`,
+            : `- ${t('content.vault.labelled', { label: `**${staffName(option.speaker, market)} · ${option.id}**`, value: stance(byId.get(entryId.stance(past.day, option.id))) })}`,
         )
         .join('\n');
       const chosen = body.options.find((option) => option.id === past.option);
@@ -110,27 +115,24 @@ export function exportMarkdown(game: ExportGame, lang: Lang, now: Date, market: 
   ];
 
   const spoken = new Map(texts.flatMap((entry) => (entry.meta ? [[entry.agentId, entry.meta.address] as const] : [])));
-  const address = (staffId: string) => (Object.hasOwn(market, staffId) ? market[staffId]?.address : undefined) ?? spoken.get(staffId) ?? NONE;
-  const change = (day: number, key: string, staffId: string) => `- D${day} · ${t(`content.export.${key}`)} · ${staffName(staffId)} · ${address(staffId)}`;
-  const team = [
-    `## ${t('content.export.team')}`,
-    state.log
-      .flatMap((entry) => {
-        if (entry.type === 'hire') return [change(entry.day, 'hired', entry.staffId)];
-        if (entry.type === 'fire') return [change(entry.day, 'fired', entry.staffId), ...(entry.replacement ? [change(entry.day, 'hired', entry.replacement.staffId)] : [])];
-        if (entry.type === 'layoff') return [change(entry.day, 'fired', entry.staffId)];
-        if (entry.type === 'ultimatum' && entry.choice === 'release') return [change(entry.day, 'left', entry.staffId)];
-        return [];
-      })
-      .join('\n'),
-  ];
+  const address = (staffId: string) =>
+    (Object.hasOwn(market, staffId) ? market[staffId]?.address : undefined) ?? spoken.get(staffId) ?? (staffId.startsWith('agent1q') ? staffId : NONE);
+  const change = (day: number, key: string, staffId: string) => `- D${day} · ${t(`content.export.${key}`)} · ${staffName(staffId, market)} · ${address(staffId)}`;
+  const team = [`## ${t('content.export.team')}`, teamChanges(state).map((item) => change(item.day, item.change, item.staffId)).join('\n')];
 
   const vaultItems = VAULT_TYPES.flatMap((type) => vaultEntries(texts, type));
-  const vault = [`## ${t('content.export.vault')}`, ...(vaultItems.length ? vaultItems.map((entry) => entryMarkdown(entry, lang)) : [NONE])];
+  const vault = [`## ${t('content.export.vault')}`, ...(vaultItems.length ? vaultItems.map((entry) => entryMarkdown(entry, lang, market)) : [NONE])];
+
+  // v2 起第 6 章：复盘官的复盘按生成时的语言原样收录，还没到达的标「生成中，未收录」（PRD 10.3）。
+  const roastEntry = byId.get(ROAST_ID);
+  const roastBody =
+    roastEntry?.status === 'arrived' ? (roastEntry.text ?? '') : `_${t(roastEntry?.status === 'failed' ? 'content.export.failed' : 'content.export.pending')}_`;
+  const roast = state.rules === 'v1' ? [] : [`## ${t('content.export.roast')}`, roastBody];
 
   const counts = new Map<string, { calls: number; failures: number }>();
   for (const entry of texts) {
-    if (!entry.request || entry.status === 'pending') continue;
+    // offline_retry 只是在线检查，不经过推理。
+    if (!entry.request || entry.status === 'pending' || entry.kind === 'offline_retry') continue;
     const source = entry.status === 'arrived' ? (entry.meta?.inferenceSource ?? NONE) : NONE;
     const count = counts.get(source) ?? { calls: 0, failures: 0 };
     counts.set(source, { calls: count.calls + 1, failures: count.failures + (entry.status === 'failed' ? 1 : 0) });
@@ -142,6 +144,6 @@ export function exportMarkdown(game: ExportGame, lang: Lang, now: Date, market: 
       : NONE,
   ];
 
-  const content = [`# Indie Corp · ${product}`, ...cover, ...metrics, ...decisions, ...team, ...vault, ...sources].join('\n\n') + '\n';
+  const content = [`# Indie Corp · ${product}`, ...cover, ...metrics, ...decisions, ...team, ...vault, ...roast, ...sources].join('\n\n') + '\n';
   return { filename, content };
 }

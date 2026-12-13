@@ -482,7 +482,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     3. 停掉本地测试外部 Agent 后发请求，25 秒内推送 `request.failed`，原因 `timeout`；恢复后 `offline_retry` 推送恢复事件。
     4. 单测断言外部文本不出现在任何官方 uAgent 的请求里。
 
-- [ ] **N22** `[Main]` 复盘官与核心层 v2 接线
+- [x] **N22** `[Main]` 复盘官与核心层 v2 接线
   - 合并自：T34、T35。
   - 范围：`services/agents/indiecorp/prompts.py`、`services/agents/indiecorp/api_requests.py`、`apps/web/src/core/game/**`、`apps/web/src/core/api/**`、`apps/web/src/core/listings/**`、`apps/web/src/core/export/markdown.ts`、`apps/web/src/i18n/content/**`、对应测试。
   - 依据：PRD 6.7、6.9「结局页内容」、7.5、10.3 第 6 章节、11.3、11.4。

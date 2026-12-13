@@ -8,7 +8,7 @@
 
 import { ApiError } from '../api/client.ts';
 import type { Api } from '../api/client.ts';
-import { openEventStream } from '../api/sse.ts';
+import { SESSION_EVENTS, openEventStream } from '../api/sse.ts';
 import type { OpenEventSource } from '../api/sse.ts';
 import { isRecord } from '../api/types.ts';
 import type { OutgoingRequest, ServerEvent, StatusKey } from '../api/types.ts';
@@ -21,7 +21,7 @@ export interface Credentials {
 }
 
 /** 请求进展到哪一步：服务端 requestId、送出时间、回执、到达的文本或失败原因。 */
-export type EntryPatch = Partial<Pick<AiEntry, 'status' | 'requestId' | 'requestedAt' | 'ackAt' | 'text' | 'meta' | 'asset' | 'structureIncomplete' | 'statusKey'>>;
+export type EntryPatch = Partial<Pick<AiEntry, 'status' | 'requestId' | 'requestedAt' | 'ackAt' | 'text' | 'meta' | 'asset' | 'structureIncomplete' | 'statusKey' | 'external'>>;
 
 export interface SessionDeps {
   api: Api;
@@ -111,7 +111,7 @@ export class GameSession {
   }
 
   private connect(credentials: Credentials): Credentials {
-    this.closeStream = openEventStream(this.deps.api.eventsUrl(credentials.sessionId, credentials.token), this.deps.openEvents, {
+    this.closeStream = openEventStream(this.deps.api.eventsUrl(credentials.sessionId, credentials.token), this.deps.openEvents, SESSION_EVENTS, {
       onEvent: (event) => this.route(event),
       onDown: () => this.setStatus('service.unavailable'),
       onUp: () => this.setStatus(null),
@@ -166,6 +166,9 @@ export class GameSession {
   }
 }
 
+/** request.failed 里原样采用的状态键；其余都显示「发言未送达」。外部员工失联是 agent.unresponsive（PRD 11.4）。 */
+const FAILURE_KEYS: readonly StatusKey[] = ['agent.quotaExhausted', 'agent.unresponsive'];
+
 function toPatch(event: Exclude<ServerEvent, { event: 'system.status' }>): EntryPatch {
   switch (event.event) {
     case 'request.accepted':
@@ -173,11 +176,13 @@ function toPatch(event: Exclude<ServerEvent, { event: 'system.status' }>): Entry
     case 'request.acked':
       return { ackAt: event.data.ackAt };
     case 'agent.text': {
-      const { text, meta, asset, structureIncomplete } = event.data;
-      return { status: 'arrived', text, meta, asset, structureIncomplete, ...(meta.ackAt ? { ackAt: meta.ackAt } : {}) };
+      const { text, meta, asset, structureIncomplete, external } = event.data;
+      return { status: 'arrived', text, meta, asset, structureIncomplete, ...(external ? { external } : {}), ...(meta.ackAt ? { ackAt: meta.ackAt } : {}) };
     }
+    case 'agent.recovered':
+      return { status: 'arrived' };
     case 'request.failed':
-      return { status: 'failed', statusKey: event.data.statusKey === 'agent.quotaExhausted' ? 'agent.quotaExhausted' : 'agent.undelivered' };
+      return { status: 'failed', statusKey: FAILURE_KEYS.find((key) => key === event.data.statusKey) ?? 'agent.undelivered' };
   }
 }
 

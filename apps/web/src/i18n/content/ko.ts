@@ -185,6 +185,16 @@ export const ko = {
     chatsUsedUp: '이번 게임의 1:1 대화를 모두 사용했습니다',
     externalContent: '외부 개발자의 Agent가 생성한 내용입니다',
     notRanked: '이 게임은 순위표에 오를 수 없습니다',
+    externalHireConfirm: '당신의 아이디어와 질문이 이 에이전트의 개발자에게 전송됩니다.',
+    listingConsent: '등록하면 에이전트 소유자가 요청할 때 등록 해제에 동의하는 것으로 간주됩니다.',
+    alreadyListed: '이 에이전트는 이미 등록되어 있습니다',
+    unresponsive: '{name}의 uAgent가 응답하지 않습니다 · {seconds}s',
+    lastEmployee: '마지막 1명의 직원은 해고할 수 없습니다',
+    severance: '퇴직금 {amount}, 다른 직원 기분 -8',
+    severanceWaived: '연락 두절 중 해고는 퇴직금이 없습니다',
+    needsReplacement: '먼저 인재 시장에서 충원할 직원 1명을 고르세요. 충원 직원은 계약금 없이 입사합니다',
+    noReplacement: '인재 시장에 고용할 수 있는 사람이 없어 지금은 해고할 수 없습니다',
+    cannotAffordSeverance: '현금이 퇴직금보다 적습니다',
   },
   assets: {
     positioning: '한 줄 포지셔닝',
@@ -265,6 +275,32 @@ export const ko = {
     inferenceSource: '추론 출처',
     generatedAt: '생성 시각',
   },
+  market: {
+    available: '고용 가능',
+    offline: '오프라인',
+    unknown: '온라인 상태 알 수 없음',
+    verified: 'Verified Live uAgent',
+    lastReply: '마지막 정상 응답 {time}',
+    ackCapable: '수신 확인을 보냄',
+    noAck: '수신 확인을 보내지 않음',
+  },
+  listing: {
+    steps: {
+      format: '항목 확인',
+      duplicate: '중복 확인',
+      resolve: '주소 확인',
+      ping: 'Ping',
+      trial: '시험 면접',
+    },
+    reasons: {
+      format: '형식 오류',
+      duplicate: '이미 등록된 주소',
+      unresolvable_or_unsafe: '주소를 확인할 수 없거나 엔드포인트가 안전하지 않음',
+      timeout: '응답 시간 초과',
+      empty_reply: '빈 응답',
+      protocol_incompatible: '호환되지 않는 프로토콜',
+    },
+  },
   status: {
     agent: {
       thinking: '생각 중 · {seconds}초',
@@ -273,9 +309,15 @@ export const ko = {
       quotaExhausted: 'AI 사용량을 모두 소진했습니다',
       interrupted: '생성 실패',
       structureIncomplete: '구조가 불완전합니다',
+      unresponsive: 'uAgent가 응답하지 않습니다',
+      offline: '연락 두절',
+      recovered: '복귀했습니다. 다음 날부터 온라인',
     },
     service: {
       unavailable: 'AI 서비스를 잠시 사용할 수 없습니다',
+    },
+    roast: {
+      writing: 'Roast가 회고를 쓰는 중 · {seconds}s',
     },
     save: {
       versionMismatch: '버전이 업데이트되었습니다. 새 게임을 시작해 주세요',
@@ -289,6 +331,8 @@ export const ko = {
       tooManyGames: '새 게임을 너무 자주 시작했습니다. 1시간 뒤에 다시 시도해 주세요',
       sessionQuota: '이번 게임의 AI 요청 횟수를 모두 사용했습니다',
       tooManyRequests: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요',
+      tooManyListings: '등록 신청이 너무 많습니다. 한 시간 후 다시 시도해 주세요',
+      listingNotFound: '이 등록 신청을 찾을 수 없습니다',
     },
   },
   privacy: {

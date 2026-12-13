@@ -1,21 +1,30 @@
 /**
- * 面试、立场、资产、私聊四条 uAgent 流程（PRD 5.4~5.6、7.4、8.6、9）。
+ * 面试、立场、资产、私聊四条 uAgent 流程（PRD 5.4~5.6、7.4、8.6、9），加上 v2 的外部员工失联与恢复、复盘官（PRD 7.5、11.4）。
  *
  * - 面试：每名候选人 1 次成功；失败不扣次数，可以换题重试。面试在开局前就会发生，所以面试条目归这里管。
  * - 立场与资产：`attach` 后订阅控制器。出现决策卡就并行给倡议者发立场；日志里出现已了结的决策、知识库里还没有它的
  *   资产时，给执行人发资产。不管拍板是谁调的 `controller.act`，资产都不会漏发；CEO 拍板从不等待立场。
  * - 私聊：每阶段 3 次；只有答复到达才写「私聊已答复」扣额度，失败不扣。在途的私聊先占住额度，防止并发超额。
  * - 对局内的条目都存进控制器（随存档保存），重试沿用同一个位置 id。
+ * - 外部员工失联与恢复都写进操作日志：在职外部员工的请求以 agent.unresponsive 失败 → agentOffline；
+ *   失联员工的请求成功回复或 offline_retry 恢复 → agentOnline（引擎：次日起在线）。所有请求都经这里的回调，不会漏写。
+ * - 每个关键决策日，给在这天之前就已失联、还没排定恢复的外部员工各发 1 次 offline_retry。
+ * - 对局结束（v2 起）后发 1 次 roast，摘要只来自引擎状态（game/roast.ts）。
  */
 
-import { EngineError, currentDecision, replay, stageOf } from '@indiecorp/engine';
-import type { CrisisId, DecisionOptionView, DecisionSource, DecisionView, FixedEventId, GameState, OptionId, StaffId } from '@indiecorp/engine';
-import { translate } from '../../i18n/runtime.ts';
-import type { Lang, MessageKey } from '../../i18n/runtime.ts';
-import type { AssetType, ChatContext, DecisionBody, Idea, RequestPayload } from '../api/types.ts';
+import { EngineError, stageOf } from '@indiecorp/engine';
+import type { Action, CrisisId, DecisionOptionView, DecisionSource, FixedEventId, GameState, OptionId, StaffId } from '@indiecorp/engine';
+import type { Lang } from '../../i18n/runtime.ts';
+import type { AssetType, ChatContext, Idea, RequestPayload } from '../api/types.ts';
+import { decisionAt, decisionBody, pastDecisions } from './decisions.ts';
+import type { PastDecision } from './decisions.ts';
+import { roastSummary } from './roast.ts';
 import type { GameController, GameSnapshot } from './controller.ts';
 import type { AiEntry } from './save.ts';
 import type { EntryPatch, GameSession } from './session.ts';
+
+export { decisionAt, decisionBody, pastDecisions } from './decisions.ts';
+export type { PastDecision } from './decisions.ts';
 
 export const entryId = {
   stance: (day: number, option: OptionId) => `stance:${day}:${option}`,
@@ -23,7 +32,11 @@ export const entryId = {
   chat: (n: number) => `chat:${n}`,
   note: (chatId: string) => `note:${chatId}`,
   interview: (staffId: StaffId) => `interview:${staffId}`,
+  /** 关键决策日给失联外部员工的恢复检查 */
+  retry: (day: number, staffId: StaffId) => `retry:${day}:${staffId}`,
 };
+/** 结局页的复盘官复盘：一局只有一条。 */
+export const ROAST_ID = 'roast';
 
 /** PRD 10.1 的资产来源。 */
 const FIXED_ASSETS: Record<FixedEventId, AssetType> = {
@@ -45,38 +58,6 @@ const CHAT_ANSWER_LIMIT = 600;
 
 export function assetTypeOf(source: DecisionSource): AssetType {
   return source.kind === 'fixed' ? FIXED_ASSETS[source.event] : CRISIS_ASSETS[source.crisis];
-}
-
-/** 决策卡的标题和选项标题，按给定语言取本地化模板。 */
-export function decisionBody(view: DecisionView, lang: Lang): DecisionBody {
-  const base = view.source.kind === 'fixed' ? `content.events.${view.source.event}` : `content.crises.${view.source.crisis}`;
-  return {
-    day: view.day,
-    title: translate(lang, `${base}.title` as MessageKey),
-    options: view.options.map((option) => ({ id: option.id, title: translate(lang, `${base}.${option.id}` as MessageKey) })),
-  };
-}
-
-export interface PastDecision {
-  day: number;
-  option: OptionId;
-  /** 拍板那条日志的下标：用它之前的日志重放，就得到当时的决策卡。 */
-  logIndex: number;
-}
-
-/** 日志里已经了结的决策。协商裁员选了但还在等裁员对象的不算。 */
-export function pastDecisions(state: GameState): PastDecision[] {
-  const past: PastDecision[] = [];
-  state.log.forEach((entry, logIndex) => {
-    if (entry.type !== 'decide' && entry.type !== 'decideCrisis') return;
-    if (state.decision && state.day === entry.day) return;
-    past.push({ day: entry.day, option: entry.option, logIndex });
-  });
-  return past;
-}
-
-export function decisionAt(state: GameState, logIndex: number): DecisionView | null {
-  return currentDecision(replay(state.seed, state.log.slice(0, logIndex), state.rules));
 }
 
 /**
@@ -190,6 +171,24 @@ export class AgentFlows {
     return true;
   }
 
+  /** 决策卡失联位的「重试一次」（PRD 11.4）：同一位置只能重试 1 次。 */
+  retryOnce(id: string): boolean {
+    const store = this.gameStore();
+    const entry = store.read(id);
+    if (!entry || entry.retried || entry.status !== 'failed' || !entry.request) return false;
+    this.send(store, entry, entry.request, { retried: true });
+    return true;
+  }
+
+  /** 决策卡失联位的「跳过」。 */
+  skip(id: string): boolean {
+    const store = this.gameStore();
+    const entry = store.read(id);
+    if (!entry || entry.status !== 'failed') return false;
+    store.write({ ...entry, skipped: true });
+    return true;
+  }
+
   dispose(): void {
     this.stopWatching();
     this.listeners.clear();
@@ -216,6 +215,17 @@ export class AgentFlows {
         if (option.speaker === null || has(id)) continue;
         this.send(this.gameStore(), { id, kind: 'stance', agentId: option.speaker, day: decision.day }, { kind: 'stance', agentId: option.speaker, decision: body, option: option.id });
       }
+      // 当天才失联的人不查：决策位上有「重试一次」。
+      for (const employee of state.staff) {
+        const agentId = employee.profile.id;
+        const id = entryId.retry(decision.day, agentId);
+        const since = state.log.findLast((entry) => entry.type === 'agentOffline' && entry.staffId === agentId)?.day;
+        if (!employee.offline || employee.returnDay !== null || since === undefined || since >= decision.day || has(id)) continue;
+        this.send(this.gameStore(), { id, kind: 'offline_retry', agentId, day: decision.day }, { kind: 'offline_retry', agentId });
+      }
+    }
+    if (state.ending && state.rules !== 'v1' && !has(ROAST_ID)) {
+      this.send(this.gameStore(), { id: ROAST_ID, kind: 'roast', agentId: 'roast', day: state.day }, { kind: 'roast', agentId: 'roast', summary: roastSummary(state, this.deps.lang()) });
     }
     if (state.log.length === this.checkedLog) return;
     this.checkedLog = state.log.length;
@@ -236,21 +246,33 @@ export class AgentFlows {
     this.send(this.gameStore(), { id, kind: 'asset', agentId, day: past.day }, request);
   }
 
-  private send(store: Store, slot: Pick<AiEntry, 'id' | 'kind' | 'agentId' | 'day'>, request: RequestPayload): void {
-    const base: AiEntry = { id: slot.id, kind: slot.kind, agentId: slot.agentId, day: slot.day, status: 'pending', request, requestedAt: new Date().toISOString() };
+  private send(store: Store, slot: Pick<AiEntry, 'id' | 'kind' | 'agentId' | 'day'>, request: RequestPayload, extra: Partial<AiEntry> = {}): void {
+    const base: AiEntry = { id: slot.id, kind: slot.kind, agentId: slot.agentId, day: slot.day, status: 'pending', request, requestedAt: new Date().toISOString(), ...extra };
     store.write(base);
     this.deps.session.send({ ...request, lang: this.deps.lang(), idea: this.deps.idea }, (patch: EntryPatch) => {
       const current = store.read(slot.id);
       if (!current) return;
       store.write({ ...current, ...patch });
-      if (patch.status === 'arrived' && slot.kind === 'chat') this.chatAnswered(slot.agentId);
+      if (patch.status === 'arrived' && slot.kind === 'chat') this.act({ type: 'chatAnswered', staffId: slot.agentId });
+      if (patch.status) this.trackPresence(slot.agentId, patch);
     });
   }
 
-  /** 答复到达时扣额度。日历在私聊打开时暂停，极少数情况下答复晚到、员工已离开或对局已结束，引擎会拒绝，答复照常显示。 */
-  private chatAnswered(staffId: StaffId): void {
+  /** PRD 11.4：在职外部员工没回应就记失联；失联员工又回应了（含 offline_retry 恢复）就记恢复，次日起在线。 */
+  private trackPresence(staffId: StaffId, patch: EntryPatch): void {
+    const employee = this.controller?.getSnapshot().state.staff.find((item) => item.profile.id === staffId);
+    if (!employee?.profile.external) return;
+    if (patch.status === 'failed' && patch.statusKey === 'agent.unresponsive' && !employee.offline) this.act({ type: 'agentOffline', staffId });
+    if (patch.status === 'arrived' && employee.offline && employee.returnDay === null) this.act({ type: 'agentOnline', staffId });
+  }
+
+  /**
+   * 回复到达时才写的日志事件（私聊已答复、失联、恢复）。答复可能晚到：员工已离开、对局已结束或正在人事摊牌时引擎会拒绝，
+   * 这时只显示文字、不写日志。
+   */
+  private act(action: Action): void {
     try {
-      this.controller?.act({ type: 'chatAnswered', staffId });
+      this.controller?.act(action);
     } catch (error) {
       if (!(error instanceof EngineError)) throw error;
     }

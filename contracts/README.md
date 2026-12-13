@@ -57,8 +57,9 @@
 | `stance` | `decision`（`day`、`title`、`options`：1~3 个 `{id, title}`）、`option`：倡议者被分配的选项 `A`、`B` 或 `C` |
 | `asset` | `assetType`：`positioning`、`launch_post`、`pricing`、`objection_reply`、`landing_hero`、`competitor_counter`；`decision`、`choice` 可选；`newUserPrice`：`pricing` 必填 |
 | `chat` | `question`：1~200 个字符；`state`（`day`、`cash`、`mrr`、`nps`、`morale`）；`recentDecisions`：最多 3 条 `{day, title, choice}`；`history`：最多 3 轮 `{question, answer}` |
+| `roast` | `agentId` 必须是 `roast`（复盘官也只接 `roast`）；`summary`：`ending`（结局代号）、`endingDay`、`days`（逐日 `{day, cash, mrr, nps, morale}`，最多 30 条）、`decisions`（每个决策日 `{day, title, choice}`）、`team`（`{day, change: hired、fired 或 left, staff}`） |
 
-`offline_retry` 在 v2 加入（`roast` 由 N22 加入），`resignation` 在 v3 加入。编排服务对官方 uAgent 失败的 1 次自动重试、资产结构不合格的 1 次重试，都算在原请求的 1 次额度里。
+`roast` 和 `offline_retry` 在 v2 加入，`resignation` 在 v3 加入。`roast` 的摘要没有任何可以放自由文本的字段，立场原文和外部员工的回复在结构上就放不进来，多余字段一律 400（PRD 7.5、19 v2 验收 10）。编排服务对官方 uAgent 失败的 1 次自动重试、资产结构不合格的 1 次重试，都算在原请求的 1 次额度里。
 
 外部员工（v2）：
 - `agentId` 可以是上架过的外部 Agent 地址（已下架的也接受，结果推 `request.failed`，`reason=delisted`）。`interview`、`stance`、`asset`、`chat` 与官方员工字段相同。

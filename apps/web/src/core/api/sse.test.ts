@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FakeEventSource } from '../game/testing.ts';
-import { REOPEN_DELAY_MS, closeOnPageHide, openEventStream } from './sse.ts';
+import { REOPEN_DELAY_MS, SESSION_EVENTS, closeOnPageHide, openEventStream } from './sse.ts';
 import type { ServerEvent } from './types.ts';
 
 test('解析事件；不合契约的丢掉；连接彻底关闭后新建连接，断开与恢复都回报', (t) => {
@@ -9,7 +9,7 @@ test('解析事件；不合契约的丢掉；连接彻底关闭后新建连接�
   const sources: FakeEventSource[] = [];
   const events: ServerEvent[] = [];
   const states: string[] = [];
-  const stop = openEventStream('/events?token=x', (url) => sources[sources.push(new FakeEventSource(url)) - 1]!, {
+  const stop = openEventStream('/events?token=x', (url) => sources[sources.push(new FakeEventSource(url)) - 1]!, SESSION_EVENTS, {
     onEvent: (event) => events.push(event),
     onDown: () => states.push('down'),
     onUp: () => states.push('up'),

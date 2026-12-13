@@ -6,7 +6,7 @@
  */
 
 import { ERROR_STATUS, isErrorResponse, isMarketResponse, isRecord, isSessionResponse } from './types.ts';
-import type { MarketResponse, RequestBody, SessionResponse, StatusKey } from './types.ts';
+import type { ListingForm, MarketResponse, RequestBody, SessionResponse, StatusKey } from './types.ts';
 
 export interface ApiCall {
   method: string;
@@ -60,12 +60,24 @@ export class Api {
     return data;
   }
 
+  /** 提交外部 Agent 挂牌（PRD 11.2），返回 listingId；握手经 `listingEventsUrl` 的事件流推送。 */
+  async submitListing(form: ListingForm): Promise<string> {
+    const data = await this.call('POST', '/api/listings', form);
+    if (!isRecord(data) || typeof data.listingId !== 'string') throw new ApiError('service.unavailable');
+    return data.listingId;
+  }
+
+  /** listingId 本身就是读取凭据：编排服务的访问日志会把它抹掉。 */
+  listingEventsUrl(listingId: string): string {
+    return `${this.deps.base}/api/listings/${encodeURIComponent(listingId)}/events`;
+  }
+
   /** 令牌只能放查询串（EventSource 不能带请求头），所以这个地址不进任何日志。 */
   eventsUrl(sessionId: string, token: string): string {
     return `${this.deps.base}/api/sessions/${encodeURIComponent(sessionId)}/events?token=${encodeURIComponent(token)}`;
   }
 
-  private async call(method: 'GET' | 'POST', path: string, body?: RequestBody): Promise<unknown> {
+  private async call(method: 'GET' | 'POST', path: string, body?: RequestBody | ListingForm): Promise<unknown> {
     const url = this.deps.base + path;
     const headers: Record<string, string> = body ? { 'content-type': 'application/json' } : {};
     let response: Response;

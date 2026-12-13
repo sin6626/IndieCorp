@@ -6,7 +6,7 @@
  */
 
 import { applyAction, createGame, currentDecision, derived, ending } from '@indiecorp/engine';
-import type { Action, DecisionView, Derived, Ending, GameState, Rules, StaffId } from '@indiecorp/engine';
+import type { Action, DecisionView, Derived, Ending, GameState, HireSpec, Rules, StaffId } from '@indiecorp/engine';
 import { Clock } from './clock.ts';
 import type { ClockSnapshot, Speed } from './clock.ts';
 import { writeSave } from './save.ts';
@@ -32,12 +32,17 @@ export interface ControllerDeps {
   tickMs?: number;
 }
 
+/** 新开的对局用这套规则；存档和日志按自己记下的规则重放。 */
+export const CURRENT_RULES: Rules = 'v2';
+
 export interface GameSetup {
   seed: number;
-  rules: Rules;
+  /** 默认 CURRENT_RULES */
+  rules?: Rules;
   sessionId: string | null;
   idea: Idea;
-  team: readonly StaffId[];
+  /** 官方员工只写 id；外部员工用 hireSpec() 给出地址加岗位 */
+  team: readonly (StaffId | HireSpec)[];
 }
 
 export interface GameSnapshot {
@@ -72,8 +77,8 @@ export class GameController {
   private savedDays: number;
 
   static create(setup: GameSetup, deps: ControllerDeps): GameController {
-    let state = createGame(setup.seed, setup.rules);
-    for (const staffId of setup.team) state = applyAction(state, { type: 'hire', staffId });
+    let state = createGame(setup.seed, setup.rules ?? CURRENT_RULES);
+    for (const member of setup.team) state = applyAction(state, { type: 'hire', ...(typeof member === 'string' ? { staffId: member } : member) });
     const startedAt = new Date(deps.scheduler.now()).toISOString();
     return new GameController({ state, idea: setup.idea, startedAt, sessionId: setup.sessionId, texts: [] }, deps);
   }

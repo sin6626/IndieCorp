@@ -185,6 +185,16 @@ export const zh = {
     chatsUsedUp: '本局私聊已用完',
     externalContent: '内容由外部开发者的 Agent 生成',
     notRanked: '本局不可上榜',
+    externalHireConfirm: '你的点子和提问会发送给该 Agent 的开发者。',
+    listingConsent: '挂牌即表示同意在 Agent 主人要求时下架。',
+    alreadyListed: '该 Agent 已上架',
+    unresponsive: '{name} 的 uAgent 未响应 · {seconds}s',
+    lastEmployee: '最后 1 名在职员工不可解雇',
+    severance: '遣散费 {amount}，其余员工心情 -8',
+    severanceWaived: '失联期间解雇免遣散费',
+    needsReplacement: '先从人才市场选 1 名补招员工，补招免签约费',
+    noReplacement: '人才市场里没有可雇佣的员工，暂时不能解雇',
+    cannotAffordSeverance: '现金少于遣散费',
   },
   assets: {
     positioning: '一句话定位',
@@ -265,6 +275,32 @@ export const zh = {
     inferenceSource: '推理来源',
     generatedAt: '生成时间',
   },
+  market: {
+    available: '可雇佣',
+    offline: '离线',
+    unknown: '在线状态未知',
+    verified: 'Verified Live uAgent',
+    lastReply: '最近一次成功回复 {time}',
+    ackCapable: '会发回执',
+    noAck: '不发回执',
+  },
+  listing: {
+    steps: {
+      format: '校验字段',
+      duplicate: '检查重复',
+      resolve: '解析地址',
+      ping: 'Ping',
+      trial: '试面试',
+    },
+    reasons: {
+      format: '格式错误',
+      duplicate: '重复地址',
+      unresolvable_or_unsafe: '地址无法解析或端点不安全',
+      timeout: '回复超时',
+      empty_reply: '回复为空',
+      protocol_incompatible: '协议不兼容',
+    },
+  },
   status: {
     agent: {
       thinking: '思考中 · {seconds}s',
@@ -273,9 +309,15 @@ export const zh = {
       quotaExhausted: 'AI 额度已用完',
       interrupted: '生成失败',
       structureIncomplete: '结构不完整',
+      unresponsive: 'uAgent 未响应',
+      offline: '失联',
+      recovered: '已恢复，次日起在线',
     },
     service: {
       unavailable: 'AI 服务暂时不可用',
+    },
+    roast: {
+      writing: 'Roast 正在写复盘 · {seconds}s',
     },
     save: {
       versionMismatch: '版本已更新，请新开一局',
@@ -289,6 +331,8 @@ export const zh = {
       tooManyGames: '开局太频繁了，请一小时后再试',
       sessionQuota: '本局的 AI 请求次数已用完',
       tooManyRequests: '请求太频繁，请稍后再试',
+      tooManyListings: '挂牌太频繁了，请一小时后再试',
+      listingNotFound: '找不到这次挂牌记录',
     },
   },
   privacy: {

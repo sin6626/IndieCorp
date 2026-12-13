@@ -42,6 +42,12 @@ export interface AiEntry {
   asset?: Asset | null;
   structureIncomplete?: boolean;
   statusKey?: StatusKey;
+  /** v2：外部开发者的 Agent 写的（界面标「内容由外部开发者的 Agent 生成」） */
+  external?: boolean;
+  /** v2 失联位（PRD 11.4）：已经「重试一次」过 */
+  retried?: boolean;
+  /** v2 失联位：CEO 选了「跳过」，该选项保留原倡议者和倡议系数 */
+  skipped?: boolean;
 }
 
 export interface SavedGame {

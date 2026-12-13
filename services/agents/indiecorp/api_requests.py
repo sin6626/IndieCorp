@@ -23,6 +23,7 @@ from indiecorp.assets import GENERATED, parse_asset
 from indiecorp.events import AgentRecovered, AgentText, Lang, Meta, RequestAccepted, RequestAcked, RequestFailed, SystemStatus, frame
 from indiecorp.http import AppContext, client_ip, hash_ip
 from indiecorp.listings import ExternalAgent
+from indiecorp.personas import ROAST
 from indiecorp.prompts import STATUS_QUESTION, build_prompt, external_prompt
 
 Title = Annotated[str, Field(min_length=1, max_length=80)]
@@ -117,13 +118,50 @@ class ChatRequest(Base):
     history: Annotated[list[ChatTurn], Field(max_length=3)] = []
 
 
+class RoastDay(Model):
+    day: Annotated[int, Field(ge=1, le=30)]
+    cash: float
+    mrr: float
+    nps: float
+    morale: float
+
+
+class TeamChange(Model):
+    day: Annotated[int, Field(ge=1, le=30)]
+    change: Literal['hired', 'fired', 'left']
+    #: 官方员工的姓名，或外部员工的缩写地址；不是任何回复文本
+    staff: Annotated[str, Field(min_length=1, max_length=40)]
+
+
+class RoastSummary(Model):
+    """PRD 7.5：只有点子（公共字段）、结局、逐日 4 项指标、每个决策日选中的选项和团队变动。
+
+    没有任何可以放自由文本的字段：立场原文和外部员工的回复结构上就放不进来（多余字段一律 400）。
+    """
+
+    ending: Literal['S', 'A', 'B', 'C', 'F1', 'F2', 'F3', 'survived']
+    endingDay: Annotated[int, Field(ge=1, le=30)]
+    days: Annotated[list[RoastDay], Field(min_length=1, max_length=30)]
+    decisions: Annotated[list[DecisionResult], Field(max_length=30)]
+    team: Annotated[list[TeamChange], Field(max_length=60)]
+
+
+class RoastRequest(Base):
+    """结局页的毒舌复盘（PRD 7.5），只发给官方复盘官 roast。"""
+
+    kind: Literal['roast']
+    summary: RoastSummary
+
+
 class OfflineRetryRequest(Base):
     """失联外部员工的恢复检查（PRD 11.4），每个关键决策日 1 次。"""
 
     kind: Literal['offline_retry']
 
 
-AgentRequest = Annotated[InterviewRequest | StanceRequest | AssetRequest | ChatRequest | OfflineRetryRequest, Field(discriminator='kind')]
+AgentRequest = Annotated[
+    InterviewRequest | StanceRequest | AssetRequest | ChatRequest | RoastRequest | OfflineRetryRequest, Field(discriminator='kind')
+]
 
 
 class BadRequest(Exception):
@@ -229,10 +267,13 @@ def router(ctx: AppContext) -> APIRouter:
     async def submit(body: AgentRequest, request: Request) -> dict:
         verify_session(ctx, body.sessionId, body.token)
         if body.agentId in ctx.official_addresses:
-            if isinstance(body, OfflineRetryRequest):
+            # roast 只发给复盘官，复盘官也只接 roast；offline_retry 只对外部员工。
+            if isinstance(body, OfflineRetryRequest) or (body.agentId == ROAST.id) != isinstance(body, RoastRequest):
                 raise BadRequest('bad_request')
         elif ctx.externals.get(body.agentId) is None:
             raise BadRequest('unknown_agent')
+        elif isinstance(body, RoastRequest):
+            raise BadRequest('bad_request')
         ctx.limits.take_request(body.sessionId, hash_ip(ctx.settings.session_secret, client_ip(request, ctx.settings.client_ip_header)))
         request_id = f'req_{secrets.token_urlsafe(12)}'
         requested_at = datetime.now(timezone.utc)
