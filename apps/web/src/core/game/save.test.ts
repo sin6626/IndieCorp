@@ -16,9 +16,9 @@ function playDays(controller: GameController, scheduler: FakeScheduler, days: nu
 test('每天日终存档；恢复后引擎状态逐字段相等，生成中条目改为生成失败', () => {
   const storage = memoryStorage();
   const { controller, scheduler } = newGame({ storage });
-  controller.upsertText({ requestId: 'r1', kind: 'stance', agentId: 'mira', day: 1, status: 'pending' });
-  controller.upsertText({ requestId: 'r1', kind: 'stance', agentId: 'mira', day: 1, status: 'arrived', text: '立场' });
-  controller.upsertText({ requestId: 'r2', kind: 'asset', agentId: 'blaze', day: 1, status: 'pending' });
+  controller.upsertText({ id: 'stance:1:A', kind: 'stance', agentId: 'mira', day: 1, status: 'pending' });
+  controller.upsertText({ id: 'stance:1:A', kind: 'stance', agentId: 'mira', day: 1, status: 'arrived', text: '立场' });
+  controller.upsertText({ id: 'asset:1', kind: 'asset', agentId: 'blaze', day: 1, status: 'pending' });
   playDays(controller, scheduler, 5);
   const live = controller.getSnapshot();
 
@@ -29,15 +29,16 @@ test('每天日终存档；恢复后引擎状态逐字段相等，生成中条�
   assert.deepEqual(restored.game.idea, IDEA);
   assert.equal(restored.game.sessionId, 'session-1');
   assert.deepEqual(
-    restored.game.texts.map((entry) => [entry.requestId, entry.status, entry.statusKey]),
+    restored.game.texts.map((entry) => [entry.id, entry.status, entry.statusKey]),
     [
-      ['r1', 'arrived', undefined],
-      ['r2', 'failed', INTERRUPTED_KEY],
+      ['stance:1:A', 'arrived', undefined],
+      ['asset:1', 'failed', INTERRUPTED_KEY],
     ],
   );
+  assert.equal(restored.game.startedAt, live.startedAt);
 
   const stored = JSON.parse(storage.items.get(SAVE_KEY)!);
-  assert.deepEqual(Object.keys(stored).sort(), ['engineVersion', 'idea', 'log', 'rules', 'seed', 'sessionId', 'state', 'texts']);
+  assert.deepEqual(Object.keys(stored).sort(), ['engineVersion', 'idea', 'log', 'rules', 'seed', 'sessionId', 'startedAt', 'state', 'texts']);
   assert.equal(stored.engineVersion, ENGINE_VERSION);
 });
 
@@ -63,7 +64,7 @@ test('引擎版本不一致时拒绝恢复；存档被改动或损坏时也拒�
   const { controller, scheduler } = newGame({ storage });
   playDays(controller, scheduler, 2);
   const original = storage.items.get(SAVE_KEY)!;
-  const rewrite = (change: (file: { engineVersion: string; state: { cash: number }; log: unknown[] }) => void) => {
+  const rewrite = (change: (file: { engineVersion: string; state: { cash: number }; log: unknown[]; texts: unknown; idea: unknown }) => void) => {
     const file = JSON.parse(original);
     change(file);
     storage.setItem(SAVE_KEY, JSON.stringify(file));
@@ -73,6 +74,10 @@ test('引擎版本不一致时拒绝恢复；存档被改动或损坏时也拒�
   assert.deepEqual(rewrite((file) => (file.engineVersion = '0.0.1')), { ok: false, statusKey: 'save.versionMismatch' });
   assert.deepEqual(rewrite((file) => (file.state.cash += 1)), { ok: false, statusKey: 'save.corrupt' });
   assert.deepEqual(rewrite((file) => file.log.pop()), { ok: false, statusKey: 'save.corrupt' });
+  assert.deepEqual(rewrite((file) => (file.texts = 'oops')), { ok: false, statusKey: 'save.corrupt' });
+  assert.deepEqual(rewrite((file) => (file.texts = [{ id: 'asset:1' }])), { ok: false, statusKey: 'save.corrupt' });
+  assert.deepEqual(rewrite((file) => (file.idea = { name: 'X' })), { ok: false, statusKey: 'save.corrupt' });
+  assert.deepEqual(rewrite((file) => (file.idea = null)), { ok: false, statusKey: 'save.corrupt' });
   storage.setItem(SAVE_KEY, '{not json');
   assert.deepEqual(readSave(storage), { ok: false, statusKey: 'save.corrupt' });
   clearSave(storage);
@@ -86,5 +91,16 @@ test('loadFromLog 按种子和操作日志复现对局', () => {
   const rebuilt = loadFromLog(state.seed, state.log, state.rules);
   assert.deepEqual(rebuilt, state);
   assert.ok(rebuilt.ending);
-  writeSave(memoryStorage(), { state: rebuilt, idea: IDEA, sessionId: null, texts: [] });
+  writeSave(memoryStorage(), { state: rebuilt, idea: IDEA, startedAt: '2026-12-14T13:00:00.000Z', sessionId: null, texts: [] });
+});
+
+test('对局结束后到达的资产就地补写存档', () => {
+  const storage = memoryStorage();
+  const { controller, scheduler } = newGame({ storage });
+  playDays(controller, scheduler, 30);
+  assert.equal(controller.getSnapshot().state.phase, 'over');
+  controller.upsertText({ id: 'asset:28', kind: 'asset', agentId: 'blaze', day: 28, status: 'arrived', text: '终局公告' });
+  const saved = readSave(storage);
+  assert.ok(saved?.ok);
+  assert.deepEqual(saved.game.texts.at(-1), { id: 'asset:28', kind: 'asset', agentId: 'blaze', day: 28, status: 'arrived', text: '终局公告' });
 });

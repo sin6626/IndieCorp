@@ -1,8 +1,12 @@
 /** 只给 node --test 用的假时钟、假页面可见性和开局助手，应用代码不引用这个文件。 */
 
 import type { Rules } from '@indiecorp/engine';
+import { Api } from '../api/client.ts';
+import type { EventSourceLike } from '../api/sse.ts';
+import type { RequestBody } from '../api/types.ts';
 import { GameController } from './controller.ts';
 import type { ControllerDeps, Scheduler, VisibilitySource } from './controller.ts';
+import { GameSession } from './session.ts';
 
 /** 假时钟：手动推进时间，按顺序触发到期的定时器，并记录一共创建了几个定时器。 */
 export class FakeScheduler implements Scheduler {
@@ -57,4 +61,83 @@ export function newGame(extra: Partial<ControllerDeps> = {}, seed = 7, rules: Ru
   const visibility = new FakeVisibility();
   const controller = GameController.create({ seed, rules, sessionId: 'session-1', idea: IDEA, team: ['mira', 'blaze'] }, { scheduler, visibility, ...extra });
   return { controller, scheduler, visibility };
+}
+
+/** 假 EventSource：测试直接推事件、断线。 */
+export class FakeEventSource implements EventSourceLike {
+  readyState = 1;
+  closed = false;
+  private readonly listeners = new Map<string, ((event: MessageEvent) => void)[]>();
+  readonly url: string;
+
+  constructor(url: string) {
+    this.url = url;
+  }
+
+  addEventListener(type: string, listener: (event: MessageEvent) => void): void {
+    this.listeners.set(type, [...(this.listeners.get(type) ?? []), listener]);
+  }
+
+  close(): void {
+    this.closed = true;
+    this.readyState = 2;
+  }
+
+  emit(type: string, data: unknown = null, lastEventId = ''): void {
+    for (const listener of this.listeners.get(type) ?? []) listener({ data: JSON.stringify(data), lastEventId } as MessageEvent);
+  }
+}
+
+export const SESSION = {
+  sessionId: 'session-1',
+  seed: 3213665317,
+  token: 'secret-token',
+  expiresAt: '2026-12-14T16:00:00+00:00',
+  limits: { requestsPerSession: 120, ipRequestsPerHour: 300, ipSessionsPerHour: 6 },
+};
+
+/** 假编排服务：签发会话、收请求（202 + 递增 requestId），用假 EventSource 推事件。 */
+export class FakeServer {
+  sessionCalls = 0;
+  sessionDown = false;
+  readonly requests: (RequestBody & { requestId: string })[] = [];
+  readonly sources: FakeEventSource[] = [];
+
+  fetch: typeof fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith('/api/session')) {
+      this.sessionCalls += 1;
+      if (this.sessionDown) throw new TypeError('fetch failed');
+      return Response.json(SESSION);
+    }
+    const requestId = `req-${this.requests.length + 1}`;
+    this.requests.push({ ...(JSON.parse(String(init?.body)) as RequestBody), requestId });
+    return Response.json({ requestId }, { status: 202 });
+  };
+
+  openEvents = (url: string): FakeEventSource => {
+    const source = new FakeEventSource(url);
+    this.sources.push(source);
+    return source;
+  };
+
+  session(): GameSession {
+    return new GameSession({ api: new Api({ base: '', fetch: this.fetch }), openEvents: this.openEvents, randomSeed: () => 42 });
+  }
+
+  /** 按请求给出回复：文本到达或失败。 */
+  reply(requestId: string, text = '回复'): void {
+    const request = this.requests.find((item) => item.requestId === requestId);
+    const meta = { messageId: 'm', address: 'agent1qtest', inferenceSource: 'local-sim', latencyMs: 5, ackAt: null, requestedAt: '2026-12-14T13:00:00.000+00:00', lang: 'zh' };
+    this.sources.at(-1)?.emit('agent.text', { requestId, kind: request?.kind, agentId: request?.agentId, text, meta, asset: null, structureIncomplete: false }, String(this.requests.length));
+  }
+
+  fail(requestId: string): void {
+    this.sources.at(-1)?.emit('request.failed', { requestId, reason: 'localSimFail', statusKey: 'agent.undelivered' }, '9');
+  }
+}
+
+/** 等 fetch、Response.json 和随后的微任务都跑完。 */
+export async function flush(): Promise<void> {
+  for (let i = 0; i < 3; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
 }

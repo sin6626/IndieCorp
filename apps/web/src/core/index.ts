@@ -1,5 +1,8 @@
 import { I18n } from '../i18n/runtime.ts';
+import { Api, logCall } from './api/client.ts';
+import type { OpenEventSource } from './api/sse.ts';
 import type { Scheduler, VisibilitySource } from './game/controller.ts';
+import { Market } from './game/market.ts';
 import type { KeyValueStorage } from './game/save.ts';
 
 declare global {
@@ -9,8 +12,11 @@ declare global {
 }
 
 export interface CoreRuntime {
-  apiBase: string;
-  debug: boolean;
+  /** 编排服务客户端：基址取 VITE_API_BASE，开发环境打印每次调用。 */
+  api: Api;
+  openEvents: OpenEventSource;
+  /** 人才市场地址表：页面需要时调 market.load()，失败不影响开局。 */
+  market: Market;
   /** 控制器唯一的定时器和时间来源。 */
   scheduler: Scheduler;
   /** 页面隐藏按面板暂停处理，回到前台自动恢复。 */
@@ -21,11 +27,17 @@ export interface CoreRuntime {
   i18n: I18n;
 }
 
-/** 唯一读取浏览器全局对象的地方：core 的其余模块只通过这里注入的对象访问它们。 */
+/**
+ * 唯一读取浏览器全局对象和 import.meta.env 的地方：core 的其余模块只通过这里注入的对象访问它们。
+ * 只在浏览器里调用；Node（node --test、scripts/e2e-local.ts）导入本模块不会读 import.meta.env，自己注入 fetch 和 EventSource。
+ * `import.meta.env.DEV` 必须原样写在这里：生产构建把它替换成 false，`logCall` 没有引用，整段日志代码被摇树删掉。
+ */
 export function bootstrap(): CoreRuntime {
+  const api = new Api({ base: import.meta.env.VITE_API_BASE ?? '', fetch: (input, init) => fetch(input, init), log: import.meta.env.DEV ? logCall : undefined });
   return {
-    apiBase: import.meta.env.VITE_API_BASE ?? '',
-    debug: import.meta.env.DEV,
+    api,
+    openEvents: (url) => new EventSource(url),
+    market: new Market(api),
     scheduler: {
       now: () => Date.now(),
       setInterval: (callback, ms) => window.setInterval(callback, ms),
@@ -50,11 +62,27 @@ export function bootstrap(): CoreRuntime {
   };
 }
 
+export { Api, ApiError } from './api/client.ts';
+export type { ApiCall, ApiDeps } from './api/client.ts';
+export type { EventSourceLike, OpenEventSource } from './api/sse.ts';
+export { ASSET_TYPES, profileUrl } from './api/types.ts';
+export type { AssetContent, AssetType, MarketAgent, RequestPayload, StatusKey, VaultType } from './api/types.ts';
+export { Market } from './game/market.ts';
+export type { MarketListing, MarketSnapshot } from './game/market.ts';
+export { AgentFlows, entryId, executorOf } from './game/agentFlows.ts';
+export type { FlowDeps, FlowsSnapshot } from './game/agentFlows.ts';
+export { GameSession } from './game/session.ts';
+export type { SessionDeps, SessionSnapshot } from './game/session.ts';
 export { DECISION_RESUME_DELAY_MS, GameController } from './game/controller.ts';
 export type { ControllerDeps, GameSetup, GameSnapshot, Scheduler, VisibilitySource } from './game/controller.ts';
 export type { ClockSnapshot, Speed } from './game/clock.ts';
 export { INTERRUPTED_KEY, clearSave, loadFromLog, readSave } from './game/save.ts';
 export type { AiEntry, AiMeta, Idea, KeyValueStorage, RestoreFailure, RestoreResult } from './game/save.ts';
-export { useGame } from './game/useGame.ts';
+export { useGame, useStore } from './game/useGame.ts';
+export { VAULT_TYPES, entryMarkdown, staffName, vaultEntries, vaultType } from './vault/vault.ts';
+export { parseRichText } from './text/markdown.ts';
+export type { BlockNode, InlineNode } from './text/markdown.ts';
+export { exportMarkdown, productSlug } from './export/markdown.ts';
+export type { ExportGame } from './export/markdown.ts';
 export { I18n, LANGS, formatMoney, matchLanguage, translate } from '../i18n/runtime.ts';
 export type { Lang, MessageKey } from '../i18n/runtime.ts';

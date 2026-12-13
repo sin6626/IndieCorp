@@ -34,9 +34,10 @@
 
 ## 对局会话与请求
 
-样例在 `contracts/fixtures/`：每类请求体 `request.<kind>.json`、每类事件 `event.<事件名>.json`、会话响应 `response.session.json`、错误响应 `response.error.json`。`services/agents/tests/test_requests.py` 用服务端模型逐个校验这些样例。
+样例在 `contracts/fixtures/`：每类请求体 `request.<kind>.json`、每类事件 `event.<事件名>.json`、会话响应 `response.session.json`、人才市场响应 `response.market.json`、错误响应 `response.error.json`。`services/agents/tests/test_requests.py` 用服务端模型逐个校验这些样例。
 
 - `POST /api/session`：无请求体。响应含 `sessionId`、`seed`（32 位无符号整数）、`token`、`expiresAt`（签发后 3 小时）和 `limits`（`requestsPerSession`、`ipRequestsPerHour`、`ipSessionsPerHour`）。网页在「首次面试」或「点击开局」两者较早的那一刻请求一次，之后整局复用。
+- `GET /api/market`：人才市场唯一读接口。v1 返回 10 个官方 uAgent 的 `{id, address, official, hireable}`（复盘官 `roast` 不可雇佣）；网页据此显示人才卡地址、Agentverse 资料页 `https://agentverse.ai/agents/details/<address>/profile`，以及导出里未发言员工的地址。
 - `POST /api/requests`：返回 HTTP 202 和 `{"requestId": ...}`，结果经事件流推送。公共字段：`sessionId`、`token`、`agentId`（官方 uAgent 的 id，如 `blaze`）、`kind`、`lang`（`zh`、`en`、`ja`、`ko`）、`idea`（`name` 不超过 40 个字符可空，`oneLiner` 10~200 个字符，`targetUsers` 不超过 80 个字符可空）。不允许多余字段。v1 的 `kind` 与专有字段：
 
 | `kind` | 专有字段 |

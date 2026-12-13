@@ -328,7 +328,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     2. 单测：`zh-TW` 得 `zh`，`fr` 得 `en`；手动选择优先于自动匹配。
     3. 4 个预设的中英文与 PRD 4.2 表格逐字一致。
 
-- [ ] **N12** `[Main]` API 与 SSE 客户端、发言与私聊流程、知识库、白名单 Markdown、导出与 `e2e-local`
+- [x] **N12** `[Main]` API 与 SSE 客户端、发言与私聊流程、知识库、白名单 Markdown、导出与 `e2e-local`
   - 合并自：T15、T17、T19 的导出部分。落实 R7、R8、R13、R14、R18、裁决 (5)。
   - 范围：`apps/web/src/core/index.ts`、`apps/web/src/core/api/{client,sse,types}.ts`、`apps/web/src/core/game/agentFlows.ts`、`apps/web/src/core/game/session.ts`、`apps/web/src/core/vault/vault.ts`、`apps/web/src/core/text/markdown.ts`、`apps/web/src/core/export/markdown.ts`、对应 `*.test.ts`、`scripts/e2e-local.ts`。
   - 依据：PRD 5.4~5.6、7.4、8.2、8.6、8.7、9、10、13；TS 3.6、4。

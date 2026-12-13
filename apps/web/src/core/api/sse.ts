@@ -1,0 +1,64 @@
+/**
+ * 对局事件流（TS 3.6）。
+ *
+ * 断线时原生 EventSource 按 WHATWG 规范自动重连并带上 `Last-Event-ID` 请求头，服务端只补发之后的事件。
+ * 只有连接被判定为彻底关闭（例如部署切换时代理返回非 200）时，这里隔几秒新建一条连接；新连接没有
+ * `Last-Event-ID`，服务端会补发整个缓存，重复的事件由会话层按请求是否已了结丢弃。
+ */
+
+import { EVENT_NAMES, parseServerEvent } from './types.ts';
+import type { ServerEvent } from './types.ts';
+
+/** 浏览器的 EventSource 和 Node 24 `--experimental-eventsource` 的全局 EventSource 都满足它。 */
+export interface EventSourceLike {
+  readonly readyState: number;
+  addEventListener(type: string, listener: (event: MessageEvent) => void): void;
+  close(): void;
+}
+export type OpenEventSource = (url: string) => EventSourceLike;
+
+export interface StreamHandlers {
+  onEvent(event: ServerEvent): void;
+  /** 连接断开（重连中或已关闭）。 */
+  onDown(): void;
+  onUp(): void;
+}
+
+const CLOSED = 2;
+export const REOPEN_DELAY_MS = 5000;
+
+/** 返回关闭函数。 */
+export function openEventStream(url: string, open: OpenEventSource, handlers: StreamHandlers): () => void {
+  let source: EventSourceLike;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+
+  const connect = () => {
+    source = open(url);
+    source.addEventListener('open', () => handlers.onUp());
+    source.addEventListener('error', () => {
+      handlers.onDown();
+      if (source.readyState === CLOSED && !stopped) timer = setTimeout(connect, REOPEN_DELAY_MS);
+    });
+    for (const name of EVENT_NAMES) {
+      source.addEventListener(name, (message) => {
+        let data: unknown;
+        try {
+          data = JSON.parse(message.data);
+        } catch {
+          return;
+        }
+        // lastEventId 是连接级的缓冲区，不带 id 的 system.status 会沿用上一条的 id，所以这里不读它。
+        const event = parseServerEvent(name, data, name === 'system.status' ? null : Number(message.lastEventId));
+        if (event) handlers.onEvent(event);
+      });
+    }
+  };
+
+  connect();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+    source.close();
+  };
+}

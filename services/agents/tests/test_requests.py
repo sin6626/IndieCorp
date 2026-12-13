@@ -61,6 +61,8 @@ def test_every_contract_fixture_parses():
             REQUEST.validate_python(fixture)
         elif path.name == 'response.error.json':
             assert fixture['error'] in ERROR_CODES
+        elif path.name == 'response.market.json':
+            assert [set(agent) for agent in fixture['agents']] == [{'id', 'address', 'official', 'hireable'}] * len(fixture['agents'])
         else:
             assert set(fixture) == {'sessionId', 'seed', 'token', 'expiresAt', 'limits'}
     meta = json.loads((FIXTURES / 'event.agent.text.json').read_text())['data']['meta']

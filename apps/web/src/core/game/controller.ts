@@ -10,7 +10,7 @@ import type { Action, DecisionView, Derived, Ending, GameState, Rules, StaffId }
 import { Clock } from './clock.ts';
 import type { ClockSnapshot, Speed } from './clock.ts';
 import { writeSave } from './save.ts';
-import type { AiEntry, Idea, KeyValueStorage } from './save.ts';
+import type { AiEntry, Idea, KeyValueStorage, SavedGame } from './save.ts';
 
 export interface Scheduler {
   now(): number;
@@ -47,6 +47,8 @@ export interface GameSnapshot {
   ending: Ending | null;
   clock: ClockSnapshot;
   idea: Idea;
+  startedAt: string;
+  /** null 表示编排服务签发失败、用本地种子开局：不可上榜（R7）。 */
   sessionId: string | null;
   texts: readonly AiEntry[];
 }
@@ -60,6 +62,7 @@ export class GameController {
   private state: GameState;
   private texts: AiEntry[];
   private readonly idea: Idea;
+  private readonly startedAt: string;
   private readonly sessionId: string | null;
   private readonly deps: ControllerDeps;
   private readonly timer: unknown;
@@ -71,12 +74,14 @@ export class GameController {
   static create(setup: GameSetup, deps: ControllerDeps): GameController {
     let state = createGame(setup.seed, setup.rules);
     for (const staffId of setup.team) state = applyAction(state, { type: 'hire', staffId });
-    return new GameController({ state, idea: setup.idea, sessionId: setup.sessionId, texts: [] }, deps);
+    const startedAt = new Date(deps.scheduler.now()).toISOString();
+    return new GameController({ state, idea: setup.idea, startedAt, sessionId: setup.sessionId, texts: [] }, deps);
   }
 
-  constructor(game: { state: GameState; idea: Idea; sessionId: string | null; texts: AiEntry[] }, deps: ControllerDeps) {
+  constructor(game: SavedGame, deps: ControllerDeps) {
     this.state = game.state;
     this.idea = game.idea;
+    this.startedAt = game.startedAt;
     this.sessionId = game.sessionId;
     this.texts = game.texts;
     this.deps = deps;
@@ -101,6 +106,7 @@ export class GameController {
       ending: ending(this.state),
       clock: this.clock.snapshot(),
       idea: this.idea,
+      startedAt: this.startedAt,
       sessionId: this.sessionId,
       texts: this.texts,
     };
@@ -134,10 +140,11 @@ export class GameController {
     this.changeClock(() => this.clock.setSpeed(speed));
   }
 
-  /** 记下一条在途的 AI 请求，或者用到达、失败的结果更新它。 */
+  /** 按 id 新增或整条替换一个 AI 位置。对局结束后不再有日终，资产和私聊到达时就地补写存档。 */
   upsertText(entry: AiEntry): void {
-    const index = this.texts.findIndex((item) => item.requestId === entry.requestId);
-    this.texts = index < 0 ? [...this.texts, entry] : this.texts.map((item, i) => (i === index ? { ...item, ...entry } : item));
+    const index = this.texts.findIndex((item) => item.id === entry.id);
+    this.texts = index < 0 ? [...this.texts, entry] : this.texts.map((item, i) => (i === index ? entry : item));
+    if (this.state.phase === 'over') this.save();
     this.emit();
   }
 
@@ -167,11 +174,15 @@ export class GameController {
     if (this.state.day !== this.clock.day) this.clock.startDay(this.state.day);
     this.clock.setGate(this.state.phase !== 'open');
     // 引擎每结束一天就多一条快照：这时存档（PRD 15「每天日终」）。
-    if (this.deps.storage && this.state.history.length > this.savedDays) {
+    if (this.state.history.length > this.savedDays) {
       this.savedDays = this.state.history.length;
-      writeSave(this.deps.storage, { state: this.state, idea: this.idea, sessionId: this.sessionId, texts: this.texts });
+      this.save();
     }
     this.emit();
+  }
+
+  private save(): void {
+    if (this.deps.storage) writeSave(this.deps.storage, { state: this.state, idea: this.idea, startedAt: this.startedAt, sessionId: this.sessionId, texts: this.texts });
   }
 
   private emit(): void {

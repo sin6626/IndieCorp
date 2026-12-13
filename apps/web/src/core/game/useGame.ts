@@ -5,3 +5,8 @@ import type { GameController, GameSnapshot } from './controller.ts';
 export function useGame(controller: GameController): GameSnapshot {
   return useSyncExternalStore(controller.subscribe, controller.getSnapshot);
 }
+
+/** 会话（系统状态）和面试流程同样是 subscribe + getSnapshot 的仓库，用这个接进 React。 */
+export function useStore<T>(store: { subscribe(listener: () => void): () => void; getSnapshot(): T }): T {
+  return useSyncExternalStore(store.subscribe, store.getSnapshot);
+}

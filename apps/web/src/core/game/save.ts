@@ -6,6 +6,10 @@
 
 import { ENGINE_VERSION, replay } from '@indiecorp/engine';
 import type { GameState, LogEntry, Rules } from '@indiecorp/engine';
+import { isIdea, isRecord } from '../api/types.ts';
+import type { AiMeta, Asset, Idea, RequestKind, RequestPayload, StatusKey } from '../api/types.ts';
+
+export type { AiMeta, Idea } from '../api/types.ts';
 
 /** localStorage 满足这个接口；测试用 memoryStorage()。 */
 export interface KeyValueStorage {
@@ -14,39 +18,37 @@ export interface KeyValueStorage {
   removeItem(key: string): void;
 }
 
-export interface Idea {
-  name: string;
-  oneLiner: string;
-  targetUsers: string;
-}
-
-/** 前端数据契约 2：每条 uAgent 文本的元数据。 */
-export interface AiMeta {
-  messageId: string;
-  address: string;
-  inferenceSource: string;
-  latencyMs: number;
-  ackAt: string | null;
-  requestedAt: string;
-  lang: 'zh' | 'en' | 'ja' | 'ko';
-}
-
-/** 一条 AI 请求在界面上的状态：生成中、已到达或生成失败。 */
+/**
+ * 界面上的一个 AI 位置：生成中、已到达或生成失败。
+ *
+ * `id` 是位置本身（如 `stance:7:A`、`asset:7`、`chat:2`），重试沿用同一个 id、换新的 `requestId`。
+ */
 export interface AiEntry {
-  requestId: string;
-  kind: string;
+  id: string;
+  kind: RequestKind | 'chat_note';
   agentId: string;
   day: number;
   status: 'pending' | 'arrived' | 'failed';
+  /** 请求的专有字段，重试时原样重发；`chat_note` 没有。 */
+  request?: RequestPayload;
+  /** 服务端最近一次请求的 id。 */
+  requestId?: string;
+  /** 「思考中 · Ns」从这里算：先记本地发出时间，`request.accepted` 到达后换成服务端时间。 */
+  requestedAt?: string;
+  /** 收到 uAgent 回执，界面显示「已送达」。 */
+  ackAt?: string;
   text?: string;
   meta?: AiMeta;
-  /** 失败原因的状态键，例如 agent.undelivered。 */
-  statusKey?: string;
+  asset?: Asset | null;
+  structureIncomplete?: boolean;
+  statusKey?: StatusKey;
 }
 
 export interface SavedGame {
   state: GameState;
   idea: Idea;
+  /** 开局时间（ISO 8601），导出封面的「开局日期」。 */
+  startedAt: string;
   sessionId: string | null;
   texts: AiEntry[];
 }
@@ -59,6 +61,7 @@ interface SaveFile {
   log: LogEntry[];
   state: GameState;
   idea: Idea;
+  startedAt: string;
   texts: AiEntry[];
 }
 
@@ -68,11 +71,11 @@ export type RestoreFailure = 'save.versionMismatch' | 'save.corrupt';
 export type RestoreResult = { ok: true; game: SavedGame } | { ok: false; statusKey: RestoreFailure } | null;
 
 /** 存档中断时「生成中」的条目恢复后显示「生成失败」和重试。 */
-export const INTERRUPTED_KEY = 'agent.interrupted';
+export const INTERRUPTED_KEY: StatusKey = 'agent.interrupted';
 
 export function writeSave(storage: KeyValueStorage, game: SavedGame): void {
   const { state } = game;
-  const file: SaveFile = { engineVersion: ENGINE_VERSION, seed: state.seed, rules: state.rules, sessionId: game.sessionId, log: state.log, state, idea: game.idea, texts: game.texts };
+  const file: SaveFile = { engineVersion: ENGINE_VERSION, seed: state.seed, rules: state.rules, sessionId: game.sessionId, log: state.log, state, idea: game.idea, startedAt: game.startedAt, texts: game.texts };
   storage.setItem(SAVE_KEY, JSON.stringify(file));
 }
 
@@ -89,9 +92,18 @@ export function readSave(storage: KeyValueStorage): RestoreResult {
   } catch {
     return { ok: false, statusKey: 'save.corrupt' };
   }
-  if (JSON.stringify(state) !== JSON.stringify(file.state)) return { ok: false, statusKey: 'save.corrupt' };
+  if (JSON.stringify(state) !== JSON.stringify(file.state) || !isSaveExtras(file)) return { ok: false, statusKey: 'save.corrupt' };
   const texts = file.texts.map((entry): AiEntry => (entry.status === 'pending' ? { ...entry, status: 'failed', statusKey: INTERRUPTED_KEY } : entry));
-  return { ok: true, game: { state, idea: file.idea, sessionId: file.sessionId, texts } };
+  return { ok: true, game: { state, idea: file.idea, sessionId: file.sessionId, startedAt: file.startedAt, texts } };
+}
+
+const STATUSES: readonly unknown[] = ['pending', 'arrived', 'failed'];
+
+/** 引擎状态之外的字段：手改或截断的存档在这里判为损坏，而不是恢复时才崩。 */
+function isSaveExtras(file: SaveFile): boolean {
+  const entryValid = (entry: unknown) =>
+    isRecord(entry) && typeof entry.id === 'string' && typeof entry.kind === 'string' && typeof entry.agentId === 'string' && typeof entry.day === 'number' && STATUSES.includes(entry.status);
+  return isIdea(file.idea) && typeof file.startedAt === 'string' && (file.sessionId === null || typeof file.sessionId === 'string') && Array.isArray(file.texts) && file.texts.every(entryValid);
 }
 
 export function clearSave(storage: KeyValueStorage): void {

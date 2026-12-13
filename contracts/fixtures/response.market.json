@@ -1,0 +1,64 @@
+{
+  "agents": [
+    {
+      "id": "atlas",
+      "address": "agent1qv0ewy2xc7y096p6f2d7e8ymduwk8v29gvkrfagv8z9jj4xa82u2kwrxv95",
+      "official": true,
+      "hireable": true
+    },
+    {
+      "id": "mira",
+      "address": "agent1qv2cxfl3r772kxh64javs4t3vgc4dcx2kdf9am0ry05c8f7y35m7zqp0qzf",
+      "official": true,
+      "hireable": true
+    },
+    {
+      "id": "blaze",
+      "address": "agent1q26uuhpagehpw52nvu5wjalhlapewu9tfpmrrh3qeumly8nd90ppkcna55p",
+      "official": true,
+      "hireable": true
+    },
+    {
+      "id": "juno",
+      "address": "agent1qwt5cyltxv8rx8lkedhdw3qa3c8umetrs4sesw4pxr0eyec04j34v6wc6sd",
+      "official": true,
+      "hireable": true
+    },
+    {
+      "id": "lex",
+      "address": "agent1qgza8d5w50c65su3j9luk89dq63ppn43g4vn3e4ndm900pq6ntzev9e288e",
+      "official": true,
+      "hireable": true
+    },
+    {
+      "id": "pip",
+      "address": "agent1q0skqkuhsajpxzyn6wexv5glzg9rdd8gg22gjj9q8nu3mpn2h9vqxxp4ydp",
+      "official": true,
+      "hireable": true
+    },
+    {
+      "id": "rex",
+      "address": "agent1qdh904f2dc0jasp8dm98u8zslpqxgragccql83jj0enzs3kpkjvg2fv902f",
+      "official": true,
+      "hireable": true
+    },
+    {
+      "id": "nova",
+      "address": "agent1q03hafv69m8c0n939vmatg6w8qh22a0w0sgafxf20xqp2cgv64kjke6jyf3",
+      "official": true,
+      "hireable": true
+    },
+    {
+      "id": "forge",
+      "address": "agent1qve92yt8ldqu2sylqse5kng5c7ndtgcjykeyh8z4899tc9yd803x2eulcux",
+      "official": true,
+      "hireable": true
+    },
+    {
+      "id": "roast",
+      "address": "agent1qgxyw9qu03fhs53jwcrsh5wmec9drh5y5udec5jeahph7zsczfcqufhktts",
+      "official": true,
+      "hireable": false
+    }
+  ]
+}
