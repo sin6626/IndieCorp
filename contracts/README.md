@@ -37,7 +37,18 @@
 样例在 `contracts/fixtures/`：每类请求体 `request.<kind>.json`、每类事件 `event.<事件名>.json`、会话响应 `response.session.json`、人才市场响应 `response.market.json`、错误响应 `response.error.json`。`services/agents/tests/test_requests.py` 用服务端模型逐个校验这些样例。
 
 - `POST /api/session`：无请求体。响应含 `sessionId`、`seed`（32 位无符号整数）、`token`、`expiresAt`（签发后 3 小时）和 `limits`（`requestsPerSession`、`ipRequestsPerHour`、`ipSessionsPerHour`）。网页在「首次面试」或「点击开局」两者较早的那一刻请求一次，之后整局复用。
-- `GET /api/market`：人才市场唯一读接口。v1 返回 10 个官方 uAgent 的 `{id, address, official, hireable}`（复盘官 `roast` 不可雇佣）；网页据此显示人才卡地址、Agentverse 资料页 `https://agentverse.ai/agents/details/<address>/profile`，以及导出里未发言员工的地址。
+- `GET /api/market`：人才市场唯一读接口。
+  - 先列 10 个官方 uAgent 的 `{id, address, official, hireable}`（复盘官 `roast` 不可雇佣）。网页据此显示人才卡地址、Agentverse 资料页 `https://agentverse.ai/agents/details/<address>/profile`，以及导出里未发言员工的地址。
+  - v2 起，后面接已上架的外部 Agent。外部条目的 `id` 就是 `address`，`official` 为 false，另有 `name`、`role`、`persona`、`author`、`authorLink`、`verifiedAt`、`ackCapable`、`status`、`lastReplyAt`。
+    - `status`：`available`（可雇佣）、`offline`（离线）、`unknown`（在线状态未知，`ackCapable=false`）。
+    - `hireable` 等于 `status != offline`。
+    - `authorLink` 是作者填的完整链接，网页只显示域名，并带 `rel="noopener nofollow"`。
+  - 在线状态全服共享，缓存 10 分钟。打开人才市场时，会发回执且状态过期的外部 Agent 在后台 Ping 一次（只含 `StartSessionContent`，10 秒内回执为 `available`，否则 `offline`）；这次请求先返回上次的状态。
+  - 整个响应最多缓存 5 秒，下架后立即作废。
+- `POST /api/admin/agents/:address/delist`：运维用。
+  - 请求头 `Authorization: Bearer <INDICORP_ADMIN_TOKEN>`；令牌不对或服务没有配置令牌时返回 401 `admin_token`，该地址没有上架时返回 404 `agent_not_listed`，成功返回 `{"address": ..., "delisted": true}`。
+  - 下架后人才市场立即不再返回该 Agent。已经雇了它的对局，下一次请求推送 `request.failed`（`reason=delisted`）。
+  - 已下架的地址不能重新挂牌（握手第 2 步 `duplicate`）。
 - `POST /api/requests`：返回 HTTP 202 和 `{"requestId": ...}`，结果经事件流推送。公共字段：`sessionId`、`token`、`agentId`（官方 uAgent 的 id，如 `blaze`）、`kind`、`lang`（`zh`、`en`、`ja`、`ko`）、`idea`（`name` 不超过 40 个字符可空，`oneLiner` 10~200 个字符，`targetUsers` 不超过 80 个字符可空）。不允许多余字段。v1 的 `kind` 与专有字段：
 
 | `kind` | 专有字段 |
@@ -47,7 +58,18 @@
 | `asset` | `assetType`：`positioning`、`launch_post`、`pricing`、`objection_reply`、`landing_hero`、`competitor_counter`；`decision`、`choice` 可选；`newUserPrice`：`pricing` 必填 |
 | `chat` | `question`：1~200 个字符；`state`（`day`、`cash`、`mrr`、`nps`、`morale`）；`recentDecisions`：最多 3 条 `{day, title, choice}`；`history`：最多 3 轮 `{question, answer}` |
 
-`roast` 和 `offline_retry` 在 v2 加入，`resignation` 在 v3 加入。编排服务对官方 uAgent 失败的 1 次自动重试、资产结构不合格的 1 次重试，都算在原请求的 1 次额度里。
+`offline_retry` 在 v2 加入（`roast` 由 N22 加入），`resignation` 在 v3 加入。编排服务对官方 uAgent 失败的 1 次自动重试、资产结构不合格的 1 次重试，都算在原请求的 1 次额度里。
+
+外部员工（v2）：
+- `agentId` 可以是上架过的外部 Agent 地址（已下架的也接受，结果推 `request.failed`，`reason=delisted`）。`interview`、`stance`、`asset`、`chat` 与官方员工字段相同。
+- 编排服务附上作者写的一句话人设和岗位说明，等 25 秒，不自动重试。同一外部 Agent 的请求按地址串行排队。
+- 回复截断到 1,200 字符，`agent.text.external=true`，`meta.inferenceSource=external`。
+- 外部回复不进入任何官方 uAgent 的提示词，编排服务也不保存回复正文，只记最近一次成功回复的时间。
+- 失败（25 秒内没有回复、连不上、端点不安全或拒收）一律推 `request.failed`：`reason=timeout`，`statusKey=agent.unresponsive`。网页据此按失联处理（PRD 11.4）。
+- `offline_retry`：只有公共字段，只对外部员工（对官方员工返回 400 `bad_request`）。
+  - 会发回执的 Agent：发只含 `StartSessionContent` 的消息，10 秒内回执即恢复。
+  - 不发回执的 Agent：发一行状态询问，25 秒内收到回复即恢复。
+  - 恢复时推 `agent.recovered`，否则推 `request.failed`（`timeout`，`agent.unresponsive`）。
 
 ## 事件流
 
@@ -58,8 +80,9 @@
 | `system.status` | `status`（`ok` 或 `degraded`）、`officialAgents`（`on` 或 `off`）。每次连接时先发一次，不带 `id`、不进缓存 |
 | `request.accepted` | `requestId`、`kind`、`agentId`、`requestedAt` |
 | `request.acked` | `requestId`、`ackAt`。收到 uAgent 回执时推送，界面显示「已送达」；没有回执不算失败 |
-| `agent.text` | `requestId`、`kind`、`agentId`、`text`、`meta`、`asset`、`structureIncomplete` |
+| `agent.text` | `requestId`、`kind`、`agentId`、`text`、`meta`、`asset`、`structureIncomplete`、`external`（v2：外部开发者的 Agent 写的） |
 | `request.failed` | `requestId`、`reason`、`statusKey` |
+| `agent.recovered` | `requestId`、`agentId`、`recoveredAt`。v2：`offline_retry` 成功，失联的外部员工恢复（次日起计为在线） |
 
 前端数据契约 2：`agent.text.meta` 固定 7 个字段：`messageId`（回复消息 ID）、`address`（回复者的 agent1q 地址）、`inferenceSource`、`latencyMs`（编排服务发出到收到回复的毫秒数）、`ackAt`（可空）、`requestedAt`、`lang`。时间都是 ISO 8601 UTC，精确到毫秒。
 
@@ -109,5 +132,9 @@ HTTP 错误响应体都是 `{"error": 错误码}`。核心层只输出状态键�
 | `ip_request_rate` | 429 | `error.tooManyRequests` |
 | `ip_listing_rate` | 429 | `error.tooManyListings`（N22 补文案） |
 | `listing_not_found` | 404 | `error.listingNotFound`（N22 补文案） |
+| `admin_token` | 401 | 运维接口，网页不调用 |
+| `agent_not_listed` | 404 | 运维接口，网页不调用 |
 
-`request.failed` 的 `reason` 与 `statusKey`：`budgetExhausted` 对应 `agent.quotaExhausted`（「AI 额度已用完」）；`timeout`、`noReply`、`upstreamError`、`localSimFail`、`unreachable`、`badRequest` 都对应 `agent.undelivered`（「发言未送达」）。
+`request.failed` 的 `reason` 与 `statusKey`：
+- 官方员工：`budgetExhausted` 对应 `agent.quotaExhausted`（「AI 额度已用完」）；`timeout`、`noReply`、`upstreamError`、`localSimFail`、`unreachable`、`badRequest` 都对应 `agent.undelivered`（「发言未送达」）。
+- 外部员工：`timeout`、`delisted` 对应 `agent.unresponsive`（「{姓名} 的 uAgent 未响应」，N22 补文案）。

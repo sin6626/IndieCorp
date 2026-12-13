@@ -1,0 +1,9 @@
+{
+  "id": 12,
+  "event": "agent.recovered",
+  "data": {
+    "requestId": "req_3pQ9xZtL0aWc8nVe",
+    "agentId": "agent1qdl7rutl3dc62r55494qkp0353hxnx60fna30hs5qun0ah0ue8z9cwvtd7u",
+    "recoveredAt": "2026-12-16T10:31:07.415+00:00"
+  }
+}

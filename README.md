@@ -69,7 +69,7 @@ pnpm --filter web build && bash scripts/check-secrets.sh
    - 公网只暴露平台注入的 `$PORT`。`Bureau` 在容器内监听 `8001`，平台不配路由。
    - 健康检查指向 `/api/health`，等待时间 120 秒：11 个身份的构造约要 20~25 秒。
    - 平台变量：
-     - G1 密钥：`INDICORP_SESSION_SECRET`（32 个字符以上）、`ASI1_API_KEY`、`CF_ACCOUNT_ID`、`CF_API_TOKEN`、`MS_PROJECT_ID`、`MS_INGEST_KEY`。
+     - G1 密钥：`INDICORP_SESSION_SECRET`、`INDICORP_ADMIN_TOKEN`（都要 32 个字符以上）、`ASI1_API_KEY`、`CF_ACCOUNT_ID`、`CF_API_TOKEN`、`MS_PROJECT_ID`、`MS_INGEST_KEY`。
      - 11 行 `AGENT_SEED_*`。
      - `INDICORP_WEB_ORIGINS`（网页的公网地址）。
      - 在 `/data` 挂持久卷放 SQLite。
@@ -84,7 +84,7 @@ pnpm --filter web build && bash scripts/check-secrets.sh
 
 | 编号 | 内容 | 当前状态 |
 | --- | --- | --- |
-| G1 | 在服务端环境变量填入真实密钥：ASI:One、Cloudflare 账号 ID 与 API Token、`MS_PROJECT_ID`、`MS_INGEST_KEY`、会话 HMAC 密钥 `INDICORP_SESSION_SECRET`、Agentverse Token（`AGENTVERSE_API_KEY`）。管理令牌随 v2 的下架接口启用。Sin 从 `app.merryshipmas.com/ms/build` 取回 `/u.js` 加载片段。 | `/u.js` 片段未取回：`apps/web/index.html` 里留了占位注释。取回后原样贴在占位处，并把脚本域名核对进 `apps/web/public/_headers` 的 `script-src` 和 `connect-src`。 |
+| G1 | 在服务端环境变量填入真实密钥：ASI:One、Cloudflare 账号 ID 与 API Token、`MS_PROJECT_ID`、`MS_INGEST_KEY`、会话 HMAC 密钥 `INDICORP_SESSION_SECRET`、管理令牌 `INDICORP_ADMIN_TOKEN`（下架接口）、Agentverse Token（`AGENTVERSE_API_KEY`）。Sin 从 `app.merryshipmas.com/ms/build` 取回 `/u.js` 加载片段。 | `/u.js` 片段未取回：`apps/web/index.html` 里留了占位注释。取回后原样贴在占位处，并把脚本域名核对进 `apps/web/public/_headers` 的 `script-src` 和 `connect-src`。 |
 | G2 | 按 [G2.md](services/agents/G2.md) 公网部署 `services/agents`，注册 11 个 Mailbox 身份，认领 Blaze 的 handle；11 个种子同时存进部署平台和密码管理器；线上运行期间本机不得用同一组种子开 Mailbox。 | 待放行 |
 | G3 | 创建 Cloudflare Pages 项目和 D1 数据库，公网部署 `apps/web`，构建环境 Node 版本不低于 22.22。 | 待放行 |
 | G4 | 向 Merry Shipmas 提交参赛条目。 | 待放行 |

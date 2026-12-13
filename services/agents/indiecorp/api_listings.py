@@ -30,7 +30,8 @@ def router(ctx: AppContext) -> APIRouter:
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'verifying', ?)",
             (listing_id, form.address, form.name, form.role, form.persona, form.author, form.authorLink, ip_hash, ctx.limits.clock()),
         )
-        task = asyncio.create_task(Handshake(ctx.db, ctx.listing_events, ctx.orchestrator).run(listing_id, form))
+        handshake = Handshake(ctx.db, ctx.listing_events, ctx.orchestrator, on_listed=ctx.externals.invalidate_market)
+        task = asyncio.create_task(handshake.run(listing_id, form))
         running.add(task)
         task.add_done_callback(running.discard)
         return {'listingId': listing_id}

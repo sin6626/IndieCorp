@@ -2,10 +2,14 @@
 
 提交后立即返回 requestId，往返在后台进行，进度经事件流推送：request.accepted → request.acked → agent.text 或 request.failed。
 编排服务对官方失败的 1 次自动重试和资产结构不合格的 1 次重试，都算在原请求的那 1 次额度里。
+
+`agentId` 也可以是上架过的外部 Agent 地址（PRD 11.3、11.4）：附人设和岗位说明，等 25 秒，回复截断到 1,200 字符并标外部来源；
+失败一律按失联（timeout）报，已下架的报 delisted；`offline_retry` 只对外部员工，成功时推 agent.recovered。
 """
 
 import asyncio
 import secrets
+from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
@@ -13,11 +17,13 @@ from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from indiecorp import config
 from indiecorp.api_session import verify_session
 from indiecorp.assets import GENERATED, parse_asset
-from indiecorp.events import AgentText, Lang, Meta, RequestAccepted, RequestAcked, RequestFailed, SystemStatus, frame
+from indiecorp.events import AgentRecovered, AgentText, Lang, Meta, RequestAccepted, RequestAcked, RequestFailed, SystemStatus, frame
 from indiecorp.http import AppContext, client_ip, hash_ip
-from indiecorp.prompts import build_prompt
+from indiecorp.listings import ExternalAgent
+from indiecorp.prompts import STATUS_QUESTION, build_prompt, external_prompt
 
 Title = Annotated[str, Field(min_length=1, max_length=80)]
 OptionId = Literal['A', 'B', 'C']
@@ -66,7 +72,8 @@ class ChatTurn(Model):
 class Base(Model):
     sessionId: Annotated[str, Field(min_length=1, max_length=64)]
     token: Annotated[str, Field(min_length=1, max_length=200)]
-    agentId: Annotated[str, Field(min_length=1, max_length=64)]
+    #: 官方员工的 id，或外部员工的 agent1q 地址（65 个字符）
+    agentId: Annotated[str, Field(min_length=1, max_length=80)]
     lang: Lang
     idea: Idea
 
@@ -110,7 +117,13 @@ class ChatRequest(Base):
     history: Annotated[list[ChatTurn], Field(max_length=3)] = []
 
 
-AgentRequest = Annotated[InterviewRequest | StanceRequest | AssetRequest | ChatRequest, Field(discriminator='kind')]
+class OfflineRetryRequest(Base):
+    """失联外部员工的恢复检查（PRD 11.4），每个关键决策日 1 次。"""
+
+    kind: Literal['offline_retry']
+
+
+AgentRequest = Annotated[InterviewRequest | StanceRequest | AssetRequest | ChatRequest | OfflineRetryRequest, Field(discriminator='kind')]
 
 
 class BadRequest(Exception):
@@ -125,6 +138,8 @@ ERROR_CODES = ('bad_request', 'unknown_agent', 'session_token', 'session_expired
 #: request.failed 的 reason 到网页状态键；其余失败都显示「发言未送达」。
 STATUS_KEYS = {'budgetExhausted': 'agent.quotaExhausted'}
 UNDELIVERED = 'agent.undelivered'
+#: 外部员工的失败都是失联（PRD 11.4：25 秒内没有回复或连接失败），界面显示「{姓名} 的 uAgent 未响应」。
+UNRESPONSIVE = 'agent.unresponsive'
 
 
 def _iso(moment: datetime) -> str:
@@ -133,7 +148,8 @@ def _iso(moment: datetime) -> str:
 
 async def run_request(ctx: AppContext, body: AgentRequest, request_id: str, requested_at: datetime) -> None:
     """后台完成一次 uAgent 往返，把回执、文本或失败推进事件流。"""
-    session, address = body.sessionId, ctx.official_addresses[body.agentId]
+    session = body.sessionId
+    external = None if body.agentId in ctx.official_addresses else ctx.externals.get(body.agentId)
     acked: list[datetime] = []
 
     def on_ack() -> None:
@@ -141,35 +157,68 @@ async def run_request(ctx: AppContext, body: AgentRequest, request_id: str, requ
             acked.append(datetime.now(timezone.utc))
             ctx.events.publish(session, 'request.acked', RequestAcked(requestId=request_id, ackAt=_iso(acked[0])))
 
+    def fail(reason: str, status_key: str) -> None:
+        ctx.events.publish(session, 'request.failed', RequestFailed(requestId=request_id, reason=reason, statusKey=status_key))
+
+    if external is None:
+        address, prompt = ctx.official_addresses[body.agentId], build_prompt(body)
+    elif external.delisted:
+        return fail('delisted', UNRESPONSIVE)
+    elif isinstance(body, OfflineRetryRequest):
+        return await recover(ctx, external, body, request_id, on_ack, fail)
+    else:
+        address, prompt = external.address, external_prompt(body, external.name, external.role, external.persona)
+
     async def ask():
-        return await ctx.orchestrator.ask(address, build_prompt(body), kind=body.kind, lang=body.lang, request_id=request_id, on_ack=on_ack)
+        return await ctx.orchestrator.ask(address, prompt, kind=body.kind, lang=body.lang, request_id=request_id, on_ack=on_ack)
 
     reply = await ask()
+    if not reply.ok:
+        return fail('timeout', UNRESPONSIVE) if external else fail(reply.reason, STATUS_KEYS.get(reply.reason, UNDELIVERED))
+    # 外部回复先截断到 1,200 字符（PRD 8.5），资产也只从截断后的文本里解析。
+    text = reply.text[: config.EXTERNAL_TEXT_LIMIT] if external else reply.text
     asset, incomplete = None, False
-    if reply.ok and isinstance(body, AssetRequest):
-        asset = parse_asset(body.assetType, reply.text, body.newUserPrice)
-        if asset is None:
+    if isinstance(body, AssetRequest):
+        asset = parse_asset(body.assetType, text, body.newUserPrice)
+        # 结构不合格时只给官方员工重试 1 次；外部请求不自动重试，直接标结构不完整。
+        if asset is None and external is None:
             retry = await ask()
             if retry.ok:
-                reply = retry
-                asset = parse_asset(body.assetType, reply.text, body.newUserPrice)
-            incomplete = asset is None
-
-    if not reply.ok:
-        failed = RequestFailed(requestId=request_id, reason=reply.reason, statusKey=STATUS_KEYS.get(reply.reason, UNDELIVERED))
-        ctx.events.publish(session, 'request.failed', failed)
-        return
+                reply, text = retry, retry.text
+                asset = parse_asset(body.assetType, text, body.newUserPrice)
+        incomplete = asset is None
+    if external:
+        ctx.externals.record_contact(address, replied=True)
     meta = Meta(
         messageId=reply.reply_message_id or reply.message_id,
         address=address,
-        inferenceSource=reply.inference_source,
+        inferenceSource='external' if external else reply.inference_source,
         latencyMs=reply.reply_ms or 0,
         ackAt=_iso(acked[0]) if acked else None,
         requestedAt=_iso(requested_at),
         lang=body.lang,
     )
-    text = AgentText(requestId=request_id, kind=body.kind, agentId=body.agentId, text=reply.text, meta=meta, asset=asset, structureIncomplete=incomplete)
-    ctx.events.publish(session, 'agent.text', text)
+    event = AgentText(
+        requestId=request_id, kind=body.kind, agentId=body.agentId, text=text, meta=meta, asset=asset, structureIncomplete=incomplete, external=external is not None
+    )
+    ctx.events.publish(session, 'agent.text', event)
+
+
+async def recover(
+    ctx: AppContext, external: ExternalAgent, body: OfflineRetryRequest, request_id: str, on_ack: Callable[[], None], fail: Callable[[str, str], None]
+) -> None:
+    """PRD 11.4：会发回执的发只含 StartSessionContent 的消息，10 秒内回执即恢复；不发回执的问一行状态，25 秒内回复即恢复。"""
+    if external.ack_capable:
+        _, recovered = await ctx.orchestrator.ping(external.address)
+        if recovered:
+            on_ack()
+    else:
+        reply = await ctx.orchestrator.ask(external.address, STATUS_QUESTION, kind=body.kind, lang=body.lang, request_id=request_id, on_ack=on_ack)
+        recovered = reply.ok
+    if not recovered:
+        return fail('timeout', UNRESPONSIVE)
+    ctx.externals.record_contact(external.address, replied=not external.ack_capable)
+    ctx.events.publish(body.sessionId, 'agent.recovered', AgentRecovered(requestId=request_id, agentId=body.agentId, recoveredAt=_iso(datetime.now(timezone.utc))))
 
 
 def router(ctx: AppContext) -> APIRouter:
@@ -179,7 +228,10 @@ def router(ctx: AppContext) -> APIRouter:
     @routes.post('/api/requests', status_code=202)
     async def submit(body: AgentRequest, request: Request) -> dict:
         verify_session(ctx, body.sessionId, body.token)
-        if body.agentId not in ctx.official_addresses:
+        if body.agentId in ctx.official_addresses:
+            if isinstance(body, OfflineRetryRequest):
+                raise BadRequest('bad_request')
+        elif ctx.externals.get(body.agentId) is None:
             raise BadRequest('unknown_agent')
         ctx.limits.take_request(body.sessionId, hash_ip(ctx.settings.session_secret, client_ip(request, ctx.settings.client_ip_header)))
         request_id = f'req_{secrets.token_urlsafe(12)}'

@@ -7,8 +7,9 @@ const FIXTURES = new URL('../../../../../contracts/fixtures/', import.meta.url);
 const read = (name: string): unknown => JSON.parse(readFileSync(new URL(name, FIXTURES), 'utf8'));
 
 test('contracts/fixtures 的全部样例都通过类型守卫', () => {
-  // 挂牌握手样例（handshake.*）由 N22 的 core/listings 守卫解析。
-  const names = readdirSync(FIXTURES).filter((name) => name.endsWith('.json') && !name.startsWith('handshake.'));
+  // v2 新增的挂牌握手（handshake.*）、offline_retry 请求和 agent.recovered 事件由 N22 的核心层守卫解析。
+  const v2 = new Set(['request.offline_retry.json', 'event.agent.recovered.json']);
+  const names = readdirSync(FIXTURES).filter((name) => name.endsWith('.json') && !name.startsWith('handshake.') && !v2.has(name));
   assert.equal(names.length, 12);
   for (const name of names) {
     const sample = read(name) as { id?: number; event?: string; data?: unknown };

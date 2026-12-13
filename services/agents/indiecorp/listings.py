@@ -12,6 +12,9 @@ import asyncio
 import logging
 import secrets
 import sqlite3
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Literal
 from urllib.parse import urlsplit
@@ -145,12 +148,15 @@ class Handshake:
         *,
         resolve_wait: float = config.HANDSHAKE_RESOLVE_SECONDS,
         ping_wait: float = config.HANDSHAKE_ACK_SECONDS,
+        on_listed: Callable[[], None] = lambda: None,
     ):
         self.db = db
         self.events = events
         self.orchestrator = orchestrator
         self.resolve_wait = resolve_wait
         self.ping_wait = ping_wait
+        #: 上架写库之后、推 handshake.done 之前调用：作废人才市场缓存，页面收到 done 立刻就能在市场里看到它
+        self.on_listed = on_listed
 
     async def run(self, listing_id: str, form: ListingForm) -> None:
         checks = {1: self._format, 2: self._duplicate, 3: self._resolve, 4: self._ping, 5: self._trial}
@@ -183,10 +189,13 @@ class Handshake:
     def _finish(self, listing_id: str, verified_at: str | None, ack_capable: bool | None, failed_step: int | None, reason: str | None) -> None:
         status = 'listed' if verified_at else 'failed'
         ack = None if ack_capable is None else int(ack_capable)
+        # 刚通过握手就是在线：上架后 10 分钟内人才市场不再 Ping 它；试面试的回复就是最近一次成功回复。
+        online = 'available' if verified_at else None
         try:
             self.db.conn.execute(
-                'UPDATE external_listings SET status = ?, verified_at = ?, ack_capable = ?, failed_step = ?, reason = ? WHERE listing_id = ?',
-                (status, verified_at, ack, failed_step, reason, listing_id),
+                'UPDATE external_listings SET status = ?, verified_at = ?, ack_capable = ?, failed_step = ?, reason = ?, '
+                'online_status = ?, checked_at = ?, last_reply_at = ? WHERE listing_id = ?',
+                (status, verified_at, ack, failed_step, reason, online, time.time() if verified_at else None, verified_at, listing_id),
             )
         except sqlite3.IntegrityError:
             # 两次挂牌同一地址同时走完握手：唯一索引只放行先上架的那一次。
@@ -195,6 +204,8 @@ class Handshake:
                 "UPDATE external_listings SET status = 'failed', ack_capable = ?, failed_step = 2, reason = 'duplicate' WHERE listing_id = ?",
                 (ack, listing_id),
             )
+        if verified_at:
+            self.on_listed()
         self.events.publish(listing_id, 'handshake.done', HandshakeDone(listed=verified_at is not None, verifiedAt=verified_at, ackCapable=ack_capable))
 
     async def _format(self, form: ListingForm) -> None:
@@ -204,7 +215,9 @@ class Handshake:
     async def _duplicate(self, form: ListingForm) -> None:
         # 官方员工、复盘官和编排身份本来就在平台上：不能被别人冒名挂成外部员工（否则会走同进程分发、花本项目的推理额度）。
         own = self.orchestrator.transport.is_official(form.address) or form.address == self.orchestrator.address
-        if own or self.db.conn.execute("SELECT 1 FROM external_listings WHERE address = ? AND status = 'listed'", (form.address,)).fetchone():
+        # 已下架的地址也不能换个名字重新挂牌（PRD 8.7 下架）。
+        taken = self.db.conn.execute("SELECT 1 FROM external_listings WHERE address = ? AND status IN ('listed', 'delisted')", (form.address,)).fetchone()
+        if own or taken:
             raise Failed('duplicate')
 
     async def _resolve(self, form: ListingForm) -> None:
@@ -235,3 +248,142 @@ class Handshake:
         if not reply.ok:
             raise Failed(DELIVERY_REASONS.get(reply.reason, 'timeout'), acked)
         return acked
+
+
+@dataclass(frozen=True)
+class ExternalAgent:
+    """一个上架过的外部 Agent（已下架的也在，对局里的请求据此按失联处理）。"""
+
+    address: str
+    name: str
+    role: str
+    persona: str
+    author: str | None
+    author_link: str | None
+    verified_at: str
+    ack_capable: bool
+    online_status: str | None
+    checked_at: float | None
+    last_reply_at: str | None
+    delisted: bool
+
+    @property
+    def status(self) -> Literal['available', 'offline', 'unknown']:
+        """PRD 11.3：会发回执的看最近一次 Ping；不发回执的只能显示「在线状态未知」。"""
+        if not self.ack_capable:
+            return 'unknown'
+        return 'offline' if self.online_status == 'offline' else 'available'
+
+    def market_entry(self) -> dict:
+        return {
+            'id': self.address,
+            'address': self.address,
+            'official': False,
+            'hireable': self.status != 'offline',
+            'status': self.status,
+            'lastReplyAt': self.last_reply_at,
+            'name': self.name,
+            'role': self.role,
+            'persona': self.persona,
+            'author': self.author,
+            'authorLink': self.author_link,
+            'verifiedAt': self.verified_at,
+            'ackCapable': self.ack_capable,
+        }
+
+
+_COLUMNS = 'address, name, role, persona, author, author_link, verified_at, ack_capable, online_status, checked_at, last_reply_at, status'
+
+
+def _agent(row: tuple) -> ExternalAgent:
+    *fields, ack_capable, online_status, checked_at, last_reply_at, status = row
+    return ExternalAgent(*fields, bool(ack_capable), online_status, checked_at, last_reply_at, status == 'delisted')
+
+
+class ExternalAgents:
+    """上架后的生命周期（PRD 8.7、11.3）：人才市场条目、全服共享的在线状态缓存、最近一次成功回复、下架。
+
+    打开人才市场时，会发回执且状态超过 10 分钟的外部 Agent 在后台 Ping 一次（同一地址同时只有一个检查），
+    本次先返回上次的状态，不让页面等 10 秒。市场响应缓存不超过 5 秒，下架和状态变化时立即作废。
+    """
+
+    def __init__(
+        self,
+        db: Database,
+        orchestrator: Orchestrator | None,
+        *,
+        clock: Callable[[], float] = time.time,
+        status_ttl: float = config.EXTERNAL_STATUS_TTL_SECONDS,
+        market_ttl: float = config.MARKET_CACHE_SECONDS,
+        ping_wait: float = config.HANDSHAKE_ACK_SECONDS,
+    ):
+        self.db = db
+        self.orchestrator = orchestrator
+        self.clock = clock
+        self.status_ttl = status_ttl
+        self.market_ttl = market_ttl
+        self.ping_wait = ping_wait
+        self._market: tuple[float, list[ExternalAgent]] | None = None
+        self._checking: set[str] = set()
+        self._tasks: set[asyncio.Task] = set()
+
+    def get(self, address: str) -> ExternalAgent | None:
+        row = self.db.conn.execute(
+            f"SELECT {_COLUMNS} FROM external_listings WHERE address = ? AND status IN ('listed', 'delisted') ORDER BY status = 'listed' DESC LIMIT 1",
+            (address,),
+        ).fetchone()
+        return _agent(row) if row else None
+
+    def market(self) -> list[dict]:
+        now = self.clock()
+        if self._market is None or now - self._market[0] >= self.market_ttl:
+            rows = self.db.conn.execute(f"SELECT {_COLUMNS} FROM external_listings WHERE status = 'listed' ORDER BY verified_at").fetchall()
+            self._market = (now, [_agent(row) for row in rows])
+        agents = self._market[1]
+        for agent in agents:
+            if agent.ack_capable and agent.address not in self._checking and (agent.checked_at is None or now - agent.checked_at > self.status_ttl):
+                self._check_later(agent.address)
+        return [agent.market_entry() for agent in agents]
+
+    def record_contact(self, address: str, *, replied: bool) -> None:
+        """外部请求成功（replied=True）或 Ping 收到回执：标为在线，回复的同时刷新最近一次成功回复时间。"""
+        reply_at = self._iso() if replied else None
+        self.db.conn.execute(
+            "UPDATE external_listings SET online_status = 'available', checked_at = ?, last_reply_at = COALESCE(?, last_reply_at) "
+            "WHERE address = ? AND status = 'listed'",
+            (self.clock(), reply_at, address),
+        )
+        self.invalidate_market()
+
+    def delist(self, address: str) -> bool:
+        cursor = self.db.conn.execute(
+            "UPDATE external_listings SET status = 'delisted', delisted_at = ? WHERE address = ? AND status = 'listed'", (self._iso(), address)
+        )
+        self.invalidate_market()
+        return cursor.rowcount > 0
+
+    def invalidate_market(self) -> None:
+        """下架、上架和状态变化后立即作废人才市场缓存，下一次读取直接查库。"""
+        self._market = None
+
+    def _iso(self) -> str:
+        return datetime.fromtimestamp(self.clock(), timezone.utc).isoformat(timespec='milliseconds')
+
+    def _check_later(self, address: str) -> None:
+        if self.orchestrator is None:
+            return
+        self._checking.add(address)
+        task = asyncio.create_task(self._check(address))
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+
+    async def _check(self, address: str) -> None:
+        try:
+            _, acked = await self.orchestrator.ping(address, wait=self.ping_wait)
+            self.db.conn.execute(
+                "UPDATE external_listings SET online_status = ?, checked_at = ? WHERE address = ? AND status = 'listed'",
+                ('available' if acked else 'offline', self.clock(), address),
+            )
+            self.invalidate_market()
+        finally:
+            self._checking.discard(address)

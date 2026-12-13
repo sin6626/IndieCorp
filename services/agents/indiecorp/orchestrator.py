@@ -3,9 +3,11 @@
 - 每次请求用新的会话；只取第 1 条含 TextContent 的回复，之后的和对不上在途请求的消息都丢弃。
 - 入站消息先按字节数检查（INBOUND_MAX_BYTES），超限直接拒收，不解析成模型。
 - 官方请求等 20 秒，回程 status=failed 或超时自动重试 1 次；外部请求等 25 秒，失败按 PRD 11.4 由调用方处理，不自动重试。
+- 同一外部 Agent 的请求（含 Ping）按地址串行排队：外部实现未必能区分并发会话（PRD 8.5，第 21 章待测项），排队保证回复不串线。
 """
 
 import asyncio
+import contextlib
 import json
 import logging
 from collections.abc import Callable
@@ -92,15 +94,22 @@ class Orchestrator:
         self.external_wait = external_wait
         self.max_bytes = max_bytes
         self._pending: dict[tuple[str, UUID], _Pending] = {}
+        self._external_queues: dict[str, asyncio.Lock] = {}
 
     @property
     def address(self) -> str:
         return self.transport.address
 
+    def _queue(self, target: str) -> contextlib.AbstractAsyncContextManager:
+        if self.transport.is_official(target):
+            return contextlib.nullcontext()
+        return self._external_queues.setdefault(target, asyncio.Lock())
+
     async def ask(self, target: str, text: str, *, kind: str, lang: str, request_id: str, on_ack: Callable[[], None] | None = None) -> Reply:
         """`on_ack` 在每次尝试收到回执时调用（事件流据此推 request.acked）。"""
         official = self.transport.is_official(target)
-        reply = await self._attempt(target, text, kind, lang, request_id, 1, official, on_ack)
+        async with self._queue(target):
+            reply = await self._attempt(target, text, kind, lang, request_id, 1, official, on_ack)
         if official and not reply.ok:
             reply = await self._attempt(target, text, kind, lang, request_id, 2, official, on_ack)
         return reply
@@ -150,21 +159,22 @@ class Orchestrator:
 
     async def ping(self, target: str, *, wait: float = config.HANDSHAKE_ACK_SECONDS) -> tuple[Outcome, bool]:
         """发 1 条只含 StartSessionContent 的 ChatMessage，等回执。返回投递结果和是否收到回执（没有回执不算失败）。"""
-        session = uuid4()
-        message = ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(), content=[StartSessionContent(type='start-session')])
-        pending = self._pending[(target, session)] = _Pending(message.msg_id)
-        audit('ping', target=target, session=session, messageId=message.msg_id)
-        try:
-            outcome = await self.transport.send(target, message, session)
-            if outcome is not Outcome.DELIVERED:
-                return outcome, False
+        async with self._queue(target):
+            session = uuid4()
+            message = ChatMessage(timestamp=datetime.now(timezone.utc), msg_id=uuid4(), content=[StartSessionContent(type='start-session')])
+            pending = self._pending[(target, session)] = _Pending(message.msg_id)
+            audit('ping', target=target, session=session, messageId=message.msg_id)
             try:
-                await asyncio.wait_for(pending.acked, wait)
-            except TimeoutError:
-                return outcome, False
-            return outcome, True
-        finally:
-            del self._pending[(target, session)]
+                outcome = await self.transport.send(target, message, session)
+                if outcome is not Outcome.DELIVERED:
+                    return outcome, False
+                try:
+                    await asyncio.wait_for(pending.acked, wait)
+                except TimeoutError:
+                    return outcome, False
+                return outcome, True
+            finally:
+                del self._pending[(target, session)]
 
     def on_message(self, sender: str, session: UUID, msg: ChatMessage) -> None:
         pending = self._pending.get((sender, session))

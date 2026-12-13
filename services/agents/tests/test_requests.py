@@ -67,7 +67,9 @@ def test_every_contract_fixture_parses():
         elif path.name.startswith('handshake.'):
             HANDSHAKE_EVENTS[fixture['event']].model_validate(fixture['data'])
         elif path.name == 'response.market.json':
-            assert [set(agent) for agent in fixture['agents']] == [{'id', 'address', 'official', 'hireable'}] * len(fixture['agents'])
+            official = {'id', 'address', 'official', 'hireable'}
+            external = official | {'status', 'lastReplyAt', 'name', 'role', 'persona', 'author', 'authorLink', 'verifiedAt', 'ackCapable'}
+            assert [set(agent) for agent in fixture['agents']] == [official if agent['official'] else external for agent in fixture['agents']]
         else:
             assert set(fixture) == {'sessionId', 'seed', 'token', 'expiresAt', 'limits'}
     meta = json.loads((FIXTURES / 'event.agent.text.json').read_text())['data']['meta']

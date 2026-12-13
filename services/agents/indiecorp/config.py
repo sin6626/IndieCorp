@@ -44,6 +44,9 @@ EXTERNAL_DISTINGUISHES_CONCURRENT: bool | None = None  # 外部 Agent 能否区�
 IP_SESSIONS_PER_HOUR = 6  # 每个 IP 每小时最多签发的对局会话数
 IP_LISTINGS_PER_HOUR = 3  # 每个 IP 每小时最多提交的外部 Agent 挂牌数（TS 3.6）
 HANDSHAKE_RESOLVE_SECONDS = 10.0  # 挂牌握手第 3 步解析地址的时限
+EXTERNAL_STATUS_TTL_SECONDS = 10 * 60  # 人才市场里外部 Agent 在线状态的全服缓存时长（11.3）
+MARKET_CACHE_SECONDS = 5.0  # 人才市场响应缓存，下架后不超过这么久就看不到（8.7）
+EXTERNAL_TEXT_LIMIT = 1200  # 外部 Agent 单条回复截断长度（8.5）
 SESSION_TOKEN_TTL_SECONDS = 3 * 3600  # 会话令牌签发后 3 小时过期
 
 # --- 推理接口（TS 3.4） ---
@@ -110,6 +113,8 @@ class Settings:
     client_ip_header: str = 'x-forwarded-for'
     #: 会话令牌和 IP 哈希的 HMAC 密钥；生产必填，开发缺省时每次启动随机生成
     session_secret: str = field(default_factory=lambda: secrets.token_hex(32))
+    #: 下架接口的管理令牌（INDICORP_ADMIN_TOKEN）；生产必填，开发不设时下架接口一律拒绝
+    admin_token: str = ''
     db_path: Path = Path(__file__).resolve().parents[1] / 'data' / 'indiecorp.sqlite3'
 
 
@@ -177,6 +182,9 @@ def load_settings(environ: Mapping[str, str] = os.environ) -> Settings:
     secret = environ.get('INDICORP_SESSION_SECRET', '')
     if production and len(secret) < 32:
         raise ConfigError('INDICORP_ENV=production 时必须设置不少于 32 个字符的 INDICORP_SESSION_SECRET')
+    admin_token = environ.get('INDICORP_ADMIN_TOKEN', '')
+    if production and len(admin_token) < 32:
+        raise ConfigError('INDICORP_ENV=production 时必须设置不少于 32 个字符的 INDICORP_ADMIN_TOKEN')
     return Settings(
         env=env,
         agent_inbound=inbound,
@@ -190,6 +198,7 @@ def load_settings(environ: Mapping[str, str] = os.environ) -> Settings:
         web_origins=tuple(origin.strip() for origin in environ.get('INDICORP_WEB_ORIGINS', '').split(',') if origin.strip()),
         client_ip_header=environ.get('INDICORP_CLIENT_IP_HEADER', 'x-forwarded-for').lower(),
         session_secret=secret or secrets.token_hex(32),
+        admin_token=admin_token,
         db_path=Path(environ['INDICORP_DB_PATH']) if environ.get('INDICORP_DB_PATH') else Settings.db_path,
         asi1_api_key=environ.get('ASI1_API_KEY', ''),
         cf_account_id=environ.get('CF_ACCOUNT_ID', ''),

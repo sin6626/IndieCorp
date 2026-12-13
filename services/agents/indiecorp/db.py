@@ -53,10 +53,18 @@ CREATE TABLE IF NOT EXISTS external_listings (
     reason TEXT,
     ack_capable INTEGER,
     created_at REAL NOT NULL,
-    verified_at TEXT
+    verified_at TEXT,
+    online_status TEXT,
+    checked_at REAL,
+    last_reply_at TEXT,
+    delisted_at TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS external_listings_listed ON external_listings (address) WHERE status = 'listed';
 """
+
+
+#: N21 追加的 external_listings 列：上架后的在线状态缓存、最近一次成功回复、下架时间。
+LISTING_COLUMNS = {'online_status': 'TEXT', 'checked_at': 'REAL', 'last_reply_at': 'TEXT', 'delisted_at': 'TEXT'}
 
 
 class Database:
@@ -68,6 +76,14 @@ class Database:
         self.conn.execute('PRAGMA synchronous=NORMAL')
         self.conn.execute('PRAGMA busy_timeout=5000')
         self.conn.executescript(SCHEMA)
+        self._add_missing_columns()
+
+    def _add_missing_columns(self) -> None:
+        """N20 建的库没有 N21 的在线状态列：补上，已有数据不动。"""
+        present = {row[1] for row in self.conn.execute('PRAGMA table_info(external_listings)')}
+        for column, kind in LISTING_COLUMNS.items():
+            if column not in present:
+                self.conn.execute(f'ALTER TABLE external_listings ADD COLUMN {column} {kind}')
 
     def close(self) -> None:
         self.conn.close()

@@ -467,7 +467,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     2. 单测覆盖 6 种失败原因各自的触发与事件内容；校验和错误的 `agent1q` 地址在第 1 步失败。
     3. 单测：生产环境下私网端点被拒；对返回 302 的端点不跟随重定向。
 
-- [ ] **N21** `[Main]` 上架后的生命周期：在线缓存、下架、外部请求、失联与恢复
+- [x] **N21** `[Main]` 上架后的生命周期：在线缓存、下架、外部请求、失联与恢复
   - 合并自：T32、T33。
   - 范围：`services/agents/indiecorp/listings.py`、`services/agents/indiecorp/api_market.py`、`services/agents/indiecorp/api_admin.py`、`services/agents/indiecorp/orchestrator.py`、`services/agents/indiecorp/api_requests.py`、`services/agents/tests/test_market.py`、`services/agents/tests/test_external.py`。
   - 依据：PRD 8.3 外部 25 秒、8.5、8.7「下架」、11.3、11.4；TS 3.6。

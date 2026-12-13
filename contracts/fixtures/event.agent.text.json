@@ -16,6 +16,7 @@
       "lang": "zh"
     },
     "asset": null,
-    "structureIncomplete": false
+    "structureIncomplete": false,
+    "external": false
   }
 }

@@ -56,12 +56,22 @@ class AgentText(Payload):
     #: 资产请求：结构合规时为规整后的 JSON，否则为空并标 structureIncomplete
     asset: dict | None = None
     structureIncomplete: bool = False
+    #: 外部开发者的 Agent 写的：已截断到 1,200 字符，界面标「内容由外部开发者的 Agent 生成」（PRD 8.5）
+    external: bool = False
 
 
 class RequestFailed(Payload):
     requestId: str
     reason: str
     statusKey: str
+
+
+class AgentRecovered(Payload):
+    """offline_retry 成功：失联的外部员工恢复，次日起计为在线（PRD 11.4）。"""
+
+    requestId: str
+    agentId: str
+    recoveredAt: str
 
 
 class SystemStatus(Payload):
@@ -74,6 +84,7 @@ EVENT_MODELS: dict[str, type[Payload]] = {
     'request.acked': RequestAcked,
     'agent.text': AgentText,
     'request.failed': RequestFailed,
+    'agent.recovered': AgentRecovered,
     'system.status': SystemStatus,
 }
 

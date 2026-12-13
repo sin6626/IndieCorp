@@ -7,6 +7,7 @@ import logging
 import re
 import time
 from dataclasses import dataclass, field
+from functools import cached_property
 
 from fastapi import Request
 
@@ -15,6 +16,7 @@ from indiecorp.db import Database
 from indiecorp.events import EventHub
 from indiecorp.inference import InferenceClient
 from indiecorp.limits import Limits
+from indiecorp.listings import ExternalAgents
 from indiecorp.orchestrator import Orchestrator
 
 SSE_PATH = re.compile(r'^/api/sessions/[^/?]+/events')
@@ -36,6 +38,11 @@ class AppContext:
     events: EventHub = field(default_factory=EventHub)
     #: 挂牌握手事件流，键是 listingId
     listing_events: EventHub = field(default_factory=EventHub)
+
+    @cached_property
+    def externals(self) -> ExternalAgents:
+        """上架外部 Agent 的人才市场条目、在线状态缓存和下架；全服只有这一份。"""
+        return ExternalAgents(self.db, self.orchestrator, clock=self.limits.clock)
 
 
 def client_ip(request: Request, header: str) -> str:
