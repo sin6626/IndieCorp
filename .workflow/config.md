@@ -24,5 +24,10 @@
 - [ ] 4 语种（zh / en / ja / ko）自动适配与顶栏切换状态
 - [ ] 异步全球盈利榜与明星 Agent 雇佣榜数据契约
 
-## 选定的标杆参考站（Taste Anchors，阶段 2 锁定后填入）
-- 待阶段 2 UI Agent 调研并由 Sin 挑选后写入
+## 选定的标杆参考站（Taste Anchors，阶段 2 锁定）
+- **风格定案**：方向 A「黑字账本」（单一浅色暖纸主题，详规见 `.workflow/reports/ui-stage2-style-proposal.md`）
+- **Linear for Agents**: https://linear.app/agents （学习点：Agent 回复下方等宽回执行与单行弱色上下文过程事件）
+- **TrustMRR**: https://trustmrr.com/ （学习点：创业公司 MRR 排行榜右对齐等宽列与状态符号紧贴对象）
+- **Plausible Analytics**: https://plausible.io/plausible.io （学习点：顶部指标格即下方折线图 Tabs + 列表行内嵌浅色比例条）
+- **teenage engineering**: https://teenage.engineering/ （学习点：30 格编号日历细缝分组与硬件面板式定宽控件组）
+- **Emil Kowalski / Rauno Freiberg**: https://emilkowal.ski/ui/you-dont-need-animations & https://rauno.me/craft/interaction-design （学习点：按频率克制动效、可随时打断过渡、破坏性操作仅按钮加确认框）
