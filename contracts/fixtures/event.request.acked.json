@@ -1,0 +1,8 @@
+{
+  "id": 2,
+  "event": "request.acked",
+  "data": {
+    "requestId": "req_HfgZOmmcdSIPHQ5d",
+    "ackAt": "2026-12-13T14:29:25.112+00:00"
+  }
+}

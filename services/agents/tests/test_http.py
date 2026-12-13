@@ -165,7 +165,7 @@ def test_access_log_drops_the_sse_query_string(app, caplog):
     app.get('/api/sessions/abc123/events?token=1800000000.deadbeef&x=1')
     app.get('/api/market?lang=zh', headers={'X-Real-Client-IP': IP_A})
     lines = [record.getMessage() for record in caplog.records if record.name == 'indiecorp.access']
-    assert lines[0].startswith('GET /api/sessions/abc123/events 404') and 'token' not in lines[0] and 'deadbeef' not in lines[0]
+    assert lines[0].startswith('GET /api/sessions/abc123/events 401') and 'token' not in lines[0] and 'deadbeef' not in lines[0]
     assert lines[1].startswith('GET /api/market?lang=zh 200') and IP_A not in lines[1], '访问日志不记客户端 IP'
 
 

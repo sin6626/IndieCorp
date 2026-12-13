@@ -1,0 +1,7 @@
+{
+  "event": "system.status",
+  "data": {
+    "status": "ok",
+    "officialAgents": "on"
+  }
+}

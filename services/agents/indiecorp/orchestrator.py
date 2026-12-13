@@ -8,6 +8,7 @@
 import asyncio
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from uuid import UUID, uuid4
@@ -55,6 +56,7 @@ class Reply:
 @dataclass
 class _Pending:
     message_id: UUID
+    on_ack: Callable[[], None] | None = None
     acked: asyncio.Future[float] = field(default_factory=lambda: asyncio.get_running_loop().create_future())
     replied: asyncio.Future[tuple[float, ChatMessage]] = field(default_factory=lambda: asyncio.get_running_loop().create_future())
 
@@ -90,14 +92,17 @@ class Orchestrator:
     def address(self) -> str:
         return self.transport.address
 
-    async def ask(self, target: str, text: str, *, kind: str, lang: str, request_id: str) -> Reply:
+    async def ask(self, target: str, text: str, *, kind: str, lang: str, request_id: str, on_ack: Callable[[], None] | None = None) -> Reply:
+        """`on_ack` 在每次尝试收到回执时调用（事件流据此推 request.acked）。"""
         official = self.transport.is_official(target)
-        reply = await self._attempt(target, text, kind, lang, request_id, 1, official)
+        reply = await self._attempt(target, text, kind, lang, request_id, 1, official, on_ack)
         if official and not reply.ok:
-            reply = await self._attempt(target, text, kind, lang, request_id, 2, official)
+            reply = await self._attempt(target, text, kind, lang, request_id, 2, official, on_ack)
         return reply
 
-    async def _attempt(self, target: str, text: str, kind: str, lang: str, request_id: str, attempt: int, official: bool) -> Reply:
+    async def _attempt(
+        self, target: str, text: str, kind: str, lang: str, request_id: str, attempt: int, official: bool, on_ack: Callable[[], None] | None
+    ) -> Reply:
         loop = asyncio.get_running_loop()
         session = uuid4()
         message = ChatMessage(
@@ -105,7 +110,7 @@ class Orchestrator:
             msg_id=uuid4(),
             content=[TextContent(type='text', text=text), MetadataContent(type='metadata', metadata={KIND: kind, LANG: lang, REQUEST_ID: request_id})],
         )
-        pending = self._pending[(target, session)] = _Pending(message.msg_id)
+        pending = self._pending[(target, session)] = _Pending(message.msg_id, on_ack)
         started = loop.time()
         audit('sent', requestId=request_id, target=target, session=session, messageId=message.msg_id, attempt=attempt)
         try:
@@ -151,6 +156,8 @@ class Orchestrator:
         if pending and pending.message_id == msg.acknowledged_msg_id and not pending.acked.done():
             pending.acked.set_result(asyncio.get_running_loop().time())
             audit('ack', sender=sender, messageId=msg.acknowledged_msg_id)
+            if pending.on_ack:
+                pending.on_ack()
 
     def build_agent(self, seed: str, **agent_kwargs) -> Agent:
         """编排身份的 uAgent：装 Chat Protocol，并在消息进队列解析之前先查字节数。"""

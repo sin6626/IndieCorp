@@ -1,0 +1,21 @@
+{
+  "id": 3,
+  "event": "agent.text",
+  "data": {
+    "requestId": "req_HfgZOmmcdSIPHQ5d",
+    "kind": "stance",
+    "agentId": "blaze",
+    "text": "【本地模拟推理】Blaze的立场：我支持面向大众广撒网……",
+    "meta": {
+      "messageId": "0d1a9e4a-0fc9-4354-8ebf-b86ee0860da9",
+      "address": "agent1q26uuhpagehpw52nvu5wjalhlapewu9tfpmrrh3qeumly8nd90ppkcna55p",
+      "inferenceSource": "local-sim",
+      "latencyMs": 3004,
+      "ackAt": "2026-12-13T14:29:25.112+00:00",
+      "requestedAt": "2026-12-13T14:29:25.099+00:00",
+      "lang": "zh"
+    },
+    "asset": null,
+    "structureIncomplete": false
+  }
+}

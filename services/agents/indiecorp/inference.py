@@ -6,6 +6,7 @@
 import asyncio
 import json
 import random
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -15,10 +16,12 @@ import httpx
 
 from indiecorp import config
 from indiecorp.config import LocalSim, Settings
+from indiecorp.local_sim_templates import local_asset, local_text
 
 Message = dict[str, str]
 
 LOCAL_SOURCE = 'local-sim'
+ASSET_TYPE = re.compile(r'Asset type: (\w+)')
 CLOUDFLARE_SOURCE = f'cf:{config.CLOUDFLARE_MODEL}'
 
 
@@ -65,14 +68,6 @@ class ProviderError(Exception):
     """推理接口返回了非 200、没有文本，或者连接失败。"""
 
 
-LOCAL_TEXT = {
-    'zh': '【本地模拟推理】{speaker}的 {kind} 回复：这是本地自测用的占位文本，不来自任何模型。',
-    'en': '[Local simulation] {speaker} {kind} reply: placeholder text for local testing, not produced by any model.',
-    'ja': '【ローカル模擬推論】{speaker} の {kind} 返信：ローカルテスト用のプレースホルダーで、どのモデルの出力でもありません。',
-    'ko': '[로컬 모의 추론] {speaker}의 {kind} 답변: 로컬 테스트용 자리표시 텍스트이며 어떤 모델도 생성하지 않았습니다.',
-}
-
-
 class LocalSimulator:
     """本地模拟推理：按区间随机延时，按「类型:第几次」注入失败，资产请求可返回非法 JSON。"""
 
@@ -81,17 +76,20 @@ class LocalSimulator:
         self.rng = rng
         self.counts: dict[str, int] = {}
 
-    async def complete(self, kind: str, lang: str, speaker: str) -> str | None:
+    async def complete(self, kind: str, lang: str, speaker: str, messages: list[Message]) -> str | None:
         self.counts[kind] = self.counts.get(kind, 0) + 1
         low, high = self.settings.delay_ms
         if high:
             await asyncio.sleep(self.rng.uniform(low, high) / 1000)
         if self.counts[kind] in self.settings.fail.get(kind, ()):
             return None
-        text = LOCAL_TEXT.get(lang, LOCAL_TEXT['en']).format(speaker=speaker, kind=kind)
         if kind != 'asset':
-            return text
-        return '{"title": "local-sim", "body": ' if self.settings.bad_json else json.dumps({'title': 'local-sim', 'body': text}, ensure_ascii=False)
+            return local_text(kind, lang, speaker)
+        if self.settings.bad_json:
+            return '{"local-sim": "INDICORP_LOCAL_SIM_BAD_JSON", '
+        # 资产类型写在 prompts.build_prompt 生成的任务文本里。
+        found = ASSET_TYPE.search(messages[-1]['content']) if messages else None
+        return json.dumps(local_asset(found.group(1) if found else 'positioning', lang), ensure_ascii=False)
 
 
 class InferenceClient:
@@ -145,7 +143,7 @@ class InferenceClient:
         try:
             async with asyncio.timeout(self.limits.timeout_seconds), self._slots:
                 if self.local:
-                    return result(await self.local.complete(kind, lang, speaker), LOCAL_SOURCE, 'localSimFail')
+                    return result(await self.local.complete(kind, lang, speaker, messages), LOCAL_SOURCE, 'localSimFail')
 
                 model = config.ASI1_ROAST_MODEL if kind == 'roast' else config.ASI1_STAFF_MODEL
                 if not self.degraded() and self._budget('asi1', self.limits.asi1_daily):

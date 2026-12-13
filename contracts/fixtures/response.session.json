@@ -1,0 +1,11 @@
+{
+  "sessionId": "xJ3kQp7rL2mN9sTb",
+  "seed": 3213665317,
+  "token": "1797181948.5f3c9a0e1b7d4c2a8e6f0b1d3c5a7e9f2b4d6c8a0e1f3b5d7c9a2e4f6b8d0c1a3e",
+  "expiresAt": "2026-12-13T17:12:28+00:00",
+  "limits": {
+    "requestsPerSession": 120,
+    "ipRequestsPerHour": 300,
+    "ipSessionsPerHour": 6
+  }
+}

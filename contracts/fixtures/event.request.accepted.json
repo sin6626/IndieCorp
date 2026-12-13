@@ -1,0 +1,10 @@
+{
+  "id": 1,
+  "event": "request.accepted",
+  "data": {
+    "requestId": "req_HfgZOmmcdSIPHQ5d",
+    "kind": "stance",
+    "agentId": "blaze",
+    "requestedAt": "2026-12-13T14:29:25.099+00:00"
+  }
+}

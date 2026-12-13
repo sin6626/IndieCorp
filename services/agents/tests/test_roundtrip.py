@@ -100,7 +100,7 @@ def test_two_concurrent_requests_get_acks_before_either_reply():
 
     stance, chat = run({'INDICORP_LOCAL_SIM_DELAY_MS': '3000,3000'}, scenario)
     assert max(stance.ack_ms, chat.ack_ms) < 1000 <= 3000 <= min(stance.reply_ms, chat.reply_ms)
-    assert 'stance reply' in stance.text and 'chat reply' in chat.text, '两条回复各自对上'
+    assert 'Blaze stance:' in stance.text and 'Blaze private reply:' in chat.text, '两条回复各自对上'
     assert stance.message_id != chat.message_id
 
 

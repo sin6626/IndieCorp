@@ -280,7 +280,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     4. 本机 `curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/health` 输出 `200`；`curl -s http://127.0.0.1:8000/api/market` 返回 10 个 `agent1q` 地址。
     5. 数据库里查不到原始 IP。
 
-- [ ] **N09** `[Main]` `/api/requests`、SSE 事件流、提示词、资产结构与契约样例
+- [x] **N09** `[Main]` `/api/requests`、SSE 事件流、提示词、资产结构与契约样例
   - 合并自：T12、T13。落实 R5、R8、裁决 (5)。
   - 范围：`services/agents/indiecorp/api_requests.py`、`services/agents/indiecorp/events.py`、`services/agents/indiecorp/prompts.py`、`services/agents/indiecorp/assets.py`、`services/agents/indiecorp/local_sim_templates.py`、`services/agents/tests/test_requests.py`、`services/agents/tests/test_prompts.py`、`services/agents/tests/test_assets.py`、`contracts/fixtures/*.json`、`contracts/README.md`。
   - 依据：PRD 5.6、7.4、8.3、8.6、8.7、9、10.1；TS 3.3、3.6。

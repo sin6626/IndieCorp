@@ -13,10 +13,12 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from indiecorp import api_health, api_market, api_session
+from indiecorp import api_health, api_market, api_requests, api_session
+from indiecorp.api_requests import BadRequest
 from indiecorp.api_session import SessionError
 from indiecorp.bureau import build_services, official_addresses
 from indiecorp.config import ConfigError, Settings, load_settings
@@ -66,7 +68,15 @@ def create_app(ctx: AppContext) -> FastAPI:
     async def session_error(_request: Request, error: SessionError) -> JSONResponse:
         return JSONResponse({'error': error.code}, status_code=401)
 
-    for module in (api_session, api_health, api_market):
+    @app.exception_handler(BadRequest)
+    async def bad_request(_request: Request, error: BadRequest) -> JSONResponse:
+        return JSONResponse({'error': error.code}, status_code=400)
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_body(_request: Request, _error: RequestValidationError) -> JSONResponse:
+        return JSONResponse({'error': 'bad_request'}, status_code=400)
+
+    for module in (api_session, api_requests, api_health, api_market):
         app.include_router(module.router(ctx))
     return app
 
@@ -77,7 +87,7 @@ async def serve(settings: Settings) -> None:
     audit = AuditHandler(db)
     logging.getLogger('indiecorp.audit').addHandler(audit)
     services = build_services(settings, store=SqliteCounterStore(db))
-    ctx = AppContext(settings, db, Limits(db), services.inference, official_addresses(settings))
+    ctx = AppContext(settings, db, Limits(db), services.inference, official_addresses(settings), services.orchestrator)
     server = uvicorn.Server(uvicorn.Config(create_app(ctx), host=settings.api_host, port=settings.api_port, log_level='warning', access_log=False, lifespan='off'))
     api = asyncio.create_task(server.serve())
     try:

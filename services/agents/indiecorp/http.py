@@ -6,14 +6,16 @@ import ipaddress
 import logging
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from fastapi import Request
 
 from indiecorp.config import Settings
 from indiecorp.db import Database
+from indiecorp.events import EventHub
 from indiecorp.inference import InferenceClient
 from indiecorp.limits import Limits
+from indiecorp.orchestrator import Orchestrator
 
 SSE_PATH = re.compile(r'^/api/sessions/[^/?]+/events')
 
@@ -28,6 +30,9 @@ class AppContext:
     inference: InferenceClient
     #: 官方身份 id -> 由种子推出的 agent1q 地址，按 PRD 7.2 顺序，最后是复盘官
     official_addresses: dict[str, str]
+    #: 不起 Bureau 的测试可以不给编排身份；/api/requests 需要它
+    orchestrator: Orchestrator | None = None
+    events: EventHub = field(default_factory=EventHub)
 
 
 def client_ip(request: Request, header: str) -> str:

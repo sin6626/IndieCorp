@@ -1,0 +1,9 @@
+{
+  "id": 4,
+  "event": "request.failed",
+  "data": {
+    "requestId": "req_Wq1mZr7Kc0bTnVxa",
+    "reason": "budgetExhausted",
+    "statusKey": "agent.quotaExhausted"
+  }
+}
