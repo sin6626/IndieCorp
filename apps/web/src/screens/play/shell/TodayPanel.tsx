@@ -1,22 +1,37 @@
 import { FIXED_DECISIONS } from '@indiecorp/engine';
+import type { DecisionView, OptionId } from '@indiecorp/engine';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../../app/runtime.tsx';
-import type { DecisionView } from '@indiecorp/engine';
+import type { Play } from '../../../app/runtime.tsx';
+import { DECISION_RESUME_DELAY_MS } from '../../../core/index.ts';
 import type { GameController, GameSnapshot, MessageKey } from '../../../core/index.ts';
 import { spring } from '../../../ui/motion.ts';
+import { DecisionCard } from '../decision/DecisionCard.tsx';
 
 /** 阶段横幅显示 2 秒，日历不暂停（UI 3.8）。 */
 const BANNER_MS = 2000;
 
 /**
- * 主舞台「今日」：顶部是阶段横幅，下面是决策卡插槽（决策日）或今日概况。
- * 决策卡插槽目前是能拍板的最小入口，供日历推进自查；N15 换成完整决策卡。
+ * 主舞台「今日」：顶部是阶段横幅，下面是决策卡（决策日）或今日概况。
+ * 拍板后引擎里的决策立刻了结，这里留住那张卡 1 秒盖章（与控制器拍板后的 1 秒停顿同步），然后收起。
  */
-export function TodayPanel({ controller, snapshot }: { controller: GameController; snapshot: GameSnapshot }) {
+export function TodayPanel({ play, controller, snapshot }: { play: Play; controller: GameController; snapshot: GameSnapshot }) {
   const { t } = useI18n();
+  const reduced = useReducedMotion();
   const { state, derived, decision, ending } = snapshot;
   const next = FIXED_DECISIONS.find((item) => item.day > state.day);
+  const [closing, setClosing] = useState<{ view: DecisionView; option: OptionId } | null>(null);
+  useEffect(() => {
+    if (!closing) return;
+    const timer = setTimeout(() => setClosing(null), DECISION_RESUME_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [closing]);
+  const card = decision ?? closing?.view ?? null;
+  const decide = (view: DecisionView, option: OptionId) => {
+    setClosing({ view, option });
+    controller.act({ type: view.source.kind === 'fixed' ? 'decide' : 'decideCrisis', option });
+  };
   return (
     <section aria-labelledby="today-title" className="relative flex flex-col gap-4">
       <StageBanner stage={derived.stage} />
@@ -25,47 +40,29 @@ export function TodayPanel({ controller, snapshot }: { controller: GameControlle
           {t('ui.play.today', { day: state.day })}
         </h2>
       </header>
-      {ending ? (
-        <p className="text-emph font-medium text-ink-1">
-          {t('ui.play.over')} · {t(`content.endings.${ending.code}.name`)}
-        </p>
-      ) : decision ? (
-        <DecisionSlot controller={controller} decision={decision} />
-      ) : (
-        <p className="text-body text-ink-2">
-          {next
-            ? t('ui.play.running', { day: next.day, title: t(`content.events.${next.event}.title`) })
-            : t('ui.play.noMoreDecisions')}
-        </p>
-      )}
-    </section>
-  );
-}
-
-// 决策卡插槽（N15 替换）：唯一一层面板，选项是发丝线分隔的行。
-function DecisionSlot({ controller, decision }: { controller: GameController; decision: DecisionView }) {
-  const { t } = useI18n();
-  const base = decision.source.kind === 'fixed' ? `content.events.${decision.source.event}` : `content.crises.${decision.source.crisis}`;
-  const act = decision.source.kind === 'fixed' ? 'decide' : 'decideCrisis';
-  return (
-    <div className="flex flex-col rounded-panel border border-rule bg-paper-1">
-      <h3 className="px-6 pt-6 pb-4 text-headline font-semibold text-ink-1">
-        D{decision.day} · {t(`${base}.title` as MessageKey)}
-      </h3>
-      <div className="flex flex-col divide-y divide-rule border-t border-rule">
-        {decision.options.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            disabled={option.disabled}
-            onClick={() => controller.act({ type: act, option: option.id })}
-            className="px-6 py-3 text-left text-emph font-medium text-ink-1 transition-surface last:rounded-b-panel hover:bg-paper-2 disabled:cursor-not-allowed disabled:text-ink-2"
+      {/* 卡片收起后才出现今日概况，两者不同时占位。 */}
+      <AnimatePresence mode="wait">
+        {ending ? (
+          <p key="over" className="text-emph font-medium text-ink-1">
+            {t('ui.play.over')} · {t(`content.endings.${ending.code}.name`)}
+          </p>
+        ) : card ? (
+          <motion.div
+            key={`decision-${card.day}`}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            transition={spring.enter}
           >
-            {option.id} · {t(`${base}.${option.id}` as MessageKey)}
-          </button>
-        ))}
-      </div>
-    </div>
+            <DecisionCard play={play} snapshot={snapshot} view={card} decided={closing?.option ?? null} onDecide={(option) => decide(card, option)} />
+          </motion.div>
+        ) : (
+          <motion.p key="running" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-body text-ink-2">
+            {next ? t('ui.play.running', { day: next.day, title: t(`content.events.${next.event}.title`) }) : t('ui.play.noMoreDecisions')}
+          </motion.p>
+        )}
+      </AnimatePresence>
+    </section>
   );
 }
 

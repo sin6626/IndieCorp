@@ -5,6 +5,7 @@ import type { Play } from '../../../app/runtime.tsx';
 import { LanguageMenu, StatusSlot } from '../../../app/TopBar.tsx';
 import { useGame, useStore, vaultEntries } from '../../../core/index.ts';
 import type { GameController, MessageKey } from '../../../core/index.ts';
+import { cx } from '../../../ui/cx.ts';
 import { IconButton } from '../../../ui/IconButton.tsx';
 import { SegmentedToggle } from '../../../ui/SegmentedToggle.tsx';
 import { LedgerPanel } from '../ledger/LedgerPanel.tsx';
@@ -120,9 +121,15 @@ export function PlayShell({ play, controller }: { play: Play; controller: GameCo
           <SecondaryMetrics snapshot={snapshot} />
         </div>
       )}
-      <main className="mx-auto grid max-w-360 items-start gap-8 px-4 py-6 [grid-template-areas:'stage'_'team'_'ledger'] sm:px-6 md:grid-cols-[300px_minmax(0,1fr)] md:[grid-template-areas:'team_stage'_'team_ledger'] lg:grid-cols-[320px_minmax(0,1fr)_360px] lg:[grid-template-areas:'team_stage_ledger']">
+      {/* 决策日移动端底部固定着确认拍板条（56 + 安全区），正文底部让出同样的高度。 */}
+      <main
+        className={cx(
+          "mx-auto grid max-w-360 items-start gap-8 px-4 pt-6 [grid-template-areas:'stage'_'team'_'ledger'] sm:px-6 sm:pb-6 md:grid-cols-[300px_minmax(0,1fr)] md:[grid-template-areas:'team_stage'_'team_ledger'] lg:grid-cols-[320px_minmax(0,1fr)_360px] lg:[grid-template-areas:'team_stage_ledger']",
+          snapshot.decision ? 'pb-[calc(80px+env(safe-area-inset-bottom))]' : 'pb-6',
+        )}
+      >
         <div className="min-w-0 [grid-area:stage]">
-          <TodayPanel controller={controller} snapshot={snapshot} />
+          <TodayPanel play={play} controller={controller} snapshot={snapshot} />
         </div>
         <div className="min-w-0 [grid-area:team]">
           <TeamPanel snapshot={snapshot} />

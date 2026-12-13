@@ -1,5 +1,6 @@
 import { STAFFING } from '@indiecorp/engine';
 import { Info, Lock, Store } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useI18n } from '../../../app/runtime.tsx';
 import { formatMoney, staffName } from '../../../core/index.ts';
 import type { GameSnapshot, MessageKey } from '../../../core/index.ts';
@@ -7,6 +8,7 @@ import { Button } from '../../../ui/Button.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { IconButton } from '../../../ui/IconButton.tsx';
 import { MoodMeter } from '../../../ui/MoodMeter.tsx';
+import { Tooltip } from '../../../ui/Tooltip.tsx';
 
 /** 私聊、员工详情、招聘与人才市场的抽屉在 N16 接上；这里只放入口。 */
 export type TeamActions = {
@@ -25,6 +27,8 @@ export function TeamPanel({ snapshot, actions = {} }: { snapshot: GameSnapshot; 
   const free = state.seatCap - state.staff.length;
   const nextTier = [...STAFFING.seatTiers].reverse().find((tier) => tier.seats > state.seatCap);
   const chatOpen = derived.chatsLeft > 0 && (state.phase === 'open' || state.phase === 'decision');
+  // 引擎只在日历推进时允许雇佣：决策卡打开期间招聘入口不可用，Tooltip 写原因（UI 3.6「决策卡」）。
+  const hireLocked = state.phase === 'decision';
   // 行尾操作列固定宽度（按钮 w-28）：状态文字变长只截断，不推按钮；触屏上常显，不靠悬停（护栏 14）。
   const row = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule py-3';
 
@@ -69,9 +73,9 @@ export function TeamPanel({ snapshot, actions = {} }: { snapshot: GameSnapshot; 
         {Array.from({ length: free }, (_, i) => (
           <li key={`free-${i}`} className={row}>
             <span className="text-body text-ink-2">{t('ui.play.emptySeat')}</span>
-            <Button onClick={actions.onHire} className="w-28">
+            <HireButton locked={hireLocked} onClick={actions.onHire} className="w-28">
               {t('ui.play.hire')}
-            </Button>
+            </HireButton>
           </li>
         ))}
       </ul>
@@ -83,11 +87,21 @@ export function TeamPanel({ snapshot, actions = {} }: { snapshot: GameSnapshot; 
         </p>
       )}
       {free > 0 && (
-        <Button onClick={actions.onHire} className="self-start">
+        <HireButton locked={hireLocked} onClick={actions.onHire} className="self-start">
           <Store aria-hidden />
           {t('ui.play.market')}
-        </Button>
+        </HireButton>
       )}
     </section>
   );
+}
+
+function HireButton({ locked, onClick, className, children }: { locked: boolean; onClick: (() => void) | undefined; className: string; children: ReactNode }) {
+  const { t } = useI18n();
+  const button = (
+    <Button disabled={locked} focusableWhenDisabled onClick={onClick} className={className}>
+      {children}
+    </Button>
+  );
+  return locked ? <Tooltip content={t('ui.decision.hireLocked')}>{button}</Tooltip> : button;
 }
