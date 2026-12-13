@@ -7,6 +7,8 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
+from indiecorp import IDENTITIES, seed_env_key
+
 # --- PRD 第 21 章：待 spike 实测回填的数字（括号内为 PRD 正文位置） ---
 
 AGENT_SLA_SECONDS = 15.0  # 官方 uAgent 回复时限（8.1、17.3），赛道硬要求 20 秒内，只能调低
@@ -54,6 +56,7 @@ DEV_ONLY_VARIABLES = (
     'INDICORP_LOCAL_SIM_BAD_JSON',
     'INDICORP_OFFICIAL_AGENTS',
     'INDICORP_ALLOW_PRIVATE_ENDPOINTS',
+    'INDICORP_LOCAL_ENDPOINTS',
 )
 
 
@@ -67,8 +70,8 @@ class LocalSim:
 
     enabled: bool = False
     delay_ms: tuple[int, int] = (0, 0)
-    #: 请求类型 -> 第几次请求返回失败说明
-    fail: Mapping[str, int] = field(default_factory=dict)
+    #: 请求类型 -> 第几次请求返回失败说明，同一类型可以写多次
+    fail: Mapping[str, frozenset[int]] = field(default_factory=dict)
     bad_json: bool = False
 
 
@@ -80,6 +83,18 @@ class Settings:
     cf_account_id: str = ''
     cf_api_token: str = ''
     local_sim: LocalSim = field(default_factory=LocalSim)
+    #: FastAPI 是唯一的公网端口：平台注入 $PORT，本机默认 8000
+    api_host: str = '127.0.0.1'
+    api_port: int = 8000
+    #: Bureau 只在容器内或本机监听：容器默认 8001，本机默认 8011（避开同机 ShipRoast 的 8001）
+    bureau_port: int = 8011
+    #: INDICORP_OFFICIAL_AGENTS=off 时只起编排身份（PRD 8.8）
+    official_agents: bool = True
+    allow_private_endpoints: bool = False
+    #: 本地模式下 uAgent 地址到 /submit 端点的映射，只用来接本机测试 Agent，不查 Almanac
+    local_endpoints: Mapping[str, str] = field(default_factory=dict)
+    #: 身份 -> AGENT_SEED_*，缺哪个由 bureau.build_services 在启动时报出
+    seeds: Mapping[str, str] = field(default_factory=dict)
 
 
 def _delay(raw: str) -> tuple[int, int]:
@@ -92,14 +107,33 @@ def _delay(raw: str) -> tuple[int, int]:
     return low, high
 
 
-def _fail(raw: str) -> dict[str, int]:
-    rules = {}
+def _fail(raw: str) -> dict[str, frozenset[int]]:
+    rules: dict[str, frozenset[int]] = {}
     for item in raw.split(','):
         kind, _, nth = item.strip().partition(':')
         if kind not in MAX_OUTPUT_TOKENS or not nth.isdigit() or int(nth) < 1:
             raise ConfigError(f'INDICORP_LOCAL_SIM_FAIL 应写成「请求类型:第几次」，收到 {item!r}')
-        rules[kind] = int(nth)
+        rules[kind] = rules.get(kind, frozenset()) | {int(nth)}
     return rules
+
+
+def _endpoints(raw: str) -> dict[str, str]:
+    endpoints = {}
+    for item in filter(None, (part.strip() for part in raw.split(','))):
+        address, _, url = item.partition('=')
+        if not address.startswith('agent1q') or not url.startswith('http'):
+            raise ConfigError(f'INDICORP_LOCAL_ENDPOINTS 应写成「agent1q...=http://127.0.0.1:端口/submit」，收到 {item!r}')
+        endpoints[address] = url
+    return endpoints
+
+
+def _port(environ: Mapping[str, str], name: str, default: int) -> int:
+    raw = environ.get(name, '')
+    if not raw:
+        return default
+    if not raw.isdigit() or not 0 < int(raw) < 65536:
+        raise ConfigError(f'{name} 不是有效端口：{raw!r}')
+    return int(raw)
 
 
 def load_settings(environ: Mapping[str, str] = os.environ) -> Settings:
@@ -120,9 +154,20 @@ def load_settings(environ: Mapping[str, str] = os.environ) -> Settings:
     delay = environ.get('INDICORP_LOCAL_SIM_DELAY_MS', '')
     fail = environ.get('INDICORP_LOCAL_SIM_FAIL', '')
     bad_json = environ.get('INDICORP_LOCAL_SIM_BAD_JSON') == '1'
+    official_agents = environ.get('INDICORP_OFFICIAL_AGENTS', 'on')
+    if official_agents not in ('on', 'off'):
+        raise ConfigError(f'INDICORP_OFFICIAL_AGENTS 只能是 on 或 off，收到 {official_agents!r}')
+    production = env == 'production'
     return Settings(
         env=env,
         agent_inbound=inbound,
+        api_host='0.0.0.0' if production else '127.0.0.1',
+        api_port=_port(environ, 'PORT', 8000),
+        bureau_port=_port(environ, 'INDICORP_BUREAU_PORT', 8001 if production else 8011),
+        official_agents=official_agents == 'on',
+        allow_private_endpoints=environ.get('INDICORP_ALLOW_PRIVATE_ENDPOINTS') == '1',
+        local_endpoints=_endpoints(environ.get('INDICORP_LOCAL_ENDPOINTS', '')),
+        seeds={identity: environ[seed_env_key(identity)] for identity in IDENTITIES if environ.get(seed_env_key(identity))},
         asi1_api_key=environ.get('ASI1_API_KEY', ''),
         cf_account_id=environ.get('CF_ACCOUNT_ID', ''),
         cf_api_token=environ.get('CF_API_TOKEN', ''),

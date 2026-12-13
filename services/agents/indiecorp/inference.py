@@ -86,7 +86,7 @@ class LocalSimulator:
         low, high = self.settings.delay_ms
         if high:
             await asyncio.sleep(self.rng.uniform(low, high) / 1000)
-        if self.settings.fail.get(kind) == self.counts[kind]:
+        if self.counts[kind] in self.settings.fail.get(kind, ()):
             return None
         text = LOCAL_TEXT.get(lang, LOCAL_TEXT['en']).format(speaker=speaker, kind=kind)
         if kind != 'asset':

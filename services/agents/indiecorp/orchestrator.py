@@ -1,0 +1,181 @@
+"""编排身份（PRD 8.5、8.6）：给 uAgent 发请求、按「发送方地址加会话」对上回执和回复、写审计日志。
+
+- 每次请求用新的会话；只取第 1 条含 TextContent 的回复，之后的和对不上在途请求的消息都丢弃。
+- 入站消息先按字节数检查（INBOUND_MAX_BYTES），超限直接拒收，不解析成模型。
+- 官方请求等 20 秒，回程 status=failed 或超时自动重试 1 次；外部请求等 25 秒，失败按 PRD 11.4 由调用方处理，不自动重试。
+"""
+
+import asyncio
+import json
+import logging
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from uuid import UUID, uuid4
+
+from uagents import Agent, Context, Protocol
+from uagents_core.contrib.protocols.chat import (
+    ChatAcknowledgement,
+    ChatMessage,
+    MetadataContent,
+    TextContent,
+    chat_protocol_spec,
+)
+
+from indiecorp import config
+from indiecorp.local_isolation import make_agent
+from indiecorp.official_agent import INFERENCE_SOURCE, KIND, LANG, REASON, REQUEST_ID, STATUS
+from indiecorp.transport import Transport
+
+AUDIT = logging.getLogger('indiecorp.audit')
+
+
+def audit(event: str, **fields: object) -> None:
+    """每条消息的 messageId 都落一行 JSON 审计日志（PRD 8.8 第 1 条）。"""
+    AUDIT.info(json.dumps({'event': event, **{key: str(value) for key, value in fields.items()}}, ensure_ascii=False))
+
+
+@dataclass(frozen=True)
+class Reply:
+    ok: bool
+    text: str
+    #: 失败原因：官方 uAgent 回程的 reason，或 noReply（等待超时）、unreachable（外部端点不可达）
+    reason: str
+    metadata: dict[str, str]
+    message_id: str
+    reply_message_id: str | None
+    ack_ms: int | None
+    reply_ms: int | None
+    attempts: int
+
+    @property
+    def inference_source(self) -> str:
+        return self.metadata.get(INFERENCE_SOURCE, '')
+
+
+@dataclass
+class _Pending:
+    message_id: UUID
+    acked: asyncio.Future[float] = field(default_factory=lambda: asyncio.get_running_loop().create_future())
+    replied: asyncio.Future[tuple[float, ChatMessage]] = field(default_factory=lambda: asyncio.get_running_loop().create_future())
+
+
+def _ack_ms(pending: _Pending, started: float) -> int | None:
+    return int((pending.acked.result() - started) * 1000) if pending.acked.done() else None
+
+
+def _text(msg: ChatMessage) -> str:
+    return '\n'.join(item.text.strip() for item in msg.content if isinstance(item, TextContent) and item.text.strip())
+
+
+def _metadata(msg: ChatMessage) -> dict[str, str]:
+    return next((dict(item.metadata) for item in msg.content if isinstance(item, MetadataContent)), {})
+
+
+class Orchestrator:
+    def __init__(
+        self,
+        transport: Transport,
+        *,
+        official_wait: float = config.OFFICIAL_WAIT_SECONDS,
+        external_wait: float = config.EXTERNAL_WAIT_SECONDS,
+        max_bytes: int = config.INBOUND_MAX_BYTES,
+    ):
+        self.transport = transport
+        self.official_wait = official_wait
+        self.external_wait = external_wait
+        self.max_bytes = max_bytes
+        self._pending: dict[tuple[str, UUID], _Pending] = {}
+
+    @property
+    def address(self) -> str:
+        return self.transport.address
+
+    async def ask(self, target: str, text: str, *, kind: str, lang: str, request_id: str) -> Reply:
+        official = self.transport.is_official(target)
+        reply = await self._attempt(target, text, kind, lang, request_id, 1, official)
+        if official and not reply.ok:
+            reply = await self._attempt(target, text, kind, lang, request_id, 2, official)
+        return reply
+
+    async def _attempt(self, target: str, text: str, kind: str, lang: str, request_id: str, attempt: int, official: bool) -> Reply:
+        loop = asyncio.get_running_loop()
+        session = uuid4()
+        message = ChatMessage(
+            timestamp=datetime.now(timezone.utc),
+            msg_id=uuid4(),
+            content=[TextContent(type='text', text=text), MetadataContent(type='metadata', metadata={KIND: kind, LANG: lang, REQUEST_ID: request_id})],
+        )
+        pending = self._pending[(target, session)] = _Pending(message.msg_id)
+        started = loop.time()
+        audit('sent', requestId=request_id, target=target, session=session, messageId=message.msg_id, attempt=attempt)
+        try:
+            delivered = await self.transport.send(target, message, session)
+            # 官方 uAgent 没有运行时同样按等待时限判失败；外部端点连不上立即判失联（PRD 11.4）。
+            if not delivered and not official:
+                audit('unreachable', requestId=request_id, messageId=message.msg_id)
+                return Reply(False, '', 'unreachable', {}, str(message.msg_id), None, None, None, attempt)
+            try:
+                replied_at, reply = await asyncio.wait_for(pending.replied, self.official_wait if official else self.external_wait)
+            except TimeoutError:
+                audit('timeout', requestId=request_id, messageId=message.msg_id, attempt=attempt)
+                return Reply(False, '', 'noReply', {}, str(message.msg_id), None, _ack_ms(pending, started), None, attempt)
+        finally:
+            del self._pending[(target, session)]
+
+        metadata = _metadata(reply)
+        ok = metadata.get(STATUS, 'ok') == 'ok'
+        audit('reply', requestId=request_id, messageId=message.msg_id, replyMessageId=reply.msg_id, status=metadata.get(STATUS, 'ok'))
+        return Reply(
+            ok=ok,
+            text=_text(reply),
+            reason='' if ok else metadata.get(REASON, 'failed'),
+            metadata=metadata,
+            message_id=str(message.msg_id),
+            reply_message_id=str(reply.msg_id),
+            ack_ms=_ack_ms(pending, started),
+            reply_ms=int((replied_at - started) * 1000),
+            attempts=attempt,
+        )
+
+    def on_message(self, sender: str, session: UUID, msg: ChatMessage) -> None:
+        pending = self._pending.get((sender, session))
+        if pending is None:
+            audit('dropped', sender=sender, session=session, messageId=msg.msg_id, why='不匹配在途请求')
+        elif pending.replied.done() or not _text(msg):
+            audit('ignored', sender=sender, session=session, messageId=msg.msg_id, why='已有回复或没有文本')
+        else:
+            pending.replied.set_result((asyncio.get_running_loop().time(), msg))
+
+    def on_ack(self, sender: str, session: UUID, msg: ChatAcknowledgement) -> None:
+        pending = self._pending.get((sender, session))
+        if pending and pending.message_id == msg.acknowledged_msg_id and not pending.acked.done():
+            pending.acked.set_result(asyncio.get_running_loop().time())
+            audit('ack', sender=sender, messageId=msg.acknowledged_msg_id)
+
+    def build_agent(self, seed: str, **agent_kwargs) -> Agent:
+        """编排身份的 uAgent：装 Chat Protocol，并在消息进队列解析之前先查字节数。"""
+        agent = make_agent(name='orchestrator', seed=seed, handle_messages_concurrently=True, **agent_kwargs)
+        if agent.address != self.address:
+            raise ValueError('编排身份的种子与传输层签名身份不一致')
+        chat = Protocol(spec=chat_protocol_spec)
+
+        @chat.on_message(ChatMessage)
+        async def on_chat(ctx: Context, sender: str, msg: ChatMessage):
+            self.on_message(sender, ctx.session, msg)
+
+        @chat.on_message(ChatAcknowledgement)
+        async def on_ack(ctx: Context, sender: str, msg: ChatAcknowledgement):
+            self.on_ack(sender, ctx.session, msg)
+
+        agent.include(chat, publish_manifest=True)
+        enqueue = agent.handle_message
+
+        async def guarded(sender: str, schema_digest: str, message: str, session: UUID) -> None:
+            size = len(message.encode())
+            if size > self.max_bytes:
+                audit('rejected', sender=sender, session=session, bytes=size, why='超过入站字节上限')
+                return
+            await enqueue(sender, schema_digest, message, session)
+
+        agent.handle_message = guarded  # type: ignore[method-assign]
+        return agent

@@ -93,6 +93,7 @@
 | `INDICORP_AGENT_INBOUND=none` | 不连 Agentverse Mailbox。 |
 | `INDICORP_OFFICIAL_AGENTS=off` | 只起编排身份，不起 10 个官方 uAgent，用于 PRD 8.8 停机测试。 |
 | `INDICORP_ALLOW_PRIVATE_ENDPOINTS=1` | 允许外部出站连接本机地址，只给本地测试外部 Agent 用。 |
+| `INDICORP_LOCAL_ENDPOINTS=<json>` | 为本地测试外部 Agent 指定静态地址到本机端点的解析映射，绕开公网 Almanac。 |
 
 ### 3.6 网页通信接口
 

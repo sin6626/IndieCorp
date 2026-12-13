@@ -243,7 +243,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     3. `INDICORP_LOCAL_SIM_DELAY_MS=3000,3000` 下回执在 1 秒内发出，回复在 3 秒后到达；`INDICORP_LOCAL_SIM_FAIL=stance:2` 下第 2 次立场请求回 `status=failed`。
     4. 单测断言回程 `MetadataContent` 的每个值都是 `str`；编排服务地址发来的消息不触发上报；直连用户第 21 条消息被限流。
 
-- [ ] **N07** `[Main]` 编排身份、同循环启动、双传输与消息关联
+- [x] **N07** `[Main]` 编排身份、同循环启动、双传输与消息关联
   - 合并自：T10。落实 R2、R3、R5、R7、R11、裁决 (6)。
   - 范围：`services/agents/indiecorp/orchestrator.py`、`services/agents/indiecorp/transport.py`、`services/agents/indiecorp/bureau.py`、`services/agents/indiecorp/main.py`、`services/agents/tests/test_roundtrip.py`、`services/agents/tests/test_cross_process.py`。
   - 依据：PRD 8.1、8.5、8.6；TS 3.2、3.3、3.5。
