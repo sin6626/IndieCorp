@@ -7,8 +7,8 @@ import { Popover } from '../ui/Popover.tsx';
 import { useI18n } from './runtime.tsx';
 
 /**
- * 顶栏：左侧放品牌或页面信息，右端依次是系统状态位和语言切换，两者都是固定宽度（UI 3.6「固定锚定」）。
- * 不传 `status` 的页面没有对局会话，不留状态位。
+ * 顶栏：左侧放品牌或页面信息，右端依次是语言切换和系统状态位，两者都是固定宽度（UI 3.6「固定锚定」）。
+ * 不传 `status` 的页面没有对局会话，不留状态位。经营界面的顶栏控件更多，直接组合下面导出的两个部件。
  */
 export function TopBar({ children, status }: { children?: ReactNode; status?: StatusKey | null }) {
   const { t } = useI18n();
@@ -18,29 +18,29 @@ export function TopBar({ children, status }: { children?: ReactNode; status?: St
         <div className="flex min-w-0 flex-1 items-center gap-3">
           {children ?? <span className="text-emph font-semibold text-ink-1">{t('ui.brand')}</span>}
         </div>
-        {status !== undefined && <StatusSlot statusKey={status} />}
         <LanguageMenu />
+        {status !== undefined && <StatusSlot statusKey={status} />}
       </div>
     </header>
   );
 }
 
-// 桌面 200px 文字位，移动 40px 图标位；没有状态时留空，出现时不推动任何控件。点开看全文。
-function StatusSlot({ statusKey }: { statusKey: StatusKey | null }) {
+// ≥ 1280px 是 200px 文字位，更窄时是 24px 图标位；没有状态时留空，出现时不推动任何控件。点开看全文。
+export function StatusSlot({ statusKey }: { statusKey: StatusKey | null }) {
   const { t } = useI18n();
   const text = statusKey && t(`content.status.${statusKey}`);
   return (
-    <div aria-live="polite" className="flex w-10 shrink-0 justify-end sm:w-50">
+    <div aria-live="polite" className="flex w-6 shrink-0 justify-end lg:w-50">
       {text && (
         <Popover
           trigger={
             <button
               type="button"
               aria-label={`${t('ui.status.label')}: ${text}`}
-              className="flex h-10 max-w-full min-w-0 items-center gap-2 rounded-control px-2 text-small text-ink-1 transition-surface hover:bg-paper-2 sm:h-8"
+              className="flex h-10 w-6 min-w-0 items-center justify-center gap-2 rounded-control text-small text-ink-1 transition-surface hover:bg-paper-2 sm:h-8 lg:w-auto lg:max-w-full lg:justify-start lg:px-2"
             >
               <TriangleAlert aria-hidden className="shrink-0 text-warn-mark" />
-              <span className="hidden truncate sm:inline">{text}</span>
+              <span className="hidden truncate lg:inline">{text}</span>
             </button>
           }
         >
@@ -52,7 +52,7 @@ function StatusSlot({ statusKey }: { statusKey: StatusKey | null }) {
 }
 
 // 语言切换固定 64px：图标 + 两字母代码（Mono），菜单里写各语言自称；切换只改 <html lang>，不刷新页面。
-function LanguageMenu() {
+export function LanguageMenu() {
   const { lang, t, setLang } = useI18n();
   return (
     <Menu.Root>
@@ -72,6 +72,7 @@ function LanguageMenu() {
                   key={code}
                   value={code}
                   lang={code}
+                  closeOnClick
                   className="grid h-10 cursor-pointer grid-cols-[1fr_16px] items-center gap-3 rounded-tag px-3 text-body text-ink-1 select-none data-highlighted:bg-paper-2 sm:h-8"
                 >
                   {t(`ui.languages.${code}`)}
