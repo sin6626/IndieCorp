@@ -188,7 +188,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     2. 键盘可以操作每个浮层组件，焦点环为 2px `accent` 外偏移 2px。
     3. 开启系统「减少动态效果」后，组件只保留透明度变化。
 
-- [ ] **N04** `[Main]` 引擎本体：数据表、随机数、结算、效果、日志、重放与结局
+- [x] **N04** `[Main]` 引擎本体：数据表、随机数、结算、效果、日志、重放与结局
   - 合并自：T03、T04、T05。落实 R18 效果方向数据、R22 私聊不变量。
   - 范围：`packages/engine/src/{types,tables,rng,settle,effects,speakers,game,log,endings,index}.ts`、`packages/engine/test/*.test.ts`。
   - 依据：PRD 5.5、6.1~6.9、7.2、7.3；TS 2。
