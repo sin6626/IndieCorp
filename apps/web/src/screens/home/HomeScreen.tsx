@@ -139,17 +139,23 @@ export function HomeScreen() {
   );
 }
 
-/** PRD 15：未结束的存档显示「继续上局」和「新开一局」；版本不一致或损坏时只能新开一局。已结束的对局不在这里出现。 */
+/**
+ * PRD 15：未结束的存档显示「继续上局」和「新开一局」；已结束的对局保留到开新局为止，显示「查看上局结局」（可再次导出）和「新开一局」；
+ * 版本不一致或损坏时只能新开一局。
+ */
 function ResumeCard({ saved, onResume, onDiscard }: { saved: RestoreResult; onResume: (game: SavedGame) => void; onDiscard: () => void }) {
   const { t } = useI18n();
-  if (!saved || (saved.ok && saved.game.state.phase === 'over')) return null;
+  if (!saved) return null;
+  const ending = saved.ok ? saved.game.state.ending : null;
   return (
     <section className="flex flex-col gap-3 rounded-card border border-rule bg-paper-1 p-4 sm:flex-row sm:items-center sm:gap-6">
       {saved.ok ? (
         <div className="flex min-w-0 flex-1 flex-col">
-          <h2 className="text-emph font-medium text-ink-1">{t('ui.home.resumeTitle')}</h2>
+          <h2 className="text-emph font-medium text-ink-1">{t(ending ? 'ui.home.endedTitle' : 'ui.home.resumeTitle')}</h2>
           <p className="truncate text-small text-ink-2">
-            {t('ui.home.resumeMeta', { product: productName(saved.game.idea, t), day: saved.game.state.day })}
+            {ending
+              ? t('ui.home.endedMeta', { product: productName(saved.game.idea, t), ending: t(`content.endings.${ending.code}.name`) })
+              : t('ui.home.resumeMeta', { product: productName(saved.game.idea, t), day: saved.game.state.day })}
           </p>
         </div>
       ) : (
@@ -161,7 +167,7 @@ function ResumeCard({ saved, onResume, onDiscard }: { saved: RestoreResult; onRe
       <div className="flex gap-2">
         {saved.ok && (
           <Button variant="primary" onClick={() => onResume(saved.game)} className="min-w-28 flex-1 sm:flex-none">
-            {t('ui.home.resume')}
+            {t(ending ? 'ui.home.viewEnding' : 'ui.home.resume')}
           </Button>
         )}
         <Button onClick={onDiscard} className="min-w-28 flex-1 sm:flex-none">

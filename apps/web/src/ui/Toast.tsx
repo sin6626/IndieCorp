@@ -23,13 +23,13 @@ export function toast({ title, description, tone = 'info', timeout }: {
   return manager.add({ title, description, type: tone, timeout, priority: tone === 'loss' ? 'high' : 'low' });
 }
 
-// 桌面左下，窄屏在吸顶指标条（116px）下方；两处都不盖确认拍板条和开局按钮（UI 3.8）。
+// 桌面左下，窄屏在吸顶顶栏 + 指标条（约 137px）下方；两处都不盖确认拍板条和开局按钮（UI 3.8）。
 // 新提示总是排在远离锚定边的一端，已在屏上的提示不被推动。
 export function Toaster({ closeLabel }: { closeLabel: string }) {
   return (
     <BaseToast.Provider toastManager={manager}>
       <BaseToast.Portal>
-        <BaseToast.Viewport className="fixed top-31 right-4 left-4 z-10 flex flex-col-reverse gap-2 sm:top-auto sm:right-auto sm:bottom-6 sm:left-6 sm:w-90 sm:flex-col">
+        <BaseToast.Viewport className="fixed top-36 right-4 left-4 z-10 flex flex-col-reverse gap-2 sm:top-auto sm:right-auto sm:bottom-6 sm:left-6 sm:w-90 sm:flex-col">
           <ToastList closeLabel={closeLabel} />
         </BaseToast.Viewport>
       </BaseToast.Portal>

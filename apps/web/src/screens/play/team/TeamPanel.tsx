@@ -1,6 +1,7 @@
 import { STAFFING } from '@indiecorp/engine';
-import { Info, Lock, Store } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { Info, Lock, LockOpen, Store } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../../../app/runtime.tsx';
 import { formatMoney, staffName } from '../../../core/index.ts';
 import type { GameSnapshot, MessageKey } from '../../../core/index.ts';
@@ -8,9 +9,11 @@ import { Button } from '../../../ui/Button.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { IconButton } from '../../../ui/IconButton.tsx';
 import { MoodMeter } from '../../../ui/MoodMeter.tsx';
+import { spring } from '../../../ui/motion.ts';
+import { toast } from '../../../ui/Toast.tsx';
 import { Tooltip } from '../../../ui/Tooltip.tsx';
 
-/** 私聊、员工详情、招聘与人才市场的抽屉在 N16 接上；这里只放入口。 */
+/** 私聊、员工详情、人才市场三个抽屉的入口。 */
 export type TeamActions = {
   onChat?: (staffId: string) => void;
   onDetail?: (staffId: string) => void;
@@ -31,6 +34,21 @@ export function TeamPanel({ snapshot, actions = {} }: { snapshot: GameSnapshot; 
   const hireLocked = state.phase === 'decision';
   // 行尾操作列固定宽度（按钮 w-28）：状态文字变长只截断，不推按钮；触屏上常显，不靠悬停（护栏 14）。
   const row = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule py-3';
+  const reduced = useReducedMotion();
+  // 进页面时已在职的员工不做入场动画；之后新雇的人从下方升入，名单用 layout 平滑重排（UI 3.8「雇佣 / 离开」）。
+  const staffAtMount = useRef(new Set(state.staff.map((employee) => employee.profile.id)));
+  const fresh = (id: string) => !staffAtMount.current.has(id);
+  // 工位解锁（UI 3.8）：日终 MRR 跨档时，新增的空工位上锁头翻开（unlock 弹簧），同时弹 Toast。
+  const capSeen = useRef(state.seatCap);
+  const [unlockedFrom, setUnlockedFrom] = useState<number | null>(null);
+  useEffect(() => {
+    const before = capSeen.current;
+    capSeen.current = state.seatCap;
+    if (state.seatCap <= before) return;
+    setUnlockedFrom(before);
+    const tier = STAFFING.seatTiers.find((item) => item.seats === state.seatCap);
+    toast({ title: t('ui.unlock.title', { seats: state.seatCap - before }), description: t('ui.unlock.description', { mrr: formatMoney(tier?.mrr ?? state.mrr) }), tone: 'profit' });
+  }, [state.seatCap]);
 
   return (
     <section aria-labelledby="team-title" className="flex flex-col gap-3">
@@ -46,9 +64,18 @@ export function TeamPanel({ snapshot, actions = {} }: { snapshot: GameSnapshot; 
           const name = staffName(id);
           const role = t(`content.staff.${id}.role` as MessageKey);
           return (
-            <li key={id} className={cx(row, 'gap-y-1')}>
+            <motion.li
+              key={id}
+              layout
+              initial={fresh(id) ? (reduced ? { opacity: 0 } : { opacity: 0, y: 8 }) : false}
+              animate={{ opacity: 1, y: 0 }}
+              transition={spring.enter}
+              className={cx(row, 'gap-y-1')}
+            >
               <p className="min-w-0 truncate">
-                <span className="text-emph font-medium text-ink-1">{name}</span>
+                <button type="button" onClick={() => actions.onDetail?.(id)} className="rounded-tag text-emph font-medium text-ink-1 underline-offset-4 hover:underline">
+                  {name}
+                </button>
                 <span className="text-meta text-ink-2">
                   {' · '}
                   {t('ui.lineup.perDay', { amount: formatMoney(employee.dailyRate) })} ·{' '}
@@ -67,16 +94,29 @@ export function TeamPanel({ snapshot, actions = {} }: { snapshot: GameSnapshot; 
               <div className="col-span-2">
                 <MoodMeter label={t('ui.play.mood')} value={employee.mood} lowLabel={t('ui.play.moodLow')} />
               </div>
-            </li>
+            </motion.li>
           );
         })}
         {Array.from({ length: free }, (_, i) => (
-          <li key={`free-${i}`} className={row}>
-            <span className="text-body text-ink-2">{t('ui.play.emptySeat')}</span>
+          <motion.li layout key={`free-${i}`} className={row}>
+            <span className="flex items-center gap-2 text-body text-ink-2">
+              {unlockedFrom !== null && state.staff.length + i + 1 > unlockedFrom && (
+                <motion.span
+                  key={state.seatCap}
+                  initial={reduced ? { opacity: 0 } : { opacity: 0, rotate: -12 }}
+                  animate={{ opacity: 1, rotate: 0 }}
+                  transition={spring.unlock}
+                  className="inline-flex"
+                >
+                  <LockOpen aria-hidden className="text-profit" />
+                </motion.span>
+              )}
+              {t('ui.play.emptySeat')}
+            </span>
             <HireButton locked={hireLocked} onClick={actions.onHire} className="w-28">
               {t('ui.play.hire')}
             </HireButton>
-          </li>
+          </motion.li>
         ))}
       </ul>
       {nextTier && (

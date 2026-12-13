@@ -12,9 +12,9 @@ import { cx } from '../../../ui/cx.ts';
 import { spring } from '../../../ui/motion.ts';
 import { deltaTone, signedMoney } from '../shell/format.ts';
 
-type Metric = 'cash' | 'mrr' | 'reputation' | 'morale';
-const METRICS: readonly Metric[] = ['cash', 'mrr', 'reputation', 'morale'];
-const LABEL_KEY: Record<Metric, MessageKey> = {
+export type Metric = 'cash' | 'mrr' | 'reputation' | 'morale';
+export const METRICS: readonly Metric[] = ['cash', 'mrr', 'reputation', 'morale'];
+export const LABEL_KEY: Record<Metric, MessageKey> = {
   cash: 'content.export.cash',
   mrr: 'content.export.mrr',
   reputation: 'content.export.reputation',
@@ -53,7 +53,7 @@ export function LedgerPanel({ snapshot }: { snapshot: GameSnapshot }) {
         </Tabs.List>
         {METRICS.map((item) => (
           <Tabs.Panel key={item} value={item}>
-            <LineChart {...chart(item, snapshot, t)} />
+            <LineChart {...metricChart(item, snapshot, t)} />
           </Tabs.Panel>
         ))}
       </Tabs.Root>
@@ -63,7 +63,8 @@ export function LedgerPanel({ snapshot }: { snapshot: GameSnapshot }) {
   );
 }
 
-function chart(metric: Metric, { state, derived }: GameSnapshot, t: Translate): LineChartProps {
+/** 账本栏和结局页共用：某项指标的 30 天曲线参数。 */
+export function metricChart(metric: Metric, { state, derived }: GameSnapshot, t: Translate): LineChartProps {
   const series = (pick: (day: DailySnapshot) => number): DayValue[] => state.history.map((day) => ({ day: day.day, value: pick(day) }));
   const latest = (points: DayValue[], format: (value: number) => string) => {
     const last = points.at(-1);
@@ -138,7 +139,7 @@ function Assets({ snapshot }: { snapshot: GameSnapshot }) {
   const { t } = useI18n();
   const latest = vaultEntries(snapshot.texts).slice(-ASSET_ROWS).reverse();
   return (
-    <div id="ledger-assets" className="flex scroll-mt-48 flex-col gap-2">
+    <div className="flex flex-col gap-2">
       <h3 className="text-small font-medium text-ink-1">{t('ui.play.assets')}</h3>
       <ul className="flex h-21 flex-col border-t border-rule">
         {latest.length === 0 && <li className="py-2 text-small text-ink-2">{t('ui.play.assetsEmpty')}</li>}

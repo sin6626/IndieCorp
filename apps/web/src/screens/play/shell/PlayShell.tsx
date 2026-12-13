@@ -8,6 +8,7 @@ import type { GameController, MessageKey } from '../../../core/index.ts';
 import { cx } from '../../../ui/cx.ts';
 import { IconButton } from '../../../ui/IconButton.tsx';
 import { SegmentedToggle } from '../../../ui/SegmentedToggle.tsx';
+import { Drawers, usePanels } from '../drawers/Drawers.tsx';
 import { LedgerPanel } from '../ledger/LedgerPanel.tsx';
 import { TeamPanel } from '../team/TeamPanel.tsx';
 import { LedgerStrip } from './LedgerStrip.tsx';
@@ -45,6 +46,7 @@ export function PlayShell({ play, controller }: { play: Play; controller: GameCo
   const { state, derived, clock, ending, texts } = snapshot;
   const name = productName(play.idea, t);
   const saved = vaultEntries(texts).filter((entry) => entry.status === 'arrived').length;
+  const panels = usePanels();
 
   return (
     <>
@@ -85,7 +87,7 @@ export function PlayShell({ play, controller }: { play: Play; controller: GameCo
             type="button"
             data-anchor="vault"
             aria-label={t('ui.play.vaultCount', { count: saved })}
-            onClick={() => document.getElementById('ledger-assets')?.scrollIntoView({ block: 'start' })}
+            onClick={() => panels.show({ kind: 'vault' })}
             className="flex h-10 w-14 shrink-0 items-center gap-1 rounded-control px-2 text-ink-1 transition-surface hover:bg-paper-2 sm:h-8 lg:w-36 lg:gap-2"
           >
             <BookOpen aria-hidden className="shrink-0" />
@@ -132,12 +134,20 @@ export function PlayShell({ play, controller }: { play: Play; controller: GameCo
           <TodayPanel play={play} controller={controller} snapshot={snapshot} />
         </div>
         <div className="min-w-0 [grid-area:team]">
-          <TeamPanel snapshot={snapshot} />
+          <TeamPanel
+            snapshot={snapshot}
+            actions={{
+              onChat: (staffId) => panels.show({ kind: 'chat', staffId }),
+              onDetail: (staffId) => panels.show({ kind: 'staff', staffId }),
+              onHire: () => panels.show({ kind: 'market' }),
+            }}
+          />
         </div>
         <div className="min-w-0 [grid-area:ledger]">
           <LedgerPanel snapshot={snapshot} />
         </div>
       </main>
+      <Drawers play={play} controller={controller} snapshot={snapshot} panels={panels} />
     </>
   );
 }
