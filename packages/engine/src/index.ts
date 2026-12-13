@@ -1,7 +1,7 @@
 export const ENGINE_VERSION = '0.1.0';
 
-export { applyAction, createGame, currentDecision, derived, endDay, ending } from './game.ts';
-export type { DecisionOptionView, DecisionView, Derived } from './game.ts';
+export { applyAction, chemistryPairs, createGame, currentDecision, currentUltimatum, derived, endDay, ending } from './game.ts';
+export type { ChemistryPair, DecisionOptionView, DecisionView, Derived, UltimatumView } from './game.ts';
 export { replay } from './log.ts';
 export { effectDirections } from './effects.ts';
 export type { Direction, EffectDirections } from './effects.ts';
@@ -11,8 +11,10 @@ export {
   CONFLICTS,
   CRISES,
   FIXED_DECISIONS,
+  MOOD,
   OFFICIAL_STAFF,
   PRICE_TIERS,
+  RULE_FEATURES,
   STAFFING,
   SYNERGIES,
   TOTAL_DAYS,

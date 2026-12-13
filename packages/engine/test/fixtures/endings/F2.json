@@ -1,0 +1,242 @@
+{
+ "ending": "F2",
+ "endingDay": 28,
+ "rules": "v3",
+ "seed": 0,
+ "source": "N25 冷落团队脚本，开局 mira + blaze：每个决策选无人支持的选项，没有就选倡议者心情最高的选项，从不扩招，人事摊牌一律放手",
+ "final": {
+  "cash": 2299.9660836507837,
+  "mrr": 2860.8644025792164,
+  "nps": 47.48673950040123,
+  "onlineHeadcount": 0,
+  "profitable": true
+ },
+ "log": [
+  {
+   "type": "hire",
+   "staffId": "mira",
+   "seq": 0,
+   "day": 1
+  },
+  {
+   "type": "hire",
+   "staffId": "blaze",
+   "seq": 1,
+   "day": 1
+  },
+  {
+   "type": "decide",
+   "option": "C",
+   "seq": 2,
+   "day": 1
+  },
+  {
+   "type": "endDay",
+   "seq": 3,
+   "day": 1
+  },
+  {
+   "type": "endDay",
+   "seq": 4,
+   "day": 2
+  },
+  {
+   "type": "endDay",
+   "seq": 5,
+   "day": 3
+  },
+  {
+   "type": "decide",
+   "option": "C",
+   "seq": 6,
+   "day": 4
+  },
+  {
+   "type": "endDay",
+   "seq": 7,
+   "day": 4
+  },
+  {
+   "type": "endDay",
+   "seq": 8,
+   "day": 5
+  },
+  {
+   "type": "endDay",
+   "seq": 9,
+   "day": 6
+  },
+  {
+   "type": "decide",
+   "option": "C",
+   "seq": 10,
+   "day": 7
+  },
+  {
+   "type": "endDay",
+   "seq": 11,
+   "day": 7
+  },
+  {
+   "type": "endDay",
+   "seq": 12,
+   "day": 8
+  },
+  {
+   "type": "endDay",
+   "seq": 13,
+   "day": 9
+  },
+  {
+   "type": "decide",
+   "option": "C",
+   "seq": 14,
+   "day": 10
+  },
+  {
+   "type": "endDay",
+   "seq": 15,
+   "day": 10
+  },
+  {
+   "type": "endDay",
+   "seq": 16,
+   "day": 11
+  },
+  {
+   "type": "endDay",
+   "seq": 17,
+   "day": 12
+  },
+  {
+   "type": "decide",
+   "option": "C",
+   "seq": 18,
+   "day": 13
+  },
+  {
+   "type": "endDay",
+   "seq": 19,
+   "day": 13
+  },
+  {
+   "type": "endDay",
+   "seq": 20,
+   "day": 14
+  },
+  {
+   "type": "endDay",
+   "seq": 21,
+   "day": 15
+  },
+  {
+   "type": "decide",
+   "option": "C",
+   "seq": 22,
+   "day": 16
+  },
+  {
+   "type": "endDay",
+   "seq": 23,
+   "day": 16
+  },
+  {
+   "type": "endDay",
+   "seq": 24,
+   "day": 17
+  },
+  {
+   "type": "endDay",
+   "seq": 25,
+   "day": 18
+  },
+  {
+   "type": "decide",
+   "option": "B",
+   "seq": 26,
+   "day": 19
+  },
+  {
+   "type": "endDay",
+   "seq": 27,
+   "day": 19
+  },
+  {
+   "type": "endDay",
+   "seq": 28,
+   "day": 20
+  },
+  {
+   "type": "endDay",
+   "seq": 29,
+   "day": 21
+  },
+  {
+   "type": "decide",
+   "option": "A",
+   "seq": 30,
+   "day": 22
+  },
+  {
+   "type": "endDay",
+   "seq": 31,
+   "day": 22
+  },
+  {
+   "type": "endDay",
+   "seq": 32,
+   "day": 23
+  },
+  {
+   "type": "endDay",
+   "seq": 33,
+   "day": 24
+  },
+  {
+   "type": "decide",
+   "option": "C",
+   "seq": 34,
+   "day": 25
+  },
+  {
+   "type": "endDay",
+   "seq": 35,
+   "day": 25
+  },
+  {
+   "type": "endDay",
+   "seq": 36,
+   "day": 26
+  },
+  {
+   "type": "endDay",
+   "seq": 37,
+   "day": 27
+  },
+  {
+   "type": "decide",
+   "option": "C",
+   "seq": 38,
+   "day": 28
+  },
+  {
+   "type": "endDay",
+   "seq": 39,
+   "day": 28
+  },
+  {
+   "type": "ultimatum",
+   "staffId": "mira",
+   "choice": "release",
+   "seq": 40,
+   "day": 28
+  },
+  {
+   "type": "ultimatum",
+   "staffId": "blaze",
+   "choice": "release",
+   "seq": 41,
+   "day": 28
+  }
+ ]
+}

@@ -93,6 +93,19 @@ test('解雇失联外部员工免遣散费，其余员工心情仍 -8', () => {
   assert.ok(fired.departed.includes(SCOUT));
 });
 
+test('免遣散费的解雇不看现金：日内现金为负时仍可解雇失联外部员工，也可以补招替换最后 1 名失联员工', () => {
+  const offline = applyAction(withScout(), { type: 'agentOffline', staffId: SCOUT });
+  const broke = { ...offline, cash: -50 };
+  const fired = applyAction(broke, { type: 'fire', staffId: SCOUT });
+  assert.equal(fired.cash, -50);
+  assert.ok(fired.departed.includes(SCOUT));
+  rejects(broke, { type: 'fire', staffId: 'blaze' }, 'insufficientCash');
+
+  const alone = { ...applyAction(applyAction(withScout(), { type: 'fire', staffId: 'blaze' }), { type: 'agentOffline', staffId: SCOUT }), cash: -50 };
+  const replaced = applyAction(alone, { type: 'fire', staffId: SCOUT, replacement: { staffId: 'atlas' } });
+  assert.deepEqual([replaced.cash, replaced.staff.map((employee) => employee.profile.id)], [-50, ['atlas']]);
+});
+
 test('最后 1 人：在线的不可解雇；失联外部员工须同时补招，补招免签约费，两步一起生效', () => {
   const lastOnline = applyAction(withScout(), { type: 'fire', staffId: 'blaze' });
   rejects(lastOnline, { type: 'fire', staffId: SCOUT }, 'lastEmployee');

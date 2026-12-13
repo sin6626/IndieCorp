@@ -6,6 +6,7 @@ import {
   dailyBurn,
   dailyIncome,
   inConflict,
+  inSynergy,
   isProfitable,
   morale,
   runwayDays,
@@ -148,7 +149,8 @@ function fire(game: GameState, id: StaffId, replacement: HireSpec | undefined): 
   if (game.staff.length === 1 && !(awol && replacement)) fail('lastEmployee', '最后 1 名在职员工不可解雇');
   if (replacement && game.staff.length !== 1) fail('invalidAction', '只有解雇失联的最后 1 名员工时才能同时补招');
   const severance = awol ? 0 : STAFFING.severanceDays * employee.dailyRate;
-  if (game.cash < severance) fail('insufficientCash', `现金少于遣散费 $${severance}`);
+  // 免遣散费时不看现金：决策花费可能让日内现金暂时为负。
+  if (severance > 0 && game.cash < severance) fail('insufficientCash', `现金少于遣散费 $${severance}`);
   removeEmployee(game, id, !awol, MOOD.fired);
   if (replacement) hire(game, replacement, true);
 }
@@ -369,6 +371,43 @@ export function currentDecision(state: GameState): DecisionView | null {
       };
     }),
   };
+}
+
+/** 人事摊牌对话框（PRD 6.8）：当前轮到的员工和 3 个选项的可用性。 */
+export interface UltimatumView {
+  staffId: StaffId;
+  mood: number;
+  /** 调解每名员工每局 1 次 */
+  canMediate: boolean;
+  /** 提价留人后的日费率 */
+  raisedRate: number;
+  /** 当天排在他后面、还要摊牌的员工 */
+  waiting: StaffId[];
+}
+
+export function currentUltimatum(state: GameState): UltimatumView | null {
+  const [staffId, ...waiting] = state.phase === 'ultimatum' ? state.ultimatumQueue : [];
+  const employee = staffId === undefined ? undefined : findEmployee(state, staffId);
+  if (!employee) return null;
+  return { staffId: employee.profile.id, mood: employee.mood, canMediate: !state.mediated.includes(employee.profile.id), raisedRate: employee.dailyRate * MOOD.raiseRate, waiting };
+}
+
+export interface ChemistryPair {
+  kind: 'synergy' | 'conflict';
+  /** 按入职顺序，a 先入职 */
+  a: StaffId;
+  b: StaffId;
+}
+
+/** 在职员工之间生效的化学反应组合（PRD 7.3），v3 起才有；失联的外部员工也算在职。 */
+export function chemistryPairs(state: GameState): ChemistryPair[] {
+  if (!RULE_FEATURES[state.rules].chemistry) return [];
+  return state.staff.flatMap((a, index) =>
+    state.staff.slice(index + 1).flatMap((b): ChemistryPair[] => {
+      const kind = inSynergy(a, b) ? 'synergy' : inConflict(a, b) ? 'conflict' : null;
+      return kind ? [{ kind, a: a.profile.id, b: b.profile.id }] : [];
+    }),
+  );
 }
 
 export interface Derived {

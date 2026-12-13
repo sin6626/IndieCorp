@@ -527,7 +527,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
 
 时间窗口：`2026-12-17 18:00` 到 `2026-12-18 18:00`。顺序：Main N25~N26，UI N27~N29。
 
-- [ ] **N25** `[Main]` 引擎 v3：化学反应、突发危机、人事摊牌与完整规则验收门
+- [x] **N25** `[Main]` 引擎 v3：化学反应、突发危机、人事摊牌与完整规则验收门
   - 合并自：T40。
   - 范围：`packages/engine/src/**`、`packages/engine/test/**`、`packages/engine/scripts/**`、`tools/reference-sim/export.py`。
   - 依据：PRD 6.2 协同加成、6.3 第 10~12 步、6.6、6.8、7.3、6.10。

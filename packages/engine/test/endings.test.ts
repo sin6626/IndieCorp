@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { endDay, replay } from '../src/index.ts';
+import { EngineError, endDay, replay } from '../src/index.ts';
 import { grade } from '../src/endings.ts';
 import { officialProfile } from '../src/tables.ts';
 import type { DailySnapshot, EndingCode, GameState, LogEntry, Rules } from '../src/types.ts';
@@ -9,7 +9,7 @@ import { opened } from './play.ts';
 
 /** test/fixtures/endings/*.json：N24 结局页和后续测试直接复用。 */
 interface EndingFixture {
-  ending: Exclude<EndingCode, 'F2' | 'survived'>;
+  ending: Exclude<EndingCode, 'survived'>;
   endingDay: number;
   rules: Rules;
   seed: number;
@@ -97,17 +97,28 @@ test('D30 日终按定级结束；结局后拒绝任何操作', () => {
   assert.throws(() => endDay(over));
 });
 
-test('结局复现夹具：v2 下 6 份种子加操作日志分别重放出 S、A、B、C、F1、F3', () => {
+test('结局复现夹具：7 份种子加操作日志分别重放出 S、A、B、C、F1、F2、F3（F2 是 v3 日志，其余是 v2 日志）', () => {
   const dir = new URL('./fixtures/endings/', import.meta.url);
   const v1 = { S: 'A', A: 'A', B: 'survived', C: 'survived', F1: 'F1', F3: 'F3' } as const;
   const names = readdirSync(dir).sort();
-  assert.deepEqual(names, ['A.json', 'B.json', 'C.json', 'F1.json', 'F3.json', 'S.json']);
+  assert.deepEqual(names, ['A.json', 'B.json', 'C.json', 'F1.json', 'F2.json', 'F3.json', 'S.json']);
   for (const name of names) {
     const fixture = JSON.parse(readFileSync(new URL(name, dir), 'utf8')) as EndingFixture;
     const state = replay(fixture.seed, fixture.log, fixture.rules);
     assert.deepEqual(state.ending, { code: fixture.ending, day: fixture.endingDay }, name);
     const last = state.history.at(-1)!;
     assert.deepEqual({ cash: last.cash, mrr: last.mrr, nps: last.nps, onlineHeadcount: last.onlineHeadcount, profitable: last.profitable }, fixture.final, name);
+    if (fixture.ending === 'F2') {
+      // F2 只能由放手最后 1 名员工触发（PRD 6.9）：v1、v2 没有摊牌，那天日终就进入次日，重放在第一条摊牌处失败。
+      assert.equal(fixture.rules, 'v3');
+      assert.equal(last.headcount, 0);
+      assert.deepEqual(
+        fixture.log.filter((entry) => entry.type === 'ultimatum').map((entry) => entry.type === 'ultimatum' && entry.choice),
+        ['release', 'release'],
+      );
+      for (const rules of ['v1', 'v2'] as const) assert.throws(() => replay(fixture.seed, fixture.log, rules), EngineError);
+      continue;
+    }
     assert.equal(replay(fixture.seed, fixture.log, 'v1').ending?.code, v1[fixture.ending], `${name} 按 v1 结算`);
   }
 });
