@@ -1,0 +1,21 @@
+# Indie Corp (`IndieCorp`) 项目协作规范
+
+本项目是 Sin 参加 **Merry Shipmas 2026**（截稿 `2026-12-20 15:59 CST`）的第 2 个独立参赛项目，采用 `sin-workflow` 轨道 1（0→1 完整轨）推进。与主聊天负责的 `RepoCrew` 完全物理隔离。
+
+## 唯一真相源文档
+- 需求真相源：`PRD.md`（经 Sin 冻结后为唯一需求边界）
+- 技术栈与审美锚点：`TechStack.md`
+- 串行任务清单：`TASKS.md`
+- 工作流与角色模型配置：`.workflow/config.md`
+
+## 仓库级硬约束（全体 Agent 必须遵守）
+1. **包管理禁 `npm`**：本机磁盘紧张，严禁使用 `npm` / `npx`，Node 生态一律使用 `pnpm`（`pnpm install`、`pnpm run`、`pnpm dlx`）；Python 侧按 `TechStack.md` 选定轻量工具管理虚拟环境。
+2. **禁止批量删除**：严禁执行 `rm -rf` 等递归/批量删除命令；删除单个明确路径文件须用 `rm -- "/abs/path/file"`。
+3. **Git 提交规范**：
+   - 使用中文 Conventional Commits（如 `feat: 实现 30 天状态机与关键日推进`、`docs: 冻结 Indie Corp PRD`）。
+   - **本仓库为个人项目，提交信息和 PR 描述中严禁添加 `Co-Authored-By: Claude` 等署名。**
+4. **真 Fetch.ai 底线**：网页端必须真实通过 Fetch.ai `uAgents` + Agentverse + `ASI:One` 编排执行面试、决策辩论、私聊追问与外部 Agent 握手验证，绝不做前后端割裂的两张皮假壳。
+5. **多语言底线**：所有用户可见文案、预设点子、角色档案、事件与战报必须支持中、英、日、韩 4 语种（默认按 `navigator.language` 适配并支持顶栏一键切换）。
+6. **浏览器验证规范**：页面验证与截图一律使用 `ego-browser`（ego-lite，默认 `Sin (Chrome)` / `Profile 6`），验完调用 `task.finish({ keep: [] })` 关闭任务空间。严禁操作用户日常 Chrome，严禁触碰 `space 0`（番茄）与 `space 45`（`xianyu-im-bridge`）。
+7. **电脑资源管理**：长驻 dev server 或后端 Agent 服务启动前先查端口，任务完成后主动关闭，避免占用本机内存。
+8. **串行写码互斥**：严格按 `TASKS.md` 顺序串行执行，同一时刻仅允许一个写手（Main 或 UI）修改本工作区；每条任务完成后须经只读 Reviewer 审查通过再提交。
