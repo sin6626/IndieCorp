@@ -1,0 +1,135 @@
+"""PRD 第 21 章全部待实测数字的唯一定义处（R1），以及从环境变量读取的运行配置。
+
+回填 spike 实测结果只改本文件。
+"""
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+
+# --- PRD 第 21 章：待 spike 实测回填的数字（括号内为 PRD 正文位置） ---
+
+AGENT_SLA_SECONDS = 15.0  # 官方 uAgent 回复时限（8.1、17.3），赛道硬要求 20 秒内，只能调低
+LLM_TIMEOUT_SECONDS = 12.0  # 推理调用超时（8.1、8.4），排队时间计入
+OFFICIAL_WAIT_SECONDS = 20.0  # 编排服务等待官方 uAgent（8.3）
+EXTERNAL_WAIT_SECONDS = 25.0  # 编排服务等待外部 uAgent（8.3、11.4）
+HANDSHAKE_ACK_SECONDS = 10.0  # 握手回执等待（11.2、11.3、11.4）
+FIRST_STANCE_P50_SECONDS = 8.0  # 第 1 条立场延迟目标（16）
+FIRST_STANCE_P90_SECONDS = 15.0
+MAX_OUTPUT_TOKENS = {  # 最大输出 token（8.3）
+    'stance': 200,
+    'chat': 300,
+    'interview': 300,
+    'resignation': 200,
+    'asset': 600,
+    'roast': 800,
+}
+SESSION_REQUEST_LIMIT = 120  # 单局请求上限（8.2）
+IP_REQUESTS_PER_HOUR = 300  # 每 IP uAgent 请求速率（8.2）
+ASI1_DAILY_LIMIT = 4000  # ASI:One 全局每日请求上限（8.2）
+CLOUDFLARE_DAILY_LIMIT = 2000  # Cloudflare 全局每日请求上限（8.2）
+INFERENCE_CONCURRENCY = 8  # 全局推理并发（8.2）
+DIRECT_USER_MESSAGES_PER_HOUR = 20  # 每个 ASI:One 直连用户的请求速率（8.1）
+INBOUND_MAX_BYTES = 16 * 1024  # 入站消息字节上限（8.5）
+EXTERNAL_DISTINGUISHES_CONCURRENT: bool | None = None  # 外部 Agent 能否区分并发请求（8.5），待测；不能区分时编排服务串行排队
+# 第 21 章另两项不是数字：多个 uAgent 共用进程时的 Mailbox 注册方式记在 services/agents/README.md，
+# asi1-mini 的日韩质量由 Sin 抽看后记进 PRD 第 13 章。
+
+# --- 推理接口（TS 3.4） ---
+
+DEGRADE_SECONDS = 10 * 60  # ASI:One 出错后按 API key 全局走 Cloudflare 的时长（8.4）
+ASI1_URL = 'https://api.asi1.ai/v1/chat/completions'
+ASI1_STAFF_MODEL = 'asi1-mini'
+ASI1_ROAST_MODEL = 'asi1'
+CLOUDFLARE_URL = 'https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions'
+CLOUDFLARE_MODEL = '@cf/google/gemma-4-26b-a4b-it'
+
+# --- 运行配置（TS 3.2、3.5） ---
+
+#: 只在 INDICORP_ENV=development 生效的开发变量；生产设置任何一个都拒绝启动。
+DEV_ONLY_VARIABLES = (
+    'INDICORP_LOCAL_SIM_INFERENCE',
+    'INDICORP_LOCAL_SIM_DELAY_MS',
+    'INDICORP_LOCAL_SIM_FAIL',
+    'INDICORP_LOCAL_SIM_BAD_JSON',
+    'INDICORP_OFFICIAL_AGENTS',
+    'INDICORP_ALLOW_PRIVATE_ENDPOINTS',
+)
+
+
+class ConfigError(ValueError):
+    """配置不允许启动服务；消息直接打印给运维看。"""
+
+
+@dataclass(frozen=True)
+class LocalSim:
+    """本地模拟推理（TS 3.5）。设置任一故障注入变量也会打开本地模拟。"""
+
+    enabled: bool = False
+    delay_ms: tuple[int, int] = (0, 0)
+    #: 请求类型 -> 第几次请求返回失败说明
+    fail: Mapping[str, int] = field(default_factory=dict)
+    bad_json: bool = False
+
+
+@dataclass(frozen=True)
+class Settings:
+    env: str = 'development'
+    agent_inbound: str = 'none'
+    asi1_api_key: str = ''
+    cf_account_id: str = ''
+    cf_api_token: str = ''
+    local_sim: LocalSim = field(default_factory=LocalSim)
+
+
+def _delay(raw: str) -> tuple[int, int]:
+    try:
+        low, high = (int(part) for part in raw.split(','))
+    except ValueError:
+        raise ConfigError(f'INDICORP_LOCAL_SIM_DELAY_MS 应写成「最小毫秒,最大毫秒」，收到 {raw!r}') from None
+    if not 0 <= low <= high:
+        raise ConfigError(f'INDICORP_LOCAL_SIM_DELAY_MS 的区间无效：{raw!r}')
+    return low, high
+
+
+def _fail(raw: str) -> dict[str, int]:
+    rules = {}
+    for item in raw.split(','):
+        kind, _, nth = item.strip().partition(':')
+        if kind not in MAX_OUTPUT_TOKENS or not nth.isdigit() or int(nth) < 1:
+            raise ConfigError(f'INDICORP_LOCAL_SIM_FAIL 应写成「请求类型:第几次」，收到 {item!r}')
+        rules[kind] = int(nth)
+    return rules
+
+
+def load_settings(environ: Mapping[str, str] = os.environ) -> Settings:
+    env = environ.get('INDICORP_ENV', 'development')
+    if env not in ('development', 'production'):
+        raise ConfigError(f'INDICORP_ENV 只能是 development 或 production，收到 {env!r}')
+    inbound = environ.get('INDICORP_AGENT_INBOUND', 'none' if env == 'development' else 'mailbox')
+    if inbound not in ('none', 'mailbox'):
+        raise ConfigError(f'INDICORP_AGENT_INBOUND 只能是 none 或 mailbox，收到 {inbound!r}')
+
+    if env == 'production':
+        dev_set = [name for name in DEV_ONLY_VARIABLES if environ.get(name)]
+        if dev_set:
+            raise ConfigError(f'INDICORP_ENV=production 时不允许设置开发变量：{", ".join(dev_set)}')
+        if inbound != 'mailbox':
+            raise ConfigError('INDICORP_ENV=production 时 INDICORP_AGENT_INBOUND 必须是 mailbox')
+
+    delay = environ.get('INDICORP_LOCAL_SIM_DELAY_MS', '')
+    fail = environ.get('INDICORP_LOCAL_SIM_FAIL', '')
+    bad_json = environ.get('INDICORP_LOCAL_SIM_BAD_JSON') == '1'
+    return Settings(
+        env=env,
+        agent_inbound=inbound,
+        asi1_api_key=environ.get('ASI1_API_KEY', ''),
+        cf_account_id=environ.get('CF_ACCOUNT_ID', ''),
+        cf_api_token=environ.get('CF_API_TOKEN', ''),
+        local_sim=LocalSim(
+            enabled=environ.get('INDICORP_LOCAL_SIM_INFERENCE') == '1' or bool(delay or fail or bad_json),
+            delay_ms=_delay(delay) if delay else (0, 0),
+            fail=_fail(fail) if fail else {},
+            bad_json=bad_json,
+        ),
+    )

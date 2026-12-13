@@ -226,7 +226,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     4. `pnpm --filter @indiecorp/engine sim -- --rules v1 --f3-path` 用 Blaze 加 Rex 跑 200 个种子，F3 触发率不低于 90%，并输出第 1 个触发局的种子和操作日志 JSON。
     5. 运行结果表存 `.workflow/sweep/sim/N05.txt`，交审时贴摘要。
 
-- [ ] **N06** `[Main]` 推理客户端、预算闸与官方 uAgent 模板
+- [x] **N06** `[Main]` 推理客户端、预算闸与官方 uAgent 模板
   - 合并自：T08、T09。落实 R1、R3、R4、R5、R10。
   - 范围：`services/agents/indiecorp/config.py`、`services/agents/indiecorp/inference.py`、`services/agents/indiecorp/personas.py`、`services/agents/indiecorp/official_agent.py`、`services/agents/indiecorp/telemetry.py`（官方 `fetch_users_ping.py` 原样引入并保留出处）、`services/agents/tests/test_inference.py`、`services/agents/tests/test_official_agent.py`、`contracts/README.md`（元数据键一节）。
   - 依据：PRD 7.2、7.3、8.1、8.2、8.4、17.3、17.4、21；TS 3.3、3.4、3.5。
