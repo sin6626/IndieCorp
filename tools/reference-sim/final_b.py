@@ -1,6 +1,6 @@
-import sys, random, statistics
+import os, sys, random, statistics
 from collections import Counter, defaultdict
-sys.path.insert(0, '.')
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import sim_b as sim, rep_b
 from grief import LazyGrief
 print('== 完整规则（v3 起）')

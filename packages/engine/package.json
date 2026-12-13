@@ -7,6 +7,8 @@
   },
   "scripts": {
     "typecheck": "tsc -p . && tsc -p test",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test test/*.test.ts",
+    "parity": "node scripts/parity.ts",
+    "sim": "node scripts/sim.ts"
   }
 }

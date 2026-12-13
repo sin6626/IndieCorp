@@ -45,8 +45,8 @@ CRISIS = {
 
 
 class G:
-    def __init__(s, seed, team):
-        s.rng = random.Random(seed)
+    def __init__(s, seed, team, rng=None):
+        s.rng = random.Random(seed) if rng is None else rng
         s.day = 1; s.cash = P['cash0']; s.mrr = 0.0; s.users = 0.0; s.wait = 0.0; s.nps = 50.0
         s.price = None; s.newPrice = None; s.tier = None; s.seats = 2; s.emp = {}; s.gone = set(); s.mods = []
         s.overheadMul = 1.0; s.prepaid = 0.0

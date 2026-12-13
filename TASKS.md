@@ -210,7 +210,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     6. 结局边界覆盖 S、A、B、C、F1、F3，以及 MRR 达到 `$10,000` 但不盈利时判 C。
     7. 一个阶段内第 4 条「私聊已答复」使重放失败。
 
-- [ ] **N05** `[Main]` 参考模拟器逐日对拍、批量模拟与 v1 验收门
+- [x] **N05** `[Main]` 参考模拟器逐日对拍、批量模拟与 v1 验收门
   - 合并自：T06、T07。落实 R12、裁决 (7)。
   - 范围：`tools/reference-sim/rng.py`、`tools/reference-sim/export.py`、`tools/reference-sim/sim_b.py`（只加 2 行注入）、`packages/engine/scripts/parity.ts`、`packages/engine/scripts/sim.ts`、`packages/engine/scripts/bots.ts`、`packages/engine/package.json` 的 `parity` 与 `sim` 脚本。
   - 依据：TS 1、2；PRD 6.9 可达性说明、6.10。
