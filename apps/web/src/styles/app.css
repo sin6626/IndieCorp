@@ -1,5 +1,74 @@
 @import "tailwindcss";
+@import "./theme.css";
 
-@theme {
-  --*: initial;
+@layer base {
+  :root {
+    color-scheme: light;
+    font-variant-numeric: tabular-nums;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* 每个带 lang 的元素按自己的语言取字体栈，切 <html lang> 即整页换字形。 */
+  [lang] {
+    font-family: var(--font-sans);
+  }
+  :lang(zh) {
+    --font-sans: "IBM Plex Sans Variable", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", sans-serif;
+  }
+  :lang(ja) {
+    --font-sans: "IBM Plex Sans Variable", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", "Noto Sans CJK JP", "Noto Sans JP", sans-serif;
+    line-break: strict;
+  }
+  :lang(ko) {
+    --font-sans: "IBM Plex Sans Variable", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", sans-serif;
+    word-break: keep-all;
+  }
+  :lang(zh),
+  :lang(ja),
+  :lang(ko) {
+    letter-spacing: 0;
+    --text-meta--line-height: 18px;
+    --text-body--line-height: 24px;
+    --text-title--line-height: 30px;
+    --text-headline--line-height: 34px;
+    --text-display-sm--line-height: 1.2;
+    --text-display--line-height: 1.2;
+  }
+
+  body {
+    position: relative;
+    min-height: 100dvh;
+    background-color: var(--color-paper-0);
+    color: var(--color-ink-1);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
+  #root {
+    isolation: isolate;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-accent-soft);
+  }
 }

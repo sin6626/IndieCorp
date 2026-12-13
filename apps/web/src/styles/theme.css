@@ -1,0 +1,89 @@
+/* 「黑字账本」Token：UI 方案 3.4、3.5。只在这里出现色值。 */
+@theme static {
+  --*: initial;
+
+  --color-paper-0: #f4f2ec;
+  --color-paper-1: #fbfaf6;
+  --color-paper-2: #eae7df;
+  --color-paper-3: #dedad0;
+  --color-ink-1: #1f1c17;
+  --color-ink-2: #59544b;
+  --color-ink-3: #6b655b;
+  --color-on-ink: #fbfaf6;
+  --color-rule: rgb(31 28 23 / 0.1);
+  --color-rule-strong: rgb(31 28 23 / 0.18);
+  --color-control-edge: rgb(31 28 23 / 0.5);
+  --color-scrim: rgb(31 28 23 / 0.32);
+  --color-accent: #2b4cc4;
+  --color-accent-soft: #e4e8f7;
+  --color-profit: #177348;
+  --color-profit-soft: #dfeee5;
+  --color-warn: #8f5400;
+  --color-warn-soft: #f6ead2;
+  --color-warn-mark: #b87a0a;
+  --color-loss: #b3312a;
+  --color-loss-soft: #f6e0dd;
+  --color-verified: #0b6b70;
+  --color-verified-soft: #daecec;
+
+  --font-sans: "IBM Plex Sans Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+
+  --text-meta: 12px;
+  --text-meta--line-height: 16px;
+  --text-small: 13px;
+  --text-small--line-height: 20px;
+  --text-body: 14px;
+  --text-body--line-height: 22px;
+  --text-emph: 16px;
+  --text-emph--line-height: 24px;
+  --text-title: 20px;
+  --text-title--line-height: 28px;
+  --text-headline: 24px;
+  --text-headline--line-height: 32px;
+  --text-figure: 32px;
+  --text-figure--line-height: 36px;
+  --text-display-sm: 40px;
+  --text-display-sm--line-height: 44px;
+  --text-display: 56px;
+  --text-display--line-height: 60px;
+  --text-stamp: 112px;
+  --text-stamp--line-height: 1;
+
+  --spacing: 4px;
+
+  --radius-tag: 4px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 16px;
+
+  --shadow-pop: 0 1px 2px rgb(31 28 23 / 0.06);
+  --shadow-float: 0 12px 32px rgb(31 28 23 / 0.12);
+
+  --ease-ledger: cubic-bezier(0.22, 1, 0.36, 1);
+  --default-transition-duration: 120ms;
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 64rem;
+  --breakpoint-lg: 80rem;
+}
+
+/* 次要操作只在能悬停的设备上悬停才显示；触屏常显（TS 6 护栏 14）。 */
+@utility reveal-on-hover {
+  @media (hover: hover) {
+    :where(.group):not(:hover, :focus-within) & {
+      opacity: 0;
+    }
+  }
+}
+
+/* 高频控件的 120ms 颜色变化（UI 3.7）。不含 outline-color：焦点环出现时直接是 accent，不从文字色渐变过去。 */
+@utility transition-surface {
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-timing-function: var(--ease-ledger);
+  transition-duration: 120ms;
+}

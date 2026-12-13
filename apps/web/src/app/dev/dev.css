@@ -1,0 +1,2 @@
+/* 只被 DevUiPage 引用：完整重编一份 app.css（含 app/dev 的类名），排在入口样式之后，规则顺序自洽。 */
+@import "../../styles/app.css";

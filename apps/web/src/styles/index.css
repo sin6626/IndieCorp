@@ -1,0 +1,3 @@
+/* 应用入口样式：完整的 app.css，但不扫描只在开发环境存在的 /dev/ui，生产 CSS 不带它的类名。 */
+@import "./app.css";
+@source not "../app/dev";
