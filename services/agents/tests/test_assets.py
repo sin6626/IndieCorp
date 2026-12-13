@@ -40,7 +40,8 @@ def test_pricing_recommended_tier_takes_the_new_user_price():
     asset = parse_asset('pricing', json.dumps(pricing), 31.5)
     assert {tier['name']: tier['monthlyPrice'] for tier in asset['tiers']} == {'Starter': 9, 'Pro': 31.5, 'Team': 79}
     assert parse_asset('pricing', json.dumps({**pricing, 'recommendedTier': 'Enterprise'}), 29) is None
-    assert parse_asset('pricing', json.dumps(pricing), None) is None
+    # 定价之前（D2~D6 的现金告急）没有新用户单价：主推档保留模型给的月价。
+    assert parse_asset('pricing', json.dumps(pricing), None) == pricing
 
 
 def asset_request(asset_type: str, **extra):

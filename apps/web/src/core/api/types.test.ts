@@ -8,7 +8,7 @@ const read = (name: string): unknown => JSON.parse(readFileSync(new URL(name, FI
 
 test('contracts/fixtures 的全部样例都通过类型守卫', () => {
   const names = readdirSync(FIXTURES).filter((name) => name.endsWith('.json'));
-  assert.equal(names.length, 20);
+  assert.equal(names.length, 22);
   for (const name of names) {
     const sample = read(name) as { id?: number; event?: string; data?: unknown };
     if (name === 'handshake.request.json') assert.ok(isListingForm(sample), name);
@@ -29,6 +29,10 @@ test('守卫拒绝多余字段、未知 kind、未知错误码和不合契约的
   const roast = read('request.roast.json') as { summary: Record<string, unknown> };
   assert.equal(isRequestBody({ ...roast, summary: { ...roast.summary, quotes: ['立场原文'] } }), false, '复盘摘要不收多余字段');
   assert.equal(isRequestBody({ ...roast, agentId: 'blaze' }), false, 'roast 只发给复盘官');
+  const resignation = read('request.resignation.json') as { reasons: Record<string, unknown> };
+  assert.equal(isRequestBody({ ...resignation, reasons: { ...resignation.reasons, lastStance: '立场原文' } }), false, '离职信原因不收多余字段');
+  assert.equal(isRequestBody({ ...resignation, letter: '外部回复' }), false);
+  assert.equal(isRequestBody({ ...resignation, reasons: { ...resignation.reasons, conflictWith: Array(8).fill('Atlas') } }), false, '冲突对象最多 7 个');
   assert.equal(isRequestBody({ ...stance, kind: 'toString' }), false);
   assert.equal(isRequestBody({ ...stance, lang: 'fr' }), false);
   assert.equal(isErrorResponse({ error: 'teapot' }), false);

@@ -55,14 +55,15 @@
 | --- | --- |
 | `interview` | `question`：1~100 个字符 |
 | `stance` | `decision`（`day`、`title`、`options`：1~3 个 `{id, title}`）、`option`：倡议者被分配的选项 `A`、`B` 或 `C` |
-| `asset` | `assetType`：`positioning`、`launch_post`、`pricing`、`objection_reply`、`landing_hero`、`competitor_counter`；`decision`、`choice` 可选；`newUserPrice`：`pricing` 必填 |
+| `asset` | `assetType`：`positioning`、`launch_post`、`pricing`、`objection_reply`、`landing_hero`、`competitor_counter`；`decision`、`choice` 可选；`newUserPrice`：大于 0，`pricing` 在定价之后必带（D2~D6 的现金告急发生在定价之前，不带） |
 | `chat` | `question`：1~200 个字符；`state`（`day`、`cash`、`mrr`、`nps`、`morale`）；`recentDecisions`：最多 3 条 `{day, title, choice}`；`history`：最多 3 轮 `{question, answer}` |
+| `resignation` | 人事摊牌的离职信（v3）。`state`（同 `chat`）；`reasons`：`mood`（0~100）、`runwayDays`（不小于 0，盈利时为 `null`）、`conflictWith`（最多 7 个冲突对象：官方员工姓名或外部员工缩写地址，每个 1~40 个字符）、`rejectedInARow`（连续被否决的次数，0~10）。官方员工（复盘官除外）和外部员工都可以收 |
 | `roast` | `agentId` 必须是 `roast`（复盘官也只接 `roast`）；`summary`：`ending`（结局代号）、`endingDay`、`days`（逐日 `{day, cash, mrr, nps, morale}`，最多 30 条）、`decisions`（每个决策日 `{day, title, choice}`）、`team`（`{day, change: hired、fired 或 left, staff}`） |
 
-`roast` 和 `offline_retry` 在 v2 加入，`resignation` 在 v3 加入。`roast` 的摘要没有任何可以放自由文本的字段，立场原文和外部员工的回复在结构上就放不进来，多余字段一律 400（PRD 7.5、19 v2 验收 10）。编排服务对官方 uAgent 失败的 1 次自动重试、资产结构不合格的 1 次重试，都算在原请求的 1 次额度里。
+`roast` 和 `offline_retry` 在 v2 加入，`resignation` 在 v3 加入。`resignation` 同样只收结构化的原因素材，没有放立场原文或外部回复的字段。`roast` 的摘要没有任何可以放自由文本的字段，立场原文和外部员工的回复在结构上就放不进来，多余字段一律 400（PRD 7.5、19 v2 验收 10）。编排服务对官方 uAgent 失败的 1 次自动重试、资产结构不合格的 1 次重试，都算在原请求的 1 次额度里。
 
 外部员工（v2）：
-- `agentId` 可以是上架过的外部 Agent 地址（已下架的也接受，结果推 `request.failed`，`reason=delisted`）。`interview`、`stance`、`asset`、`chat` 与官方员工字段相同。
+- `agentId` 可以是上架过的外部 Agent 地址（已下架的也接受，结果推 `request.failed`，`reason=delisted`）。`interview`、`stance`、`asset`、`chat`、`resignation` 与官方员工字段相同。
 - 编排服务附上作者写的一句话人设和岗位说明，等 25 秒，不自动重试。同一外部 Agent 的请求按地址串行排队。
 - 回复截断到 1,200 字符，`agent.text.external=true`，`meta.inferenceSource=external`。
 - 外部回复不进入任何官方 uAgent 的提示词，编排服务也不保存回复正文，只记最近一次成功回复的时间。
@@ -87,7 +88,9 @@
 
 前端数据契约 2：`agent.text.meta` 固定 7 个字段：`messageId`（回复消息 ID）、`address`（回复者的 agent1q 地址）、`inferenceSource`、`latencyMs`（编排服务发出到收到回复的毫秒数）、`ackAt`（可空）、`requestedAt`、`lang`。时间都是 ISO 8601 UTC，精确到毫秒。
 
-资产请求的 `asset` 是按 PRD 10.1 规整后的 JSON；结构校验失败重试 1 次仍失败时为 `null`、`structureIncomplete=true`，`text` 保留原始文本。`pricing` 主推档的 `monthlyPrice` 由服务端写成请求里的 `newUserPrice`。
+资产请求的 `asset` 是按 PRD 10.1 规整后的 JSON；结构校验失败重试 1 次仍失败时为 `null`、`structureIncomplete=true`，`text` 保留原始文本。`pricing` 主推档的 `monthlyPrice` 由服务端写成请求里的 `newUserPrice`；请求没带 `newUserPrice`（定价之前的现金告急）时保留模型给的月价。
+
+危机日资产（v3，PRD 10.1）沿用同样的类型和校验：现金告急、大客户来电生成 `pricing`（回款版、企业版），差评风暴、服务宕机生成 `objection_reply`。样例见 `request.asset.crisis.json`。
 
 ## 外部 Agent 挂牌（v2）
 

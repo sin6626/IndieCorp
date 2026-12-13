@@ -8,7 +8,7 @@ import type { EndingCode, OptionId, RoleId } from '@indiecorp/engine';
 import { LANGS } from '../../i18n/runtime.ts';
 import type { Lang } from '../../i18n/runtime.ts';
 
-export type RequestKind = 'interview' | 'stance' | 'asset' | 'chat' | 'roast' | 'offline_retry';
+export type RequestKind = 'interview' | 'stance' | 'asset' | 'chat' | 'roast' | 'resignation' | 'offline_retry';
 
 /** PRD 10.1 的资产结构，按服务端 assets.py 规整后的字段。`chat_note` 由网页从私聊答复收录。 */
 export interface AssetContent {
@@ -64,6 +64,17 @@ export interface RoastSummary {
   team: { day: number; change: 'hired' | 'fired' | 'left'; staff: string }[];
 }
 
+/** PRD 6.8 离职信的原因素材：只有结构化字段，立场原文和外部员工的回复放不进来。 */
+export interface ResignationReasons {
+  mood: number;
+  /** 盈利时为 null */
+  runwayDays: number | null;
+  /** 冲突对象：官方员工姓名或外部员工缩写地址 */
+  conflictWith: string[];
+  /** 连续被否决的次数 */
+  rejectedInARow: number;
+}
+
 /** 各类请求的专有字段，条目里存这一份，重试时按当前语言原样重发。 */
 export type RequestPayload =
   | { kind: 'interview'; agentId: string; question: string }
@@ -71,6 +82,7 @@ export type RequestPayload =
   | { kind: 'asset'; agentId: string; assetType: AssetType; decision?: DecisionBody; choice?: OptionId; newUserPrice?: number }
   | ({ kind: 'chat'; agentId: string; question: string } & ChatContext)
   | { kind: 'roast'; agentId: 'roast'; summary: RoastSummary }
+  | { kind: 'resignation'; agentId: string; state: ChatContext['state']; reasons: ResignationReasons }
   | { kind: 'offline_retry'; agentId: string };
 
 export type OutgoingRequest = RequestPayload & { lang: Lang; idea: Idea };
@@ -264,6 +276,15 @@ const REQUESTS: Record<RequestKind, Check> = {
         },
         true,
       ),
+    },
+    true,
+  ),
+  resignation: shape(
+    {
+      ...common,
+      kind: oneOf('resignation'),
+      state: shape({ day: num, cash: num, mrr: num, nps: num, morale: num }, true),
+      reasons: shape({ mood: num, runwayDays: nullable(num), conflictWith: list(str, 7), rejectedInARow: num }, true),
     },
     true,
   ),

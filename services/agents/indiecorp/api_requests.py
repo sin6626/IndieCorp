@@ -97,17 +97,14 @@ class StanceRequest(Base):
 
 
 class AssetRequest(Base):
+    """`pricing` 带 newUserPrice 时主推档月价由程序写入；D2~D6 现金告急发生在定价之前，不带，主推档月价保留模型输出。"""
+
     kind: Literal['asset']
     assetType: Literal[GENERATED]
     decision: Decision | None = None
     choice: OptionId | None = None
     newUserPrice: Annotated[float, Field(gt=0)] | None = None
 
-    @model_validator(mode='after')
-    def pricing_needs_price(self):
-        if self.assetType == 'pricing' and self.newUserPrice is None:
-            raise ValueError('pricing 资产必须带 newUserPrice')
-        return self
 
 
 class ChatRequest(Base):
@@ -153,6 +150,23 @@ class RoastRequest(Base):
     summary: RoastSummary
 
 
+class ResignationReasons(Model):
+    """PRD 6.8 离职信的原因素材：心情、跑道、冲突对象（官方员工姓名或外部员工缩写地址）、连续被否决的次数。"""
+
+    mood: Annotated[float, Field(ge=0, le=100)]
+    runwayDays: Annotated[float, Field(ge=0)] | None
+    conflictWith: Annotated[list[Annotated[str, Field(min_length=1, max_length=40)]], Field(max_length=7)] = []
+    rejectedInARow: Annotated[int, Field(ge=0, le=10)] = 0
+
+
+class ResignationRequest(Base):
+    """人事摊牌时摊牌员工写的离职信（PRD 6.8、8.3），官方与外部员工都可以收。"""
+
+    kind: Literal['resignation']
+    state: State
+    reasons: ResignationReasons
+
+
 class OfflineRetryRequest(Base):
     """失联外部员工的恢复检查（PRD 11.4），每个关键决策日 1 次。"""
 
@@ -160,7 +174,7 @@ class OfflineRetryRequest(Base):
 
 
 AgentRequest = Annotated[
-    InterviewRequest | StanceRequest | AssetRequest | ChatRequest | RoastRequest | OfflineRetryRequest, Field(discriminator='kind')
+    InterviewRequest | StanceRequest | AssetRequest | ChatRequest | RoastRequest | ResignationRequest | OfflineRetryRequest, Field(discriminator='kind')
 ]
 
 

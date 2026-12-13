@@ -3,7 +3,7 @@
  */
 
 import { currentDecision, replay } from '@indiecorp/engine';
-import type { DecisionView, GameState, OptionId } from '@indiecorp/engine';
+import type { DecisionView, GameState, OptionId, StaffId } from '@indiecorp/engine';
 import { translate } from '../../i18n/runtime.ts';
 import type { Lang, MessageKey } from '../../i18n/runtime.ts';
 import type { DecisionBody } from '../api/types.ts';
@@ -34,6 +34,18 @@ export function pastDecisions(state: GameState): PastDecision[] {
     past.push({ day: entry.day, option: entry.option, logIndex });
   });
   return past;
+}
+
+/** 这名员工最近连续几次当倡议者都没被选中（PRD 6.8 离职原因「连续被否决」），没当倡议者的决策跳过。 */
+export function rejectedInARow(state: GameState, staffId: StaffId): number {
+  let count = 0;
+  for (const past of pastDecisions(state).reverse()) {
+    const own = decisionAt(state, past.logIndex)?.options.find((option) => option.speaker === staffId);
+    if (!own) continue;
+    if (own.id === past.option) break;
+    count += 1;
+  }
+  return count;
 }
 
 export function decisionAt(state: GameState, logIndex: number): DecisionView | null {

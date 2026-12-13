@@ -538,7 +538,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     3. 用种子加操作日志复现 F2，日志存 `packages/engine/test/fixtures/endings/`。
     4. 单测：失败检查先于人事摊牌；D30 不触发摊牌；大客户来电每局最多 1 次。
 
-- [ ] **N26** `[Main]` 离职信、危机资产与工作室状态选择器
+- [x] **N26** `[Main]` 离职信、危机资产与工作室状态选择器
   - 合并自：T41。
   - 范围：`services/agents/indiecorp/prompts.py`、`services/agents/indiecorp/api_requests.py`、`apps/web/src/core/game/studio.ts`、`apps/web/src/core/game/agentFlows.ts`、`apps/web/src/i18n/content/**`、对应测试。
   - 依据：PRD 6.6、6.8、10.1 危机资产、12.2。

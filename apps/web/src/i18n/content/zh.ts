@@ -134,6 +134,7 @@ export const zh = {
   crises: {
     cashCrunch: {
       title: '现金告急',
+      asset: '回款版定价方案',
       background: '{product} 的跑道只剩不到 5 天，今天必须有所取舍。',
       A: '年付预售回款',
       B: '全员降薪 20%',
@@ -141,6 +142,7 @@ export const zh = {
     },
     outage: {
       title: '服务宕机',
+      asset: '事故说明回复模板',
       background: '用户太多，{product} 的服务器宕机了。',
       A: '紧急扩容',
       B: '公开道歉并补偿',
@@ -148,6 +150,7 @@ export const zh = {
     },
     reviewStorm: {
       title: '差评风暴',
+      asset: '差评风暴回复模板',
       background: '{product} 的差评涌来的速度比看得过来的还快。',
       A: '逐条公开回复',
       B: '连夜发修复版',
@@ -155,6 +158,7 @@ export const zh = {
     },
     bigDeal: {
       title: '大客户来电',
+      asset: '企业版定价方案',
       background: '一家大公司想买 {product}，但要定制条款。',
       A: '接定制大单',
       B: '婉拒保持专注',
@@ -195,6 +199,58 @@ export const zh = {
     needsReplacement: '先从人才市场选 1 名补招员工，补招免签约费',
     noReplacement: '人才市场里没有可雇佣的员工，暂时不能解雇',
     cannotAffordSeverance: '现金少于遣散费',
+    lowMood: '{name} 心情低落，有离职风险',
+    pickLayoff: '选 1 名员工离职，免遣散费，其余员工心情 -8',
+  },
+  studio: {
+    states: {
+      working: '工作中',
+      thinking: '思考中',
+      arguing: '争论',
+      alarm: '警报',
+      leaving: '离职',
+      low: '低落',
+      celebrating: '庆祝',
+      joining: '入职',
+      offline: '失联',
+    },
+    verbs: {
+      architect: '写代码',
+      designer: '抠像素',
+      growth: '跑投放',
+      success: '回工单',
+      legal: '审条款',
+      intern: '记笔记',
+      sales: '打电话',
+      data: '训模型',
+      sre: '盯监控',
+    },
+    emptySeat: '空工位',
+    lockedSeat: 'MRR ≥ {amount}',
+    left: '{name} 已离开 · D{day}',
+    onLeave: '请假',
+    argue: '支持 {option} · 反对 {against}',
+    conflict: '冲突',
+    alarm: {
+      runway: '现金告急 · 跑道 {days} 天',
+      crisis: '突发危机 · {title}',
+    },
+    celebration: {
+      seatUnlock: '工位解锁：可容纳 {seats} 人',
+      mrr: 'MRR 突破 $10,000',
+    },
+  },
+  ultimatum: {
+    title: '{name} 想离职',
+    letter: '离职信',
+    waiting: '今天还有 {count} 人等着摊牌',
+    raise: '提价留人',
+    raiseDetail: '日费率 {from} → {to}，心情设为 70',
+    mediate: '调解',
+    mediateDetail: '心情 +20，每名员工每局限用 1 次',
+    mediationUsed: '本局已调解过 {name}',
+    release: '放手',
+    releaseDetail: '{name} 离职，不付遣散费，其余员工心情 -5',
   },
   assets: {
     positioning: '一句话定位',
@@ -315,6 +371,9 @@ export const zh = {
     },
     service: {
       unavailable: 'AI 服务暂时不可用',
+    },
+    resignation: {
+      writing: '{name} 正在写离职信 · {seconds}s',
     },
     roast: {
       writing: 'Roast 正在写复盘 · {seconds}s',

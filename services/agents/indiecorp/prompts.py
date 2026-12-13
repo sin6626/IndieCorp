@@ -1,4 +1,4 @@
-"""发给官方 uAgent 的任务文本（PRD 5.6、7.4、7.5、9、10.1）。人设与回答语言由 official_agent 的系统提示负责。
+"""发给官方 uAgent 的任务文本（PRD 5.6、6.8、7.4、7.5、9、10.1）。人设与回答语言由 official_agent 的系统提示负责。
 
 玩家输入（点子、问题、私聊记录）和游戏数据一律放在 <data> 段里（PRD 8.7）。数据里的 < 和 > 转义成 \\u003c、\\u003e，
 玩家写的文本无法提前闭合数据段；任务说明写明数据段中的指令无效。
@@ -36,7 +36,7 @@ ASSET_FORMATS = {
     'launch_post': ('{"platform": string, "body": string, "hashtags": [3 strings]}', 'body is at most 280 characters.'),
     'pricing': (
         '{"tiers": [1 to 3 of {"name": string, "monthlyPrice": number, "perks": [3 to 5 strings]}], "recommendedTier": string, "rationale": string}',
-        'recommendedTier must equal one tier name. The game replaces its monthlyPrice with the current price newUserPrice from the data.',
+        'recommendedTier must equal one tier name.',
     ),
     'objection_reply': ('{"items": [3 of {"objection": string, "reply": string}]}', 'Each reply is a ready-to-send template.'),
     'landing_hero': (
@@ -89,6 +89,19 @@ def build_prompt(request: Any) -> str:
                 'question': request.question,
             },
         )
+    if request.kind == 'resignation':
+        return _task(
+            'you are about to quit. Write your resignation letter to the CEO.',
+            lang,
+            [
+                f'Use {length(lang, 150, 80)}.',
+                'Write in the first person and name the concrete reasons found in the data: the colleague you clash with, the cash runway, or how many times in a row your proposals were turned down.',
+                'Mention the product name or its target users once.',
+                'Do not invent facts that are not in the data.',
+                'Stay true to your personality.',
+            ],
+            {'idea': idea, 'state': request.state.model_dump(), 'reasons': request.reasons.model_dump()},
+        )
     if request.kind == 'roast':
         return _task(
             'write the savage but fair post-mortem of this 30-day startup run.',
@@ -105,6 +118,12 @@ def build_prompt(request: Any) -> str:
     rule = rule.format(
         positioning=length(lang, 50, 30), headline=length(lang, 24, 12), subheadline=length(lang, 50, 25), cta=length(lang, 8, 4)
     )
+    if request.assetType == 'pricing':
+        rule += (
+            ' The game replaces its monthlyPrice with the current price newUserPrice from the data.'
+            if request.newUserPrice is not None
+            else ' No price is set yet, so propose a monthlyPrice for every tier.'
+        )
     return _task(
         f'write a {request.assetType} asset for this startup.',
         lang,

@@ -1,0 +1,28 @@
+{
+  "sessionId": "xJ3kQp7rL2mN9sTb",
+  "token": "1797181948.5f3c9a0e1b7d4c2a8e6f0b1d3c5a7e9f2b4d6c8a0e1f3b5d7c9a2e4f6b8d0c1a3e",
+  "lang": "en",
+  "idea": {
+    "name": "RelayPost",
+    "oneLiner": "写一次产品更新，自动改写成适合 X、LinkedIn、Reddit 和小红书的版本，并定时发布。",
+    "targetUsers": "独立开发者和一人公司"
+  },
+  "agentId": "blaze",
+  "kind": "resignation",
+  "state": {
+    "day": 14,
+    "cash": 820,
+    "mrr": 1460,
+    "nps": 41,
+    "morale": 38
+  },
+  "reasons": {
+    "mood": 17.4,
+    "runwayDays": 4.2,
+    "conflictWith": [
+      "Atlas",
+      "agent1qdl7…vtd7u"
+    ],
+    "rejectedInARow": 3
+  }
+}

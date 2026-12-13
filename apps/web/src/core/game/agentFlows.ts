@@ -10,15 +10,17 @@
  *   失联员工的请求成功回复或 offline_retry 恢复 → agentOnline（引擎：次日起在线）。所有请求都经这里的回调，不会漏写。
  * - 每个关键决策日，给在这天之前就已失联、还没排定恢复的外部员工各发 1 次 offline_retry。
  * - 对局结束（v2 起）后发 1 次 roast，摘要只来自引擎状态（game/roast.ts）。
+ * - 人事摊牌（v3）：每轮到一名员工，就给他发 1 次 resignation 写离职信。同一天多人时引擎按心情从低到高排队，
+ *   前一位处理完 `ultimatum.staffId` 切换，下一轮 sync 给下一位发。离职信失败不挡 CEO 做选择，界面给重试。
  */
 
-import { EngineError, stageOf } from '@indiecorp/engine';
-import type { Action, CrisisId, DecisionOptionView, DecisionSource, FixedEventId, GameState, OptionId, StaffId } from '@indiecorp/engine';
+import { EngineError, chemistryPairs, stageOf } from '@indiecorp/engine';
+import type { Action, CrisisId, DecisionOptionView, DecisionSource, Derived, FixedEventId, GameState, OptionId, StaffId } from '@indiecorp/engine';
 import type { Lang } from '../../i18n/runtime.ts';
-import type { AssetType, ChatContext, Idea, RequestPayload } from '../api/types.ts';
-import { decisionAt, decisionBody, pastDecisions } from './decisions.ts';
+import type { AssetType, ChatContext, Idea, RequestPayload, ResignationReasons } from '../api/types.ts';
+import { decisionAt, decisionBody, pastDecisions, rejectedInARow } from './decisions.ts';
 import type { PastDecision } from './decisions.ts';
-import { roastSummary } from './roast.ts';
+import { promptName, roastSummary } from './roast.ts';
 import type { GameController, GameSnapshot } from './controller.ts';
 import type { AiEntry } from './save.ts';
 import type { EntryPatch, GameSession } from './session.ts';
@@ -34,6 +36,8 @@ export const entryId = {
   interview: (staffId: StaffId) => `interview:${staffId}`,
   /** 关键决策日给失联外部员工的恢复检查 */
   retry: (day: number, staffId: StaffId) => `retry:${day}:${staffId}`,
+  /** 人事摊牌的离职信：`day` 是摊牌那天（日终结算的那一天） */
+  resignation: (day: number, staffId: StaffId) => `resignation:${day}:${staffId}`,
 };
 /** 结局页的复盘官复盘：一局只有一条。 */
 export const ROAST_ID = 'roast';
@@ -70,6 +74,27 @@ export function executorOf(state: GameState, option: DecisionOptionView): StaffI
   let best = online[0];
   for (const employee of online) if (best && employee.profile.attrs[option.lead] > best.profile.attrs[option.lead]) best = employee;
   return best?.profile.id ?? null;
+}
+
+const round1 = (value: number) => Math.round(value * 10) / 10;
+const MAX_REJECTED = 10;
+
+/** 离职信的原因素材（PRD 6.8）：心情、跑道、冲突对象、连续被否决的次数。冲突对象只写姓名或缩写地址。 */
+export function resignationReasons(state: GameState, derived: Derived, staffId: StaffId): ResignationReasons {
+  const employee = state.staff.find((item) => item.profile.id === staffId);
+  return {
+    mood: round1(employee?.mood ?? 0),
+    runwayDays: derived.runwayDays === null ? null : round1(derived.runwayDays),
+    conflictWith: chemistryPairs(state).flatMap((pair) =>
+      pair.kind === 'conflict' && (pair.a === staffId || pair.b === staffId) ? [promptName(pair.a === staffId ? pair.b : pair.a)] : [],
+    ),
+    rejectedInARow: Math.min(MAX_REJECTED, rejectedInARow(state, staffId)),
+  };
+}
+
+/** 私聊和离职信都带的当前日期与 4 项指标。 */
+function stateBrief(state: GameState, derived: Derived): ChatContext['state'] {
+  return { day: state.day, cash: Math.round(state.cash), mrr: Math.round(state.mrr), nps: Math.round(state.nps), morale: Math.round(derived.morale) };
 }
 
 export interface FlowDeps {
@@ -206,8 +231,9 @@ export class AgentFlows {
   }
 
   private syncNow(): void {
-    const { state, decision, texts } = this.game().getSnapshot();
+    const { state, derived, decision, ultimatum, texts } = this.game().getSnapshot();
     const has = (id: string) => texts.some((entry) => entry.id === id);
+    if (ultimatum && !has(entryId.resignation(state.day, ultimatum.staffId))) this.sendLetter(state, derived, ultimatum.staffId);
     if (decision) {
       const body = decisionBody(decision, this.deps.lang());
       for (const option of decision.options) {
@@ -230,6 +256,11 @@ export class AgentFlows {
     if (state.log.length === this.checkedLog) return;
     this.checkedLog = state.log.length;
     for (const past of pastDecisions(state)) if (!has(entryId.asset(past.day))) this.sendAsset(state, past);
+  }
+
+  private sendLetter(state: GameState, derived: Derived, agentId: StaffId): void {
+    const request: RequestPayload = { kind: 'resignation', agentId, state: stateBrief(state, derived), reasons: resignationReasons(state, derived, agentId) };
+    this.send(this.gameStore(), { id: entryId.resignation(state.day, agentId), kind: 'resignation', agentId, day: state.day }, request);
   }
 
   private sendAsset(state: GameState, past: PastDecision): void {
@@ -305,11 +336,7 @@ export class AgentFlows {
           : [],
       )
       .slice(-CHAT_HISTORY);
-    return {
-      state: { day: state.day, cash: Math.round(state.cash), mrr: Math.round(state.mrr), nps: Math.round(state.nps), morale: Math.round(derived.morale) },
-      recentDecisions,
-      history,
-    };
+    return { state: stateBrief(state, derived), recentDecisions, history };
   }
 
   private game(): GameController {

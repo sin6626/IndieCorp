@@ -45,6 +45,7 @@ export function fireRule(state: GameState, staffId: StaffId): FireRule {
   if (state.staff.length === 1) {
     return awol ? { allowed: true, severance: 0, needsReplacement: true, reason: 'content.hints.needsReplacement' } : blocked('content.hints.lastEmployee');
   }
-  if (state.cash < severance) return blocked('content.hints.cannotAffordSeverance');
+  // 免遣散费时不看现金：决策花费可能让日内现金暂时为负，与引擎一致。
+  if (severance > 0 && state.cash < severance) return blocked('content.hints.cannotAffordSeverance');
   return { allowed: true, severance, needsReplacement: false, reason: awol ? 'content.hints.severanceWaived' : null };
 }

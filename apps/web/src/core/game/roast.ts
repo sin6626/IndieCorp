@@ -31,8 +31,8 @@ export function teamChanges(state: GameState): TeamChange[] {
   });
 }
 
-/** 官方员工写姓名；外部员工只写缩写地址，作者填的名字也不进复盘官的提示词。 */
-function displayName(staffId: StaffId): string {
+/** 写进提示词的员工名：官方员工写姓名；外部员工只写缩写地址，作者填的名字不进任何官方 uAgent 的提示词。 */
+export function promptName(staffId: StaffId): string {
   return staffId.startsWith('agent1q') ? `${staffId.slice(0, 10)}…${staffId.slice(-4)}` : staffName(staffId);
 }
 
@@ -51,6 +51,6 @@ export function roastSummary(state: GameState, lang: Lang): RoastSummary {
       const body = decisionBody(view, lang);
       return [{ day: past.day, title: body.title, choice: body.options.find((option) => option.id === past.option)?.title ?? past.option }];
     }),
-    team: teamChanges(state).map((change) => ({ day: change.day, change: change.change, staff: displayName(change.staffId) })),
+    team: teamChanges(state).map((change) => ({ day: change.day, change: change.change, staff: promptName(change.staffId) })),
   };
 }

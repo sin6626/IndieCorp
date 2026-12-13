@@ -1,7 +1,7 @@
 """PRD 10.1 的 7 类资产结构校验。
 
 只校验键和类型（字符串非空、数字、非空列表），字数和条数是提示词要求、按 5.6 抽检，不在这里拒收。
-pricing 的主推档月价由程序写入，等于本局当前的新用户单价。
+pricing 的主推档月价由程序写入，等于本局当前的新用户单价；定价之前（D2~D6 的现金告急）没有单价，保留模型给的月价。
 """
 
 import json
@@ -57,7 +57,8 @@ def parse_asset(asset_type: str, text: str, new_user_price: float | None = None)
         return None
     if asset_type == 'pricing':
         recommended = next((tier for tier in asset['tiers'] if tier['name'] == asset['recommendedTier']), None)
-        if recommended is None or new_user_price is None:
+        if recommended is None:
             return None
-        recommended['monthlyPrice'] = new_user_price
+        if new_user_price is not None:
+            recommended['monthlyPrice'] = new_user_price
     return asset

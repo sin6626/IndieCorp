@@ -134,6 +134,7 @@ export const ko = {
   crises: {
     cashCrunch: {
       title: '현금 위기',
+      asset: '현금 회수용 요금제',
       background: '{product}의 런웨이가 5일도 남지 않았습니다. 오늘 무언가를 포기해야 합니다.',
       A: '연간 구독 선판매로 현금 확보',
       B: '전원 급여 20% 삭감',
@@ -141,6 +142,7 @@ export const ko = {
     },
     outage: {
       title: '서비스 장애',
+      asset: '장애 설명 답변 템플릿',
       background: '사용자가 너무 많아 {product}의 서버가 다운됐습니다.',
       A: '긴급 증설',
       B: '공개 사과와 보상',
@@ -148,6 +150,7 @@ export const ko = {
     },
     reviewStorm: {
       title: '악평 폭풍',
+      asset: '악평 폭풍 답변 템플릿',
       background: '{product}에 대한 악평이 읽는 속도보다 빠르게 쌓이고 있습니다.',
       A: '하나씩 공개 답변한다',
       B: '밤새 수정판을 낸다',
@@ -155,6 +158,7 @@ export const ko = {
     },
     bigDeal: {
       title: '대형 고객의 전화',
+      asset: '기업용 요금제',
       background: '대기업이 {product}을(를) 도입하고 싶어 하지만 맞춤 조건을 원합니다.',
       A: '맞춤형 대형 계약을 받는다',
       B: '정중히 거절하고 집중한다',
@@ -195,6 +199,58 @@ export const ko = {
     needsReplacement: '먼저 인재 시장에서 충원할 직원 1명을 고르세요. 충원 직원은 계약금 없이 입사합니다',
     noReplacement: '인재 시장에 고용할 수 있는 사람이 없어 지금은 해고할 수 없습니다',
     cannotAffordSeverance: '현금이 퇴직금보다 적습니다',
+    lowMood: '{name}의 기분이 가라앉아 퇴사 위험이 있습니다',
+    pickLayoff: '내보낼 1명을 고르세요. 퇴직금 없음, 다른 직원 기분 -8',
+  },
+  studio: {
+    states: {
+      working: '근무 중',
+      thinking: '생각 중',
+      arguing: '논쟁',
+      alarm: '경보',
+      leaving: '퇴사',
+      low: '침울',
+      celebrating: '축하',
+      joining: '입사',
+      offline: '연락 두절',
+    },
+    verbs: {
+      architect: '코드 작성',
+      designer: '픽셀 다듬기',
+      growth: '광고 집행',
+      success: '티켓 응대',
+      legal: '약관 검토',
+      intern: '메모 정리',
+      sales: '영업 전화',
+      data: '모델 학습',
+      sre: '모니터링',
+    },
+    emptySeat: '빈 자리',
+    lockedSeat: 'MRR ≥ {amount}',
+    left: '{name} 퇴사 · D{day}',
+    onLeave: '휴가 중',
+    argue: '{option} 찬성 · {against} 반대',
+    conflict: '충돌',
+    alarm: {
+      runway: '현금 위기 · 런웨이 {days}일',
+      crisis: '돌발 위기 · {title}',
+    },
+    celebration: {
+      seatUnlock: '자리 해제: {seats}명까지',
+      mrr: 'MRR $10,000 돌파',
+    },
+  },
+  ultimatum: {
+    title: '{name}이(가) 퇴사하려고 합니다',
+    letter: '사직서',
+    waiting: '오늘 {count}명이 더 면담을 기다립니다',
+    raise: '연봉 인상으로 붙잡기',
+    raiseDetail: '일당 {from} → {to}, 기분 70으로',
+    mediate: '중재',
+    mediateDetail: '기분 +20. 직원마다 한 판에 1번',
+    mediationUsed: '이번 판에서 이미 {name}을(를) 중재했습니다',
+    release: '보내주기',
+    releaseDetail: '{name}은(는) 퇴직금 없이 퇴사, 다른 직원 기분 -5',
   },
   assets: {
     positioning: '한 줄 포지셔닝',
@@ -315,6 +371,9 @@ export const ko = {
     },
     service: {
       unavailable: 'AI 서비스를 잠시 사용할 수 없습니다',
+    },
+    resignation: {
+      writing: '{name}이(가) 사직서를 쓰는 중 · {seconds}s',
     },
     roast: {
       writing: 'Roast가 회고를 쓰는 중 · {seconds}s',

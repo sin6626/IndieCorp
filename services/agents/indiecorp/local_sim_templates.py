@@ -1,4 +1,4 @@
-"""本地模拟推理的模板（TS 3.5、R5）：4 种语言、每类请求一条顶格长度样例，7 类资产各一个合法样例。
+"""本地模拟推理的模板（TS 3.5、R5）：4 种语言、每类请求一条顶格长度样例（离职信单独一段信件口吻），7 类资产各一个合法样例。
 
 顶格长度：中日韩正好 150 个字符，英文正好 80 个词，用来在本地检查界面在最长文本下的排版。
 每条文本都以「本地模拟」标记开头，推理来源如实标为 local-sim，绝不冒充模型输出。
@@ -66,6 +66,34 @@ FILLER = {
 }
 
 
+#: 离职信（PRD 6.8）的顶格样例：第一人称，写明冲突、现金和连续被否决这几类原因。
+RESIGNATION = {
+    'zh': (
+        '老板，这封信我写了很久。最近三次提案都被否决，和同事在发版节奏上的争执也一直没有解开。'
+        '跑道只剩几天，我每天都在担心工资能不能按时发。我依然相信这个产品能帮到目标用户，但我已经没有力气继续这样耗下去。'
+        '如果你愿意提价留人或者帮我们调解，我会认真考虑；否则今天就是我的最后一天。这段文字只用于本地自测，不来自任何模型。'
+    ),
+    'en': (
+        'Boss, this letter took me a while to write. My last three proposals were turned down, and the fight with my teammate '
+        'about release pace never got settled. The runway is down to a few days and I worry every morning about payroll. I still '
+        'believe the product can help our target users, but I cannot keep going like this. If you raise my pay or help us make '
+        'peace, I will think it over; otherwise today is my last day. This text only exists for local testing and was not produced by any model.'
+    ),
+    'ja': (
+        '社長、この手紙を書くのに時間がかかりました。直近三回の提案はすべて却下され、リリースの進め方をめぐる同僚との対立も解けないままです。'
+        'ランウェイは残り数日で、毎朝給料が払われるか心配しています。この製品がターゲットユーザーの役に立つとは今も信じていますが、'
+        'もう続ける気力がありません。昇給か仲裁をしてくれるなら考え直しますが、そうでなければ今日が最後の日です。'
+        'この文章はローカルテスト専用で、どのモデルの出力でもありません。'
+    ),
+    'ko': (
+        '대표님, 이 편지를 쓰는 데 오래 걸렸습니다. 최근 세 번의 제안이 모두 거절됐고, 출시 속도를 두고 동료와 벌인 다툼도 끝나지 않았습니다. '
+        '런웨이는 며칠밖에 남지 않아 매일 아침 월급이 나올지 걱정합니다. 이 제품이 목표 사용자에게 도움이 된다고 여전히 믿지만 '
+        '더는 이렇게 버틸 힘이 없습니다. 연봉을 올려 주시거나 중재해 주시면 다시 생각해 보겠지만, 그렇지 않다면 오늘이 마지막 날입니다. '
+        '이 글은 로컬 테스트 전용이며 어떤 모델도 생성하지 않았습니다.'
+    ),
+}
+
+
 def cut(lang: str, text: str, cjk_chars: int, en_words: int) -> str:
     """按语言截到上限：英文按词，中日韩按字符。"""
     if lang == 'en':
@@ -76,7 +104,8 @@ def cut(lang: str, text: str, cjk_chars: int, en_words: int) -> str:
 def local_text(kind: str, lang: str, speaker: str) -> str:
     lang = lang if lang in FILLER else 'en'
     lead = LEAD[lang].get(kind, LEAD[lang]['chat']).format(speaker=speaker)
-    body = lead + (' ' if lang == 'en' else '') + FILLER[lang] * 2
+    filler = RESIGNATION if kind == 'resignation' else FILLER
+    body = lead + (' ' if lang == 'en' else '') + filler[lang] * 2
     return cut(lang, body, MAX_CJK_CHARS, MAX_EN_WORDS)
 
 

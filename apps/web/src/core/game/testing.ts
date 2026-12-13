@@ -129,10 +129,10 @@ export class FakeServer {
   }
 
   /** 按请求给出回复：文本到达或失败。 */
-  reply(requestId: string, text = '回复'): void {
+  reply(requestId: string, text = '回复', asset: unknown = null): void {
     const request = this.requests.find((item) => item.requestId === requestId);
     const meta = { messageId: 'm', address: 'agent1qtest', inferenceSource: 'local-sim', latencyMs: 5, ackAt: null, requestedAt: '2026-12-14T13:00:00.000+00:00', lang: 'zh' };
-    this.sources.at(-1)?.emit('agent.text', { requestId, kind: request?.kind, agentId: request?.agentId, text, meta, asset: null, structureIncomplete: false }, String(this.requests.length));
+    this.sources.at(-1)?.emit('agent.text', { requestId, kind: request?.kind, agentId: request?.agentId, text, meta, asset, structureIncomplete: false }, String(this.requests.length));
   }
 
   fail(requestId: string, statusKey = 'agent.undelivered'): void {

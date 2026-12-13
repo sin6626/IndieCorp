@@ -141,6 +141,7 @@ export const en = {
   crises: {
     cashCrunch: {
       title: 'Cash crunch',
+      asset: 'Cash-collection pricing plan',
       background: '{product} has five days of runway or less. Something has to give today.',
       A: 'Presell annual plans for cash',
       B: "Cut everyone's pay by 20%",
@@ -148,6 +149,7 @@ export const en = {
     },
     outage: {
       title: 'Service outage',
+      asset: 'Incident reply templates',
       background: 'The servers behind {product} went down under too many users.',
       A: 'Scale up the servers now',
       B: 'Apologize publicly and compensate',
@@ -155,6 +157,7 @@ export const en = {
     },
     reviewStorm: {
       title: 'Review storm',
+      asset: 'Review-storm reply templates',
       background: 'Angry reviews of {product} are piling up faster than anyone can read them.',
       A: 'Reply to every review in public',
       B: 'Ship an overnight fix',
@@ -162,6 +165,7 @@ export const en = {
     },
     bigDeal: {
       title: 'Big client call',
+      asset: 'Enterprise pricing plan',
       background: 'A large company wants {product}, but with custom terms.',
       A: 'Take the custom deal',
       B: 'Politely decline and stay focused',
@@ -202,6 +206,58 @@ export const en = {
     needsReplacement: 'Pick a replacement from the talent market first. The replacement joins with no signing fee.',
     noReplacement: 'No one in the talent market can be hired, so this employee cannot be fired yet.',
     cannotAffordSeverance: 'Cash is below the severance.',
+    lowMood: '{name} is unhappy and may quit.',
+    pickLayoff: 'Pick one person to let go. No severance; everyone else loses 8 mood.',
+  },
+  studio: {
+    states: {
+      working: 'Working',
+      thinking: 'Thinking',
+      arguing: 'Arguing',
+      alarm: 'Alarm',
+      leaving: 'Leaving',
+      low: 'Feeling low',
+      celebrating: 'Celebrating',
+      joining: 'Joining',
+      offline: 'Offline',
+    },
+    verbs: {
+      architect: 'Writing code',
+      designer: 'Polishing pixels',
+      growth: 'Running ads',
+      success: 'Answering tickets',
+      legal: 'Reviewing terms',
+      intern: 'Taking notes',
+      sales: 'Making calls',
+      data: 'Training models',
+      sre: 'Watching dashboards',
+    },
+    emptySeat: 'Empty seat',
+    lockedSeat: 'MRR ≥ {amount}',
+    left: '{name} left · D{day}',
+    onLeave: 'On leave',
+    argue: 'For {option} · Against {against}',
+    conflict: 'Conflict',
+    alarm: {
+      runway: 'Cash crunch · {days} days of runway',
+      crisis: 'Crisis day · {title}',
+    },
+    celebration: {
+      seatUnlock: 'Seats unlocked: room for {seats}',
+      mrr: 'MRR broke $10,000',
+    },
+  },
+  ultimatum: {
+    title: '{name} wants to quit',
+    letter: 'Resignation letter',
+    waiting: '{count} more waiting to talk today',
+    raise: 'Raise pay to keep',
+    raiseDetail: 'Daily rate {from} → {to}; mood set to 70.',
+    mediate: 'Mediate',
+    mediateDetail: 'Mood +20. Once per person per game.',
+    mediationUsed: 'Already mediated {name} this game.',
+    release: 'Let go',
+    releaseDetail: '{name} leaves without severance; everyone else loses 5 mood.',
   },
   assets: {
     positioning: 'Positioning statement',
@@ -322,6 +378,9 @@ export const en = {
     },
     service: {
       unavailable: 'AI service temporarily unavailable',
+    },
+    resignation: {
+      writing: '{name} is writing a resignation letter · {seconds}s',
     },
     roast: {
       writing: 'Roast is writing the post-mortem · {seconds}s',

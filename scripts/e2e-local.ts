@@ -6,12 +6,12 @@
  * 再在仓库根目录运行：
  *   node --experimental-eventsource scripts/e2e-local.ts
  *
- * 编排服务地址默认 http://127.0.0.1:8000，可用 INDICORP_E2E_API 改。按当前规则（v2）开局，决策用引擎批量模拟的 expert 策略，
- * 每阶段私聊 1 次。通过条件：打到 D30、10 份资产全部到达且来源都是 local-sim、0 次「发言未送达」、
+ * 编排服务地址默认 http://127.0.0.1:8000，可用 INDICORP_E2E_API 改。按当前规则（v3）开局，人事摊牌先等离职信再按策略选，决策用引擎批量模拟的 expert 策略，
+ * 每阶段私聊 1 次。通过条件：打到 D30、10 个固定决策日加危机日的资产全部到达且来源都是 local-sim、0 次「发言未送达」、
  * 结局后 20 秒内收到复盘官复盘且导出收录了这一章、导出的「团队变动」里每位员工都带人才市场给出的 agent1q 地址，否则以 1 退出。
  */
 
-import { AgentFlows, Api, GameController, GameSession, Market, ROAST_ID, exportMarkdown, staffName, translate, vaultEntries } from '../apps/web/src/core/index.ts';
+import { AgentFlows, Api, GameController, GameSession, Market, ROAST_ID, entryId, exportMarkdown, staffName, translate, vaultEntries } from '../apps/web/src/core/index.ts';
 import type { AiEntry, Lang, MessageKey } from '../apps/web/src/core/index.ts';
 import { STRATEGIES } from '../packages/engine/scripts/bots.ts';
 import { OFFICIAL_STAFF } from '../packages/engine/src/index.ts';
@@ -89,7 +89,21 @@ async function main(): Promise<number> {
     let chattedStage = 0;
 
     while (game.getSnapshot().state.phase !== 'over') {
-      const { state, decision, derived } = game.getSnapshot();
+      const { state, decision, derived, ultimatum } = game.getSnapshot();
+      if (ultimatum) {
+        const letterId = entryId.resignation(state.day, ultimatum.staffId);
+        await waitFor(`D${state.day} ${ultimatum.staffId} 的离职信`, () => settled(entry(letterId)));
+        const choice = bot.ultimatum(state, ultimatum.staffId);
+        game.resolveUltimatum(choice);
+        console.log(`D${state.day} 人事摊牌 ${staffName(ultimatum.staffId)}：${choice}，离职信 ${describe(entry(letterId)!)}`);
+        continue;
+      }
+      if (decision?.awaitingLayoffTarget) {
+        const target = lowestMood(state)!.profile.id;
+        game.act({ type: 'layoff', staffId: target });
+        console.log(`  协商裁员 ${staffName(target)}`);
+        continue;
+      }
       if (decision) {
         const speakers = decision.options.filter((option) => option.speaker !== null);
         await waitFor(`D${decision.day} 立场`, () => speakers.every((option) => settled(entry(`stance:${decision.day}:${option.id}`))));
@@ -149,7 +163,7 @@ async function main(): Promise<number> {
     console.log(`导出 ${exported.filename}：${chapters.join(' / ')}，${exported.content.length} 字符`);
     console.log(`团队变动：\n${team.join('\n')}`);
     console.log(`复盘章节：${roastOk ? '已收录' : '缺失'}，用时 ${roastMs}ms（上限 ${ROAST_MS}ms）`);
-    const ok = state.day === 30 && state.history.length === 30 && assets.length === 10 && localSim === 10 && undelivered === 0 && failed === 0 && roastOk && teamOk;
+    const ok = state.day === 30 && state.history.length === 30 && assets.length >= 10 && localSim === assets.length && undelivered === 0 && failed === 0 && roastOk && teamOk;
     console.log(ok ? '\n通过' : '\n未通过');
     return ok ? 0 : 1;
   } finally {

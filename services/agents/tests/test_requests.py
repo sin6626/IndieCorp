@@ -132,7 +132,7 @@ def test_request_errors_use_stable_codes(app):
 
     assert submit({**body(), **app.auth, 'extra': 1}) == (400, {'error': 'bad_request'})
     assert submit({**body(kind='roast'), **app.auth}) == (400, {'error': 'bad_request'}), 'roast 在 v2 才开放'
-    assert submit({**body(kind='asset', assetType='pricing'), **app.auth}) == (400, {'error': 'bad_request'}), 'pricing 必须带 newUserPrice'
+    assert submit({**body(kind='asset', assetType='launch_post'), **app.auth, 'newUserPrice': 0}) == (400, {'error': 'bad_request'}), 'newUserPrice 必须大于 0'
     assert submit({**body(), **app.auth, 'idea': {**IDEA, 'oneLiner': 'too short'}}) == (400, {'error': 'bad_request'})
     assert submit({**body(), **app.auth, 'agentId': 'agent1qunknown'}) == (400, {'error': 'unknown_agent'})
     assert submit({**body(), **app.auth, 'token': app.auth['token'][:-1] + 'x'}) == (401, {'error': 'session_token'})

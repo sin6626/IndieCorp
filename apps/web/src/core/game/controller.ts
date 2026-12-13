@@ -5,11 +5,13 @@
  * 全部由构造参数注入，node --test 不依赖任何浏览器全局对象。
  */
 
-import { applyAction, createGame, currentDecision, derived, ending } from '@indiecorp/engine';
-import type { Action, DecisionView, Derived, Ending, GameState, HireSpec, Rules, StaffId } from '@indiecorp/engine';
+import { applyAction, createGame, currentDecision, currentUltimatum, derived, ending } from '@indiecorp/engine';
+import type { Action, DecisionView, Derived, Ending, GameState, HireSpec, Rules, StaffId, UltimatumChoice, UltimatumView } from '@indiecorp/engine';
 import { Clock } from './clock.ts';
 import type { ClockSnapshot, Speed } from './clock.ts';
 import { writeSave } from './save.ts';
+import { studioView } from './studio.ts';
+import type { StudioView } from './studio.ts';
 import type { AiEntry, Idea, KeyValueStorage, SavedGame } from './save.ts';
 
 export interface Scheduler {
@@ -33,7 +35,7 @@ export interface ControllerDeps {
 }
 
 /** 新开的对局用这套规则；存档和日志按自己记下的规则重放。 */
-export const CURRENT_RULES: Rules = 'v2';
+export const CURRENT_RULES: Rules = 'v3';
 
 export interface GameSetup {
   seed: number;
@@ -49,6 +51,10 @@ export interface GameSnapshot {
   state: GameState;
   derived: Derived;
   decision: DecisionView | null;
+  /** 人事摊牌对话框：当前轮到的员工、能否调解、提价后的日费率和排在后面的人（v3） */
+  ultimatum: UltimatumView | null;
+  /** 2D 工作室：8 个固定工位与各自的状态、争论连线、全场景警报和庆祝 */
+  studio: StudioView;
   ending: Ending | null;
   clock: ClockSnapshot;
   idea: Idea;
@@ -58,9 +64,9 @@ export interface GameSnapshot {
   texts: readonly AiEntry[];
 }
 
-/** 决策卡关闭 1 秒后日历恢复推进（PRD 5.4 第 10 步）。 */
+/** 决策卡、摊牌对话框关闭 1 秒后日历恢复推进（PRD 5.4 第 10 步）。 */
 export const DECISION_RESUME_DELAY_MS = 1000;
-const DECISION_ACTIONS = new Set<Action['type']>(['decide', 'decideCrisis', 'layoff']);
+const DECISION_ACTIONS = new Set<Action['type']>(['decide', 'decideCrisis', 'layoff', 'ultimatum']);
 
 export class GameController {
   readonly clock: Clock;
@@ -104,10 +110,15 @@ export class GameController {
   };
 
   getSnapshot = (): GameSnapshot => {
-    this.snapshot ??= {
+    if (this.snapshot) return this.snapshot;
+    const facts = derived(this.state);
+    const decision = currentDecision(this.state);
+    this.snapshot = {
       state: this.state,
-      derived: derived(this.state),
-      decision: currentDecision(this.state),
+      derived: facts,
+      decision,
+      ultimatum: currentUltimatum(this.state),
+      studio: studioView({ state: this.state, derived: facts, decision, texts: this.texts }),
       ending: ending(this.state),
       clock: this.clock.snapshot(),
       idea: this.idea,
@@ -123,6 +134,13 @@ export class GameController {
     this.state = applyAction(this.state, action);
     if (DECISION_ACTIONS.has(action.type) && this.state.phase === 'open') this.clock.hold(DECISION_RESUME_DELAY_MS);
     this.afterChange();
+  }
+
+  /** 人事摊牌（PRD 6.8）：对当前轮到的员工提价留人、调解或放手。同一天多人时引擎按心情从低到高排好，下一位随后弹出。 */
+  resolveUltimatum(choice: UltimatumChoice): void {
+    const current = currentUltimatum(this.state);
+    if (!current) throw new Error('当前没有人事摊牌');
+    this.act({ type: 'ultimatum', staffId: current.staffId, choice });
   }
 
   pause(): void {

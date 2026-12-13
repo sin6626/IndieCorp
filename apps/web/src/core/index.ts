@@ -88,6 +88,7 @@ export type {
   MarketAgent,
   OfficialMarketAgent,
   RequestPayload,
+  ResignationReasons,
   RoastSummary,
   StatusKey,
   VaultType,
@@ -100,11 +101,13 @@ export { ROLE_STAFF, fireRule, hireSpec } from './game/staffing.ts';
 export type { FireRule } from './game/staffing.ts';
 export { roastSummary, teamChanges } from './game/roast.ts';
 export type { TeamChange } from './game/roast.ts';
-export { AgentFlows, ROAST_ID, entryId, executorOf } from './game/agentFlows.ts';
+export { AgentFlows, ROAST_ID, entryId, executorOf, resignationReasons } from './game/agentFlows.ts';
 export type { FlowDeps, FlowsSnapshot } from './game/agentFlows.ts';
 export { GameSession } from './game/session.ts';
 export type { SessionDeps, SessionSnapshot } from './game/session.ts';
 export { CURRENT_RULES, DECISION_RESUME_DELAY_MS, GameController } from './game/controller.ts';
+export { ALARM_RUNWAY_DAYS, CELEBRATE_MRR, SEAT_COUNT, seatsFromLog, studioView } from './game/studio.ts';
+export type { Alarm, Argument, Celebration, Seat, StudioState, StudioView } from './game/studio.ts';
 export type { ControllerDeps, GameSetup, GameSnapshot, Scheduler, VisibilitySource } from './game/controller.ts';
 export type { ClockSnapshot, Speed } from './game/clock.ts';
 export { INTERRUPTED_KEY, clearSave, loadFromLog, readSave } from './game/save.ts';

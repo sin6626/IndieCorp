@@ -134,6 +134,7 @@ export const ja = {
   crises: {
     cashCrunch: {
       title: '資金ショートの危機',
+      asset: '資金回収向け料金プラン',
       background: '{product} の資金はあと 5 日ももちません。今日なにかを決めなければなりません。',
       A: '年払いの先行販売で資金を回収',
       B: '全員の給与を 20% 下げる',
@@ -141,6 +142,7 @@ export const ja = {
     },
     outage: {
       title: 'サービス停止',
+      asset: '障害説明の返信テンプレート',
       background: 'ユーザーが増えすぎて、{product} のサーバーが落ちました。',
       A: '緊急でサーバーを増強',
       B: '公式に謝罪して補償する',
@@ -148,6 +150,7 @@ export const ja = {
     },
     reviewStorm: {
       title: '低評価の嵐',
+      asset: '低評価殺到への返信テンプレート',
       background: '{product} への低評価が、読む速さを上回る勢いで積み上がっています。',
       A: '1 件ずつ公開で返信する',
       B: '徹夜で修正版を出す',
@@ -155,6 +158,7 @@ export const ja = {
     },
     bigDeal: {
       title: '大口顧客からの電話',
+      asset: '法人向け料金プラン',
       background: '大企業が {product} を導入したいと言ってきましたが、条件はカスタム対応です。',
       A: 'カスタムの大型案件を受ける',
       B: '丁重に断って集中を保つ',
@@ -195,6 +199,58 @@ export const ja = {
     needsReplacement: '先に人材市場から補充の社員を 1 人選んでください。補充は契約金なしで入社します',
     noReplacement: '人材市場に雇える人がいないため、いまは解雇できません',
     cannotAffordSeverance: '現金が退職金に足りません',
+    lowMood: '{name} は落ち込んでいて、退職の恐れがあります',
+    pickLayoff: '退職してもらう 1 人を選んでください。退職金なし、ほかの社員の気分 -8',
+  },
+  studio: {
+    states: {
+      working: '作業中',
+      thinking: '思考中',
+      arguing: '議論',
+      alarm: '警報',
+      leaving: '退職',
+      low: '落ち込み',
+      celebrating: 'お祝い',
+      joining: '入社',
+      offline: '連絡不通',
+    },
+    verbs: {
+      architect: 'コードを書く',
+      designer: 'ピクセル調整',
+      growth: '広告運用',
+      success: 'チケット対応',
+      legal: '規約チェック',
+      intern: 'メモを取る',
+      sales: '電話営業',
+      data: 'モデル学習',
+      sre: '監視中',
+    },
+    emptySeat: '空席',
+    lockedSeat: 'MRR ≥ {amount}',
+    left: '{name} が退職 · D{day}',
+    onLeave: '休暇中',
+    argue: '{option} に賛成 · {against} に反対',
+    conflict: '対立',
+    alarm: {
+      runway: '資金ひっ迫 · ランウェイ {days} 日',
+      crisis: '突発危機 · {title}',
+    },
+    celebration: {
+      seatUnlock: '席が解放：{seats} 人まで',
+      mrr: 'MRR が $10,000 を突破',
+    },
+  },
+  ultimatum: {
+    title: '{name} が辞めたがっています',
+    letter: '退職届',
+    waiting: '今日はあと {count} 人が面談を待っています',
+    raise: '昇給して引き留める',
+    raiseDetail: '日額 {from} → {to}、気分を 70 に',
+    mediate: '仲裁',
+    mediateDetail: '気分 +20。1 人につき 1 局 1 回まで',
+    mediationUsed: 'この局では {name} を仲裁済みです',
+    release: '手放す',
+    releaseDetail: '{name} は退職金なしで退職、ほかの社員の気分 -5',
   },
   assets: {
     positioning: 'ひとことポジショニング',
@@ -315,6 +371,9 @@ export const ja = {
     },
     service: {
       unavailable: 'AI サービスは一時的に利用できません',
+    },
+    resignation: {
+      writing: '{name} が退職届を書いています · {seconds}s',
     },
     roast: {
       writing: 'Roast が講評を書いています · {seconds}s',

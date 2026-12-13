@@ -24,3 +24,13 @@ test('解雇按钮：v1 不开放；决策中不可点；营业中遣散费 3 �
   assert.deepEqual(fireRule({ ...state, cash: rate * 3 - 1 }, 'mira').reason, 'content.hints.cannotAffordSeverance');
   controller.dispose();
 });
+
+test('免遣散费的解雇不看现金：日内现金为负时仍可解雇失联外部员工（与引擎 N25 一致）', () => {
+  const { controller } = newGame({}, 7, 'v2', ['mira', { staffId: EXTERNAL, role: 'growth' }]);
+  controller.act({ type: 'decide', option: 'A' });
+  controller.act({ type: 'agentOffline', staffId: EXTERNAL });
+  const broke = { ...controller.getSnapshot().state, cash: -50 };
+  assert.deepEqual(fireRule(broke, EXTERNAL), { allowed: true, severance: 0, needsReplacement: false, reason: 'content.hints.severanceWaived' });
+  assert.equal(fireRule(broke, 'mira').reason, 'content.hints.cannotAffordSeverance', '要付遣散费的仍按现金拦');
+  controller.dispose();
+});
