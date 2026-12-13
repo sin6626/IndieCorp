@@ -1,6 +1,6 @@
 import { ArrowRight, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { productName, useI18n, usePlay, usePlays, useRuntime } from '../../app/runtime.tsx';
 import type { SavedGame } from '../../app/runtime.tsx';
 import { TopBar } from '../../app/TopBar.tsx';
@@ -41,7 +41,13 @@ export function HomeScreen() {
 
   return (
     <>
-      <TopBar />
+      {/* 挂牌入口放在顶栏品牌旁，右端的语言与状态位不动（UI 3.6 固定锚定）。 */}
+      <TopBar>
+        <span className="text-emph font-semibold text-ink-1">{t('ui.brand')}</span>
+        <Link to="/list-agent" className="truncate rounded-control px-2 py-1 text-small text-ink-2 transition-surface hover:bg-paper-2 hover:text-ink-1">
+          {t('ui.listAgent.entry')}
+        </Link>
+      </TopBar>
       <main className="mx-auto flex max-w-300 flex-col gap-6 px-4 pt-6 pb-12 sm:gap-10 sm:px-6 sm:pt-12">
         <header className="flex max-w-180 flex-col gap-3">
           <h1 className="text-display-sm font-medium break-keep wrap-break-word text-ink-1 sm:text-display">{t('ui.home.title')}</h1>

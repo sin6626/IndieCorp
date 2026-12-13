@@ -1,6 +1,7 @@
 import { lazy, Suspense, useLayoutEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { HomeScreen } from '../screens/home/HomeScreen.tsx';
+import { ListAgentScreen } from '../screens/list-agent/ListAgentScreen.tsx';
 import { PlayRoute } from './PlayRoute.tsx';
 
 // 只在开发环境注册。生产构建里 import.meta.env.DEV 是字面量 false，
@@ -23,7 +24,7 @@ export function AppRoutes() {
       <Route path="/" element={<HomeScreen />} />
       <Route path="/play" element={<PlayRoute />} />
       <Route path="/leaderboard" element={<Placeholder name="leaderboard" />} />
-      <Route path="/list-agent" element={<Placeholder name="list-agent" />} />
+      <Route path="/list-agent" element={<ListAgentScreen />} />
       <Route path="/r/:id" element={<Placeholder name="share" />} />
       {DevUiPage && (
         <Route
