@@ -1,10 +1,22 @@
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { endDay } from '../src/index.ts';
+import { endDay, replay } from '../src/index.ts';
 import { grade } from '../src/endings.ts';
 import { officialProfile } from '../src/tables.ts';
-import type { GameState, Rules } from '../src/types.ts';
+import type { DailySnapshot, EndingCode, GameState, LogEntry, Rules } from '../src/types.ts';
 import { opened } from './play.ts';
+
+/** test/fixtures/endings/*.json：N24 结局页和后续测试直接复用。 */
+interface EndingFixture {
+  ending: Exclude<EndingCode, 'F2' | 'survived'>;
+  endingDay: number;
+  rules: Rules;
+  seed: number;
+  source: string;
+  final: Pick<DailySnapshot, 'cash' | 'mrr' | 'nps' | 'onlineHeadcount' | 'profitable'>;
+  log: LogEntry[];
+}
 
 function company(rules: Rules, team: string[], mrr: number, nps = 60): GameState {
   const game = opened(rules);
@@ -83,4 +95,19 @@ test('D30 日终按定级结束；结局后拒绝任何操作', () => {
   assert.equal(over.ending?.day, 30);
   assert.equal(over.ending?.code, grade(over));
   assert.throws(() => endDay(over));
+});
+
+test('结局复现夹具：v2 下 6 份种子加操作日志分别重放出 S、A、B、C、F1、F3', () => {
+  const dir = new URL('./fixtures/endings/', import.meta.url);
+  const v1 = { S: 'A', A: 'A', B: 'survived', C: 'survived', F1: 'F1', F3: 'F3' } as const;
+  const names = readdirSync(dir).sort();
+  assert.deepEqual(names, ['A.json', 'B.json', 'C.json', 'F1.json', 'F3.json', 'S.json']);
+  for (const name of names) {
+    const fixture = JSON.parse(readFileSync(new URL(name, dir), 'utf8')) as EndingFixture;
+    const state = replay(fixture.seed, fixture.log, fixture.rules);
+    assert.deepEqual(state.ending, { code: fixture.ending, day: fixture.endingDay }, name);
+    const last = state.history.at(-1)!;
+    assert.deepEqual({ cash: last.cash, mrr: last.mrr, nps: last.nps, onlineHeadcount: last.onlineHeadcount, profitable: last.profitable }, fixture.final, name);
+    assert.equal(replay(fixture.seed, fixture.log, 'v1').ending?.code, v1[fixture.ending], `${name} 按 v1 结算`);
+  }
 });

@@ -17,7 +17,6 @@ import {
 import type { Failure } from './settle.ts';
 import { advocacyScale, assignSpeakers } from './speakers.ts';
 import {
-  ATTRS,
   BASE_EVENTS,
   CRISIS_RULES,
   ECONOMY,
@@ -51,7 +50,6 @@ import type {
 } from './types.ts';
 
 const OPTION_IDS: readonly OptionId[] = ['A', 'B', 'C'];
-const ROLES = new Set(OFFICIAL_STAFF.map((profile) => profile.role));
 
 export function createGame(seed: number, rules: Rules): GameState {
   if (!isSeed(seed)) throw new EngineError('invalidSeed', `种子必须是 32 位无符号整数，收到 ${seed}`);
@@ -115,24 +113,20 @@ function requireEmployee(game: GameState, id: StaffId) {
   return findEmployee(game, id) ?? fail('notEmployed', `${id} 不在职`);
 }
 
-function isValidExternal(profile: StaffProfile | undefined, id: StaffId): profile is StaffProfile {
-  if (!profile || profile.id !== id || profile.external !== true || officialProfile(id) || !ROLES.has(profile.role)) return false;
-  const attrs: Partial<Record<Attr, unknown>> = profile.attrs ?? {};
-  const attrsValid = ATTRS.every((attr) => {
-    const value = attrs[attr];
-    return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 10;
-  });
-  return attrsValid && Number.isFinite(profile.dailyRate) && profile.dailyRate > 0;
-}
+/** 外部员工的 id 就是它的 uAgents 地址（PRD 11.1），不会与官方员工或复盘官的 id 相撞。 */
+const AGENT_ADDRESS = /^agent1q[0-9a-z]+$/;
 
+/**
+ * 官方员工按数据表雇佣。外部员工的属性和日费率等于所选岗位的官方员工（PRD 11.1）：
+ * 日志里只读岗位，不读任何属性或日费率，伪造的日志改不了外部员工的数值。
+ */
 function resolveProfile(game: GameState, spec: HireSpec): StaffProfile {
   const official = officialProfile(spec.staffId);
   if (official) return official;
   if (!RULE_FEATURES[game.rules].externals) fail('notInRules', `${game.rules} 规则不开放外部员工`);
-  const profile = spec.profile;
-  if (!isValidExternal(profile, spec.staffId)) fail('invalidProfile', `外部员工 ${spec.staffId} 的档案无效`);
-  const { ENG, UX, GRO, RES } = profile.attrs;
-  return { id: profile.id, role: profile.role, attrs: { ENG, UX, GRO, RES }, dailyRate: profile.dailyRate, external: true };
+  const template = OFFICIAL_STAFF.find((profile) => profile.role === spec.role);
+  if (!template || !AGENT_ADDRESS.test(spec.staffId)) fail('invalidProfile', `外部员工 ${spec.staffId} 的地址或岗位无效`);
+  return { ...template, id: spec.staffId, external: true };
 }
 
 function hire(game: GameState, spec: HireSpec, free: boolean): void {

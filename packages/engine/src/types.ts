@@ -94,8 +94,8 @@ export type UltimatumChoice = 'raise' | 'mediate' | 'release';
 
 export interface HireSpec {
   readonly staffId: StaffId;
-  /** 外部员工必须带档案；官方员工从数据表读取。 */
-  readonly profile?: StaffProfile;
+  /** 外部员工必须带所选岗位，属性和日费率按该岗位的官方员工继承；官方员工从数据表读取。 */
+  readonly role?: RoleId;
 }
 
 export type Action =

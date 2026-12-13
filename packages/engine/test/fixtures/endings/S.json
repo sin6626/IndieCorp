@@ -1,0 +1,280 @@
+{
+ "ending": "S",
+ "endingDay": 30,
+ "rules": "v2",
+ "seed": 24,
+ "source": "packages/engine/scripts/bots.ts 的 expert 策略，开局 mira + blaze",
+ "final": {
+  "cash": 1656.529209157121,
+  "mrr": 13115.954501922904,
+  "nps": 56.43125920751542,
+  "onlineHeadcount": 8,
+  "profitable": true
+ },
+ "log": [
+  {
+   "type": "hire",
+   "staffId": "mira",
+   "seq": 0,
+   "day": 1
+  },
+  {
+   "type": "hire",
+   "staffId": "blaze",
+   "seq": 1,
+   "day": 1
+  },
+  {
+   "type": "decide",
+   "option": "B",
+   "seq": 2,
+   "day": 1
+  },
+  {
+   "type": "endDay",
+   "seq": 3,
+   "day": 1
+  },
+  {
+   "type": "endDay",
+   "seq": 4,
+   "day": 2
+  },
+  {
+   "type": "endDay",
+   "seq": 5,
+   "day": 3
+  },
+  {
+   "type": "decide",
+   "option": "A",
+   "seq": 6,
+   "day": 4
+  },
+  {
+   "type": "endDay",
+   "seq": 7,
+   "day": 4
+  },
+  {
+   "type": "endDay",
+   "seq": 8,
+   "day": 5
+  },
+  {
+   "type": "endDay",
+   "seq": 9,
+   "day": 6
+  },
+  {
+   "type": "decide",
+   "option": "B",
+   "seq": 10,
+   "day": 7
+  },
+  {
+   "type": "endDay",
+   "seq": 11,
+   "day": 7
+  },
+  {
+   "type": "hire",
+   "staffId": "pip",
+   "seq": 12,
+   "day": 8
+  },
+  {
+   "type": "hire",
+   "staffId": "juno",
+   "seq": 13,
+   "day": 8
+  },
+  {
+   "type": "endDay",
+   "seq": 14,
+   "day": 8
+  },
+  {
+   "type": "endDay",
+   "seq": 15,
+   "day": 9
+  },
+  {
+   "type": "decide",
+   "option": "B",
+   "seq": 16,
+   "day": 10
+  },
+  {
+   "type": "endDay",
+   "seq": 17,
+   "day": 10
+  },
+  {
+   "type": "endDay",
+   "seq": 18,
+   "day": 11
+  },
+  {
+   "type": "endDay",
+   "seq": 19,
+   "day": 12
+  },
+  {
+   "type": "decide",
+   "option": "A",
+   "seq": 20,
+   "day": 13
+  },
+  {
+   "type": "endDay",
+   "seq": 21,
+   "day": 13
+  },
+  {
+   "type": "endDay",
+   "seq": 22,
+   "day": 14
+  },
+  {
+   "type": "endDay",
+   "seq": 23,
+   "day": 15
+  },
+  {
+   "type": "decide",
+   "option": "B",
+   "seq": 24,
+   "day": 16
+  },
+  {
+   "type": "endDay",
+   "seq": 25,
+   "day": 16
+  },
+  {
+   "type": "hire",
+   "staffId": "rex",
+   "seq": 26,
+   "day": 17
+  },
+  {
+   "type": "hire",
+   "staffId": "nova",
+   "seq": 27,
+   "day": 17
+  },
+  {
+   "type": "endDay",
+   "seq": 28,
+   "day": 17
+  },
+  {
+   "type": "endDay",
+   "seq": 29,
+   "day": 18
+  },
+  {
+   "type": "decide",
+   "option": "B",
+   "seq": 30,
+   "day": 19
+  },
+  {
+   "type": "endDay",
+   "seq": 31,
+   "day": 19
+  },
+  {
+   "type": "endDay",
+   "seq": 32,
+   "day": 20
+  },
+  {
+   "type": "endDay",
+   "seq": 33,
+   "day": 21
+  },
+  {
+   "type": "decide",
+   "option": "A",
+   "seq": 34,
+   "day": 22
+  },
+  {
+   "type": "endDay",
+   "seq": 35,
+   "day": 22
+  },
+  {
+   "type": "hire",
+   "staffId": "lex",
+   "seq": 36,
+   "day": 23
+  },
+  {
+   "type": "hire",
+   "staffId": "atlas",
+   "seq": 37,
+   "day": 23
+  },
+  {
+   "type": "endDay",
+   "seq": 38,
+   "day": 23
+  },
+  {
+   "type": "endDay",
+   "seq": 39,
+   "day": 24
+  },
+  {
+   "type": "decide",
+   "option": "B",
+   "seq": 40,
+   "day": 25
+  },
+  {
+   "type": "endDay",
+   "seq": 41,
+   "day": 25
+  },
+  {
+   "type": "endDay",
+   "seq": 42,
+   "day": 26
+  },
+  {
+   "type": "endDay",
+   "seq": 43,
+   "day": 27
+  },
+  {
+   "type": "decide",
+   "option": "B",
+   "seq": 44,
+   "day": 28
+  },
+  {
+   "type": "chatAnswered",
+   "staffId": "blaze",
+   "seq": 45,
+   "day": 28
+  },
+  {
+   "type": "endDay",
+   "seq": 46,
+   "day": 28
+  },
+  {
+   "type": "endDay",
+   "seq": 47,
+   "day": 29
+  },
+  {
+   "type": "endDay",
+   "seq": 48,
+   "day": 30
+  }
+ ]
+}

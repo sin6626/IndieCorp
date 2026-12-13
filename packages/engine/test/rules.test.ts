@@ -146,7 +146,7 @@ test('applyAction 不修改传入的状态；非法操作抛出带状态键的 E
   rejects(start, { type: 'hire', staffId: 'atlas' }, 'wrongPhase');
   rejects(start, { type: 'endDay' }, 'wrongPhase');
   rejects(opened('v1'), { type: 'fire', staffId: 'mira' }, 'notInRules');
-  rejects(opened('v1'), { type: 'hire', staffId: 'ext', profile: external('ext').profile }, 'notInRules');
+  rejects(opened('v1'), { type: 'hire', staffId: 'agent1qext', role: 'growth' }, 'notInRules');
   rejects(opened('v1'), { type: 'hire', staffId: 'atlas' }, 'noFreeSeat');
 
   const team = opened('v2');
