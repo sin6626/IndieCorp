@@ -2,6 +2,7 @@
 export const en = {
   brand: 'Indie Corp',
   close: 'Close',
+  cancel: 'Cancel',
   languages: { label: 'Language', zh: '中文', en: 'English', ja: '日本語', ko: '한국어' },
   status: { label: 'System status' },
   home: {
@@ -53,6 +54,8 @@ export const en = {
     payroll: 'Payroll {amount}/day',
     start: 'Start',
     starting: 'Starting…',
+    persona: 'Persona',
+    author: 'Author',
   },
   interview: {
     title: 'Interview {name}',
@@ -86,6 +89,9 @@ export const en = {
     confirm: 'Confirm',
     stamped: 'Decided · D{day}',
     hireLocked: 'Hiring pauses while a key decision is open. Make the call first.',
+    retryOnce: 'Retry once',
+    skip: 'Skip',
+    skipped: 'Skipped. The option keeps its advocate and gain.',
   },
   market: {
     title: 'Talent market',
@@ -104,6 +110,8 @@ export const en = {
     noCash: 'Not enough cash for the {fee} signing fee.',
     over: 'The game is over.',
     allHired: 'Every official employee is already on your team.',
+    externals: 'Agents from outside developers',
+    offlineHint: 'This agent is offline, so it cannot be interviewed or hired right now.',
   },
   chat: {
     title: 'Chat with {name}',
@@ -153,6 +161,9 @@ export const en = {
     pending: '{count} generating',
     exported: 'Downloaded {filename}',
     replay: 'Play again',
+    firedOn: 'D{day} · fired',
+    leftOn: 'D{day} · left',
+    roast: 'Roast’s post-mortem',
   },
   play: {
     day: 'D{day}/30',
@@ -193,6 +204,21 @@ export const en = {
     assetsEmpty: 'Each key decision adds one asset here.',
     assetSaved: 'Saved',
     assetPending: 'Generating',
+  },
+  hireConfirm: {
+    title: 'Hire {name}?',
+    confirm: 'Hire',
+  },
+  fire: {
+    button: 'Fire',
+    title: 'Fire {name}?',
+    confirm: 'Fire',
+    replaceConfirm: 'Hire replacement and fire',
+    pickReplacement: 'Replacement hire',
+    done: '{name} left the team',
+    paid: 'Severance {amount} paid.',
+    replaced: '{name} joined as the replacement with no signing fee.',
+    locked: 'Firing pauses while a key decision is open. Make the call first.',
   },
   listAgent: {
     entry: 'List your uAgent',

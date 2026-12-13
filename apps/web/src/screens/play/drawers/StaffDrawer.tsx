@@ -1,25 +1,35 @@
 import type { Attr } from '@indiecorp/engine';
-import { MessageCircle } from 'lucide-react';
-import { useI18n, useRuntime } from '../../../app/runtime.tsx';
-import { formatMoney, staffName, useStore, vaultType } from '../../../core/index.ts';
-import type { GameSnapshot, MessageKey } from '../../../core/index.ts';
+import { MessageCircle, UserMinus } from 'lucide-react';
+import { useState } from 'react';
+import { useI18n, useStaffLabels } from '../../../app/runtime.tsx';
+import { fireRule, formatMoney, vaultType } from '../../../core/index.ts';
+import type { GameController, GameSnapshot, MessageKey } from '../../../core/index.ts';
 import { Button } from '../../../ui/Button.tsx';
 import { MoodMeter } from '../../../ui/MoodMeter.tsx';
+import { Tooltip } from '../../../ui/Tooltip.tsx';
 import { AgentLink } from './AgentLink.tsx';
+import { ExternalMeta, externalListings, OfflineNote, VerifiedBadge } from './External.tsx';
+import { FireDialog } from './FireDialog.tsx';
 
 const ATTRS: readonly Attr[] = ['ENG', 'UX', 'GRO', 'RES'];
 const ATTR_MAX = 10;
 
-/** 员工详情：完整档案、Agentverse 资料页、心情，以及本局的发言、资产和私聊摘要；底部直达私聊。 */
-export function StaffDrawer({ snapshot, staffId, onChat }: { snapshot: GameSnapshot; staffId: string; onChat: () => void }) {
+/**
+ * 员工详情：完整档案、Agentverse 资料页、心情，以及本局的发言、资产和私聊摘要；底部直达私聊和解雇（v2）。
+ * 外部员工显示徽章、作者与域名和一句话人设（没有性格与特殊能力），失联时写「{姓名} 的 uAgent 未响应 · Ns」。
+ */
+export function StaffDrawer({ snapshot, controller, staffId, onChat, onFired }: { snapshot: GameSnapshot; controller: GameController; staffId: string; onChat: () => void; onFired: () => void }) {
   const { t } = useI18n();
-  const market = useStore(useRuntime().market);
+  const labels = useStaffLabels();
+  const [firing, setFiring] = useState(false);
   const { state, texts } = snapshot;
   const employee = state.staff.find((item) => item.profile.id === staffId);
   if (!employee) return null;
-  const name = staffName(staffId);
+  const name = labels.name(staffId);
+  const listing = externalListings(labels.market).find((item) => item.id === staffId);
   const staff = (field: 'quirk' | 'ability') => t(`content.staff.${staffId}.${field}` as MessageKey);
-  const joined = state.log.find((entry) => entry.type === 'hire' && entry.staffId === staffId)?.day ?? 1;
+  // 入职日：雇佣日志，或补招（和解雇同一条日志）；初创员工是 D1。
+  const joined = state.log.find((entry) => (entry.type === 'hire' && entry.staffId === staffId) || (entry.type === 'fire' && entry.replacement?.staffId === staffId))?.day ?? 1;
   const own = texts.filter((entry) => entry.agentId === staffId && entry.status === 'arrived');
   const stances = own.filter((entry) => entry.kind === 'stance').length;
   const chats = own.filter((entry) => entry.kind === 'chat').length;
@@ -28,11 +38,17 @@ export function StaffDrawer({ snapshot, staffId, onChat }: { snapshot: GameSnaps
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1 text-small text-ink-2">
-        <AgentLink address={market.agents[staffId]?.address} name={name} />
+        {employee.profile.external && (
+          <span className="self-start">
+            <VerifiedBadge />
+          </span>
+        )}
+        <AgentLink address={labels.address(staffId)} name={name} />
         <p>
           {t('ui.lineup.perDay', { amount: formatMoney(employee.dailyRate) })} · {t('ui.staff.joined', { day: joined })} ·{' '}
           <span className={employee.offline ? 'text-warn' : undefined}>{t(employee.offline ? 'ui.play.offline' : 'ui.play.onDuty')}</span>
         </p>
+        <OfflineNote snapshot={snapshot} staffId={staffId} name={name} />
       </div>
       <MoodMeter label={t('ui.play.mood')} value={employee.mood} lowLabel={t('ui.play.moodLow')} />
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
@@ -48,16 +64,33 @@ export function StaffDrawer({ snapshot, staffId, onChat }: { snapshot: GameSnaps
           </div>
         ))}
       </dl>
-      <dl className="flex flex-col gap-2">
-        <div>
-          <dt className="text-meta text-ink-3">{t('ui.lineup.quirk')}</dt>
-          <dd className="text-small text-ink-2">{staff('quirk')}</dd>
-        </div>
-        <div>
-          <dt className="text-meta text-ink-3">{t('ui.lineup.ability')}</dt>
-          <dd className="text-small text-ink-2">{staff('ability')}</dd>
-        </div>
-      </dl>
+      {employee.profile.external ? (
+        <dl className="flex flex-col gap-2">
+          <div>
+            <dt className="text-meta text-ink-3">{t('ui.lineup.persona')}</dt>
+            <dd className="text-small wrap-break-word text-ink-2">{listing?.persona ?? '—'}</dd>
+          </div>
+          {listing && (
+            <div>
+              <dt className="text-meta text-ink-3">{t('ui.lineup.author')}</dt>
+              <dd>
+                <ExternalMeta listing={listing} status={false} />
+              </dd>
+            </div>
+          )}
+        </dl>
+      ) : (
+        <dl className="flex flex-col gap-2">
+          <div>
+            <dt className="text-meta text-ink-3">{t('ui.lineup.quirk')}</dt>
+            <dd className="text-small text-ink-2">{staff('quirk')}</dd>
+          </div>
+          <div>
+            <dt className="text-meta text-ink-3">{t('ui.lineup.ability')}</dt>
+            <dd className="text-small text-ink-2">{staff('ability')}</dd>
+          </div>
+        </dl>
+      )}
       <section aria-labelledby="staff-contributions" className="flex flex-col gap-2">
         <h3 id="staff-contributions" className="text-emph font-medium text-ink-1">
           {t('ui.staff.contributions')}
@@ -86,10 +119,33 @@ export function StaffDrawer({ snapshot, staffId, onChat }: { snapshot: GameSnaps
           ))}
         </ul>
       </section>
-      <Button variant="primary" onClick={onChat} className="self-start">
-        <MessageCircle aria-hidden />
-        {t('ui.staff.chat')}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="primary" onClick={onChat}>
+          <MessageCircle aria-hidden />
+          {t('ui.staff.chat')}
+        </Button>
+        {state.rules !== 'v1' && <FireButton snapshot={snapshot} staffId={staffId} onClick={() => setFiring(true)} />}
+      </div>
+      <FireDialog snapshot={snapshot} controller={controller} staffId={staffId} open={firing} onOpenChange={setFiring} onFired={onFired} />
+    </div>
+  );
+}
+
+/** 不能解雇时按钮不可用，原因写在 Tooltip 里，同时写在按钮下方（触屏没有悬停，护栏 14）。 */
+function FireButton({ snapshot, staffId, onClick }: { snapshot: GameSnapshot; staffId: string; onClick: () => void }) {
+  const { t } = useI18n();
+  const rule = fireRule(snapshot.state, staffId);
+  const reason = rule.allowed ? null : snapshot.state.phase === 'decision' ? t('ui.fire.locked') : rule.reason && t(rule.reason);
+  const button = (
+    <Button data-anchor="fire" disabled={!rule.allowed} focusableWhenDisabled onClick={onClick}>
+      <UserMinus aria-hidden />
+      {t('ui.fire.button')}
+    </Button>
+  );
+  return (
+    <div className="flex flex-col gap-1">
+      {reason ? <Tooltip content={reason}>{button}</Tooltip> : button}
+      {reason && <p className="max-w-60 text-meta text-ink-2">{reason}</p>}
     </div>
   );
 }

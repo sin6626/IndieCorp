@@ -4,11 +4,11 @@ import { Download, RotateCcw, TriangleAlert } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { productName, useI18n, useRuntime } from '../../app/runtime.tsx';
+import { productName, useI18n, useRuntime, useStaffLabels } from '../../app/runtime.tsx';
 import type { Play } from '../../app/runtime.tsx';
 import { TopBar } from '../../app/TopBar.tsx';
-import { exportMarkdown, formatMoney, staffName, useGame, useStore, vaultEntries } from '../../core/index.ts';
-import type { GameController, MessageKey } from '../../core/index.ts';
+import { ROAST_ID, exportMarkdown, formatMoney, teamChanges, useGame, useStore, vaultEntries } from '../../core/index.ts';
+import type { GameController } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { cx } from '../../ui/cx.ts';
 import { LineChart } from '../../ui/chart/LineChart.tsx';
@@ -18,19 +18,22 @@ import { toast } from '../../ui/Toast.tsx';
 import { LABEL_KEY, METRICS, metricChart } from '../play/ledger/LedgerPanel.tsx';
 import type { Metric } from '../play/ledger/LedgerPanel.tsx';
 import { AgentLink } from '../play/drawers/AgentLink.tsx';
+import { RoastSection } from './RoastSection.tsx';
 
 /** UI 3.4 等级章配色：S accent，A profit，B ink-1，C 与存活未达标 ink-3，F1/F2/F3 loss。 */
 const GRADE_TONE: Record<EndingCode, NonNullable<StampProps['tone']>> = { S: 'accent', A: 'profit', B: 'ink', C: 'muted', F1: 'loss', F2: 'loss', F3: 'loss', survived: 'muted' };
 
 /**
- * v1 结局页（PRD 6.9、10.3）：等级章盖下，结局名与触发条件淡入；4 格终局指标即下方 30 天曲线的 Tabs（UI 2.3）；
- * 团队与变动（每人带 uAgent 地址）；「导出 Markdown」旁常驻生成中资产数量；本地种子局写明不可上榜；「再来一局」回首页。
+ * 结局页（PRD 6.9、10.3）：7 种等级章盖下，结局名与触发条件淡入；4 格终局指标即下方 30 天曲线的 Tabs（UI 2.3）；
+ * 团队与变动（全部雇佣、解雇和离职，每人带 uAgent 地址）；「导出 Markdown」旁常驻生成中资产数量；本地种子局写明不可上榜；「再来一局」回首页。
+ * v2 起按钮组下方是复盘官区：结局页先显示，复盘到达后再填入，按钮坐标不受影响。
  */
 export function EndingScreen({ play, controller }: { play: Play; controller: GameController }) {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const runtime = useRuntime();
   const market = useStore(runtime.market);
+  const labels = useStaffLabels();
   const snapshot = useGame(controller);
   const { statusKey } = useStore(play.session);
   const [metric, setMetric] = useState<Metric>('mrr');
@@ -58,7 +61,11 @@ export function EndingScreen({ play, controller }: { play: Play; controller: Gam
       ? [t('ui.ending.profitStatus'), `${t('content.ledger.profitable')} ▲`, 'text-profit']
       : [t('ui.ending.profitStatus'), t('content.ledger.notProfitable'), 'text-ink-2'],
   ];
-  const hires = state.log.flatMap((entry) => (entry.type === 'hire' ? [{ day: entry.day, staffId: entry.staffId }] : []));
+  const changes = teamChanges(state);
+  // 外部员工的岗位：在职的读档案，已离开的从雇佣日志里找（补招和雇佣一样带岗位）；官方员工按 id。
+  const hiredAs = state.log.flatMap((entry) => (entry.type === 'hire' ? [entry] : entry.type === 'fire' && entry.replacement ? [entry.replacement] : []));
+  const roleOf = (id: string) => state.staff.find((employee) => employee.profile.id === id)?.profile.role ?? hiredAs.find((spec) => spec.staffId === id)?.role;
+  const CHANGE_LABEL = { hired: 'ui.ending.hiredOn', fired: 'ui.ending.firedOn', left: 'ui.ending.leftOn' } as const;
 
   const download = () => {
     const { filename, content } = exportMarkdown(snapshot, lang, new Date(), market.agents);
@@ -140,15 +147,15 @@ export function EndingScreen({ play, controller }: { play: Play; controller: Gam
             {t('ui.ending.team')}
           </h2>
           <ul className="flex max-w-180 flex-col divide-y divide-rule border-y border-rule">
-            {hires.map(({ day, staffId }) => (
-              <li key={staffId} className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-                <span className="font-mono text-meta whitespace-nowrap text-ink-3">{t('ui.ending.hiredOn', { day })}</span>
-                <span className="min-w-0">
-                  <span className="text-emph font-medium text-ink-1">{staffName(staffId)}</span>
-                  <span className="text-small text-ink-2"> · {t(`content.staff.${staffId}.role` as MessageKey)}</span>
+            {changes.map(({ day, change, staffId }, index) => (
+              <li key={`${index}-${staffId}`} data-change={change} className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 py-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+                <span className={cx('font-mono text-meta whitespace-nowrap', change === 'hired' ? 'text-ink-3' : 'text-loss')}>{t(CHANGE_LABEL[change], { day })}</span>
+                <span className="min-w-0 wrap-break-word">
+                  <span className="text-emph font-medium text-ink-1">{labels.name(staffId)}</span>
+                  <span className="text-small text-ink-2"> · {labels.role(staffId, roleOf(staffId))}</span>
                 </span>
                 <span className="col-start-2 sm:col-start-auto">
-                  <AgentLink address={market.agents[staffId]?.address} name={staffName(staffId)} />
+                  <AgentLink address={labels.address(staffId)} name={labels.name(staffId)} />
                 </span>
               </li>
             ))}
@@ -160,7 +167,8 @@ export function EndingScreen({ play, controller }: { play: Play; controller: Gam
             <Download aria-hidden />
             {t('ui.ending.export')}
           </Button>
-          <span data-anchor="pending" className="min-w-[6ch] text-small text-ink-2">
+          {/* 计数位定宽（最长是英文「10 generating」）：资产陆续到达、计数变化时，「再来一局」不左右挪动。 */}
+          <span data-anchor="pending" className="w-28 shrink-0 text-small whitespace-nowrap text-ink-2 tabular-nums">
             {pending > 0 ? t('ui.ending.pending', { count: pending }) : ''}
           </span>
           <Button onClick={() => navigate('/')} className="min-w-32">
@@ -168,6 +176,8 @@ export function EndingScreen({ play, controller }: { play: Play; controller: Gam
             {t('ui.ending.replay')}
           </Button>
         </div>
+
+        {state.rules !== 'v1' && <RoastSection entry={texts.find((entry) => entry.id === ROAST_ID)} onRetry={() => play.flows.retry(ROAST_ID)} />}
       </main>
     </>
   );

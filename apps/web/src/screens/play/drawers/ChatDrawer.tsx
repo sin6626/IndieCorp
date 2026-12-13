@@ -1,9 +1,9 @@
 import { stageOf } from '@indiecorp/engine';
 import { CircleAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { useI18n, useRuntime } from '../../../app/runtime.tsx';
+import { useI18n, useRuntime, useStaffLabels } from '../../../app/runtime.tsx';
 import type { Play } from '../../../app/runtime.tsx';
-import { entryId, staffName, useStore } from '../../../core/index.ts';
+import { entryId, useStore } from '../../../core/index.ts';
 import type { AiEntry, GameSnapshot } from '../../../core/index.ts';
 import { Button } from '../../../ui/Button.tsx';
 import { Field } from '../../../ui/Field.tsx';
@@ -24,7 +24,7 @@ export function ChatDrawer({ play, snapshot, staffId }: { play: Play; snapshot: 
   const [question, setQuestion] = useState('');
   const end = useRef<HTMLDivElement>(null);
   const { state, derived, texts } = snapshot;
-  const name = staffName(staffId);
+  const name = useStaffLabels().name(staffId);
   const employee = state.staff.find((item) => item.profile.id === staffId);
   const inFlight = texts.filter((entry) => entry.kind === 'chat' && entry.status === 'pending' && stageOf(entry.day) === derived.stage).length;
   const left = Math.max(0, derived.chatsLeft - inFlight);

@@ -504,7 +504,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
   - 自查：按 0.3 执行，覆盖通过和 6 种失败原因的显示。
   - 验收：步骤表高度不随失败原因长短变化。
 
-- [ ] **N24** `[UI]` 外部人才卡、失联与解雇、决策卡失联位、阵容页外部员工、完整结局页
+- [x] **N24** `[UI]` 外部人才卡、失联与解雇、决策卡失联位、阵容页外部员工、完整结局页
   - 合并自：T37、T38。落实 R15。diff 超过 1,500 行时按「人才与团队」和「决策卡与结局页」分两次交审。
   - 范围：`apps/web/src/screens/play/drawers/**`、`apps/web/src/screens/play/team/**`、`apps/web/src/screens/play/decision/**`、`apps/web/src/screens/lineup/**`、`apps/web/src/screens/ending/**`、`apps/web/src/i18n/ui/**`。
   - 设计依据：UI 2.2「状态符号贴在数字旁」、2.6「破坏性操作只给按钮加确认框」、3.4 `warn`、`verified` 与「等级章配色」、3.8「雇佣 / 离开」「结局揭晓」。

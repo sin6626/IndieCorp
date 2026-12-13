@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useI18n, useRuntime } from '../../../app/runtime.tsx';
+import { useI18n, useRuntime, useStaffLabels } from '../../../app/runtime.tsx';
 import type { Play } from '../../../app/runtime.tsx';
-import { staffName, useStore } from '../../../core/index.ts';
-import type { GameController, GameSnapshot, MessageKey } from '../../../core/index.ts';
+import { useStore } from '../../../core/index.ts';
+import type { GameController, GameSnapshot } from '../../../core/index.ts';
 import { Drawer } from '../../../ui/Drawer.tsx';
 import { InterviewDrawer } from '../../lineup/InterviewDrawer.tsx';
 import { ChatDrawer } from './ChatDrawer.tsx';
@@ -30,6 +30,7 @@ export function Drawers({ play, controller, snapshot, panels }: { play: Play; co
   const { t } = useI18n();
   const runtime = useRuntime();
   const market = useStore(runtime.market);
+  const labels = useStaffLabels();
   const [interview, setInterview] = useState<{ staffId: string; open: boolean } | null>(null);
   const open = panels.current?.open ?? false;
   const panel = panels.current?.panel;
@@ -40,13 +41,18 @@ export function Drawers({ play, controller, snapshot, panels }: { play: Play; co
     void runtime.market.load();
     return () => controller.closePanel();
   }, [open, controller, runtime.market]);
+  // 外部 Agent 会上架、下架、变在线状态（PRD 11.3）：每次打开人才市场都重拉，刷新期间保留旧列表。
+  const marketShown = open && panel?.kind === 'market';
+  useEffect(() => {
+    if (marketShown) void runtime.market.refresh();
+  }, [marketShown, runtime.market]);
 
   const shown = (kind: Panel['kind']) => open && panel?.kind === kind;
   const onOpenChange = (next: boolean) => {
     if (!next) panels.hide();
   };
   const staffId = panel && 'staffId' in panel ? panel.staffId : null;
-  const role = staffId ? t(`content.staff.${staffId}.role` as MessageKey) : '';
+  const role = staffId ? labels.role(staffId, snapshot.state.staff.find((employee) => employee.profile.id === staffId)?.profile.role) : '';
 
   return (
     <>
@@ -59,14 +65,22 @@ export function Drawers({ play, controller, snapshot, panels }: { play: Play; co
       <Drawer
         open={shown('chat')}
         onOpenChange={onOpenChange}
-        title={staffId ? t('ui.chat.title', { name: staffName(staffId) }) : ''}
+        title={staffId ? t('ui.chat.title', { name: labels.name(staffId) }) : ''}
         description={t('ui.chat.description')}
         closeLabel={t('ui.close')}
       >
         {panel?.kind === 'chat' && <ChatDrawer key={panel.staffId} play={play} snapshot={snapshot} staffId={panel.staffId} />}
       </Drawer>
-      <Drawer open={shown('staff')} onOpenChange={onOpenChange} title={staffId ? staffName(staffId) : ''} description={role} closeLabel={t('ui.close')}>
-        {panel?.kind === 'staff' && <StaffDrawer snapshot={snapshot} staffId={panel.staffId} onChat={() => panels.show({ kind: 'chat', staffId: panel.staffId })} />}
+      <Drawer open={shown('staff')} onOpenChange={onOpenChange} title={staffId ? labels.name(staffId) : ''} description={role} closeLabel={t('ui.close')}>
+        {panel?.kind === 'staff' && (
+          <StaffDrawer
+            snapshot={snapshot}
+            controller={controller}
+            staffId={panel.staffId}
+            onChat={() => panels.show({ kind: 'chat', staffId: panel.staffId })}
+            onFired={panels.hide}
+          />
+        )}
       </Drawer>
       <InterviewDrawer
         play={play}

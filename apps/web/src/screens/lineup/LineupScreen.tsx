@@ -1,13 +1,16 @@
 import { OFFICIAL_STAFF, STAFFING } from '@indiecorp/engine';
+import type { StaffProfile } from '@indiecorp/engine';
 import { ArrowLeft, TriangleAlert } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { productName, useI18n, usePlays, useRuntime } from '../../app/runtime.tsx';
+import { productName, useI18n, usePlays, useRuntime, useStaffLabels } from '../../app/runtime.tsx';
 import type { Play } from '../../app/runtime.tsx';
 import { TopBar } from '../../app/TopBar.tsx';
-import { entryId, formatMoney, staffName, useStore } from '../../core/index.ts';
+import { entryId, formatMoney, hireSpec, useStore } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
+import { ExternalHireDialog, externalListings, externalProfile } from '../play/drawers/External.tsx';
+import type { ExternalListing } from '../play/drawers/External.tsx';
 import { InterviewDrawer } from './InterviewDrawer.tsx';
 import { TalentCard } from './TalentCard.tsx';
 
@@ -21,32 +24,47 @@ export function LineupScreen({ play }: { play: Play }) {
   const plays = usePlays();
   const { t } = useI18n();
   const navigate = useNavigate();
-  const market = useStore(runtime.market);
+  const labels = useStaffLabels();
   const { interviews } = useStore(play.flows);
   const { statusKey } = useStore(play.session);
   const [selected, setSelected] = useState(RECOMMENDED);
   const [drawer, setDrawer] = useState<{ staffId: string; open: boolean } | null>(null);
   const [starting, setStarting] = useState(false);
+  const [confirming, setConfirming] = useState<{ listing: ExternalListing; open: boolean } | null>(null);
 
+  // 进阵容页就重拉人才市场：外部 Agent 会上架、下架、变在线状态（PRD 11.3）；刷新期间保留旧列表。
   useEffect(() => {
-    void runtime.market.load();
+    void runtime.market.refresh();
   }, [runtime.market]);
 
+  // PRD 4.3：开局可以选官方员工，也可以选人才市场里可雇佣的外部员工（离线的灰显，不能选）。
+  const externals = externalListings(labels.market);
+  const candidates: { profile: StaffProfile; listing?: ExternalListing }[] = [
+    ...OFFICIAL_STAFF.map((profile) => ({ profile, listing: undefined })),
+    ...externals.map((listing) => ({ profile: externalProfile(listing), listing })),
+  ];
   // 按人才市场顺序入职，同一组人每次开局顺序一致。
-  const team = OFFICIAL_STAFF.filter((profile) => selected.includes(profile.id));
+  const team = candidates.filter(({ profile }) => selected.includes(profile.id)).map(({ profile }) => profile);
   const weakGrowth = team.length === SEATS && team.reduce((sum, profile) => sum + profile.attrs.GRO, 0) < GROWTH_FLOOR;
   const payroll = team.reduce((sum, profile) => sum + profile.dailyRate, 0);
   const interviewOf = (staffId: string) => interviews.find((entry) => entry.id === entryId.interview(staffId));
 
   const toggle = (staffId: string) =>
     setSelected((current) => (current.includes(staffId) ? current.filter((id) => id !== staffId) : current.length < SEATS ? [...current, staffId] : current));
+  // 选外部员工前先确认：点子和提问会发送给该 Agent 的开发者（PRD 11.3）；取消选择不用确认。
+  const choose = (staffId: string, listing: ExternalListing | undefined) =>
+    listing && !selected.includes(staffId) ? setConfirming({ listing, open: true }) : toggle(staffId);
   const openInterview = (staffId: string) => {
     if (interviewOf(staffId)?.status === 'failed') play.flows.retry(entryId.interview(staffId));
     setDrawer({ staffId, open: true });
   };
   const start = () => {
     setStarting(true);
-    void plays.start(team.map((profile) => profile.id)).finally(() => setStarting(false));
+    const specs = team.map((profile) => {
+      const listing = externals.find((item) => item.id === profile.id);
+      return listing ? hireSpec(listing) : profile.id;
+    });
+    void plays.start(specs).finally(() => setStarting(false));
   };
 
   return (
@@ -68,16 +86,17 @@ export function LineupScreen({ play }: { play: Play }) {
         </header>
 
         <section aria-label={t('ui.lineup.team')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {OFFICIAL_STAFF.map((profile) => (
+          {candidates.map(({ profile, listing }) => (
             <TalentCard
               key={profile.id}
               profile={profile}
-              listing={market.agents[profile.id]}
+              listing={listing ?? labels.market[profile.id]}
+              external={listing}
               recommended={RECOMMENDED.includes(profile.id)}
               selected={selected.includes(profile.id)}
               full={selected.length >= SEATS}
               interview={interviewOf(profile.id)}
-              onToggle={() => toggle(profile.id)}
+              onToggle={() => choose(profile.id, listing)}
               onInterview={() => openInterview(profile.id)}
             />
           ))}
@@ -101,7 +120,7 @@ export function LineupScreen({ play }: { play: Play }) {
                 {t('ui.lineup.picked', { count: team.length })}
                 {team.length > 0 && ` · ${t('ui.lineup.payroll', { amount: formatMoney(payroll) })}`}
               </p>
-              <p className="truncate text-meta text-ink-2">{team.map((profile) => staffName(profile.id)).join(' + ') || '—'}</p>
+              <p className="truncate text-meta text-ink-2">{team.map((profile) => labels.name(profile.id)).join(' + ') || '—'}</p>
             </div>
             <Button variant="primary" disabled={team.length !== SEATS || starting} onClick={start} className="min-w-32 sm:min-w-44">
               {t(starting ? 'ui.lineup.starting' : 'ui.lineup.start')}
@@ -115,7 +134,13 @@ export function LineupScreen({ play }: { play: Play }) {
         staffId={drawer?.staffId ?? null}
         open={drawer?.open ?? false}
         onOpenChange={(open) => setDrawer((current) => current && { ...current, open })}
-        address={drawer ? market.agents[drawer.staffId]?.address : undefined}
+        address={drawer ? labels.market[drawer.staffId]?.address : undefined}
+      />
+      <ExternalHireDialog
+        name={confirming?.listing.name ?? ''}
+        open={confirming?.open ?? false}
+        onOpenChange={(open) => setConfirming((value) => value && { ...value, open })}
+        onConfirm={() => confirming && toggle(confirming.listing.id)}
       />
     </>
   );

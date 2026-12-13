@@ -1,14 +1,17 @@
 import { OFFICIAL_STAFF, STAFFING } from '@indiecorp/engine';
-import type { Attr } from '@indiecorp/engine';
+import type { Attr, StaffProfile } from '@indiecorp/engine';
 import { Lock, LockOpen } from 'lucide-react';
-import { useI18n, useRuntime } from '../../../app/runtime.tsx';
+import { useState } from 'react';
+import { useI18n, useStaffLabels } from '../../../app/runtime.tsx';
 import type { Play } from '../../../app/runtime.tsx';
-import { entryId, formatMoney, staffName, useStore } from '../../../core/index.ts';
-import type { GameController, GameSnapshot, MessageKey } from '../../../core/index.ts';
+import { entryId, formatMoney, hireSpec, useStore } from '../../../core/index.ts';
+import type { GameController, GameSnapshot } from '../../../core/index.ts';
 import { Button } from '../../../ui/Button.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { toast } from '../../../ui/Toast.tsx';
 import { AgentLink } from './AgentLink.tsx';
+import { ExternalHireDialog, externalListings, ExternalMeta, externalProfile, VerifiedBadge } from './External.tsx';
+import type { ExternalListing } from './External.tsx';
 
 const ATTRS: readonly Attr[] = ['ENG', 'UX', 'GRO', 'RES'];
 const INTERVIEW_LABEL = {
@@ -18,32 +21,44 @@ const INTERVIEW_LABEL = {
   arrived: 'ui.lineup.interviewed',
 } as const;
 
+type Candidate = { profile: StaffProfile; listing?: ExternalListing };
+
 /**
- * 人才市场（PRD 6.7、7.1）：工位档位（已解锁 / 「MRR ≥ $3,000 解锁」，未解锁的档位衬一条 MRR 进度比例条）和全部未雇佣的官方员工。
- * 雇佣付 1 天日费率的签约费；不能雇时按钮不可用，原因写在按钮下方（触屏也看得到）。
+ * 人才市场（PRD 6.7、7.1、11.3）：工位档位（已解锁 / 「MRR ≥ $3,000 解锁」，未解锁的档位衬一条 MRR 进度比例条），
+ * 全部未雇佣的官方员工，以及已通过握手验证的外部 Agent。
+ * 雇佣付 1 天日费率的签约费；不能雇时按钮不可用，原因写在按钮下方（触屏也看得到）。外部员工先弹隐私确认框；离线的灰显，不可面试和雇佣。
  */
 export function MarketDrawer({ play, controller, snapshot, onInterview }: { play: Play; controller: GameController; snapshot: GameSnapshot; onInterview: (staffId: string) => void }) {
   const { t } = useI18n();
-  const market = useStore(useRuntime().market);
+  const labels = useStaffLabels();
   const { interviews } = useStore(play.flows);
+  const [confirming, setConfirming] = useState<{ listing: ExternalListing; open: boolean } | null>(null);
   const { state } = snapshot;
   const free = state.seatCap - state.staff.length;
-  const candidates = OFFICIAL_STAFF.filter((profile) => !state.staff.some((employee) => employee.profile.id === profile.id) && !state.departed.includes(profile.id));
+  const available = (id: string) => !state.staff.some((employee) => employee.profile.id === id) && !state.departed.includes(id);
+  const candidates: Candidate[] = [
+    ...OFFICIAL_STAFF.filter((profile) => available(profile.id)).map((profile) => ({ profile })),
+    ...externalListings(labels.market)
+      .filter((listing) => available(listing.id))
+      .map((listing) => ({ profile: externalProfile(listing), listing })),
+  ];
   const tiers = [...STAFFING.seatTiers].reverse();
-  const blocked = (fee: number) =>
+  const blocked = (fee: number, listing: ExternalListing | undefined) =>
     state.phase === 'over'
       ? t('ui.market.over')
-      : state.phase !== 'open'
-        ? t('ui.decision.hireLocked')
-        : free <= 0
-          ? t('ui.market.noSeat')
-          : state.cash < fee
-            ? t('ui.market.noCash', { fee: formatMoney(fee) })
-            : null;
+      : listing?.status === 'offline'
+        ? t('ui.market.offlineHint')
+        : state.phase !== 'open'
+          ? t('ui.decision.hireLocked')
+          : free <= 0
+            ? t('ui.market.noSeat')
+            : state.cash < fee
+              ? t('ui.market.noCash', { fee: formatMoney(fee) })
+              : null;
 
-  const hire = (staffId: string, fee: number) => {
-    controller.act({ type: 'hire', staffId });
-    toast({ title: t('ui.market.hired', { name: staffName(staffId) }), description: t('ui.market.hiredDetail', { fee: formatMoney(fee) }), tone: 'profit' });
+  const hire = ({ profile, listing }: Candidate) => {
+    controller.act({ type: 'hire', ...(listing ? hireSpec(listing) : { staffId: profile.id }) });
+    toast({ title: t('ui.market.hired', { name: listing?.name ?? labels.name(profile.id) }), description: t('ui.market.hiredDetail', { fee: formatMoney(profile.dailyRate) }), tone: 'profit' });
   };
 
   return (
@@ -83,21 +98,25 @@ export function MarketDrawer({ play, controller, snapshot, onInterview }: { play
         </h3>
         {candidates.length === 0 && <p className="text-small text-ink-2">{t('ui.market.allHired')}</p>}
         <ul className="flex flex-col divide-y divide-rule border-y border-rule">
-          {candidates.map((profile) => {
-            const name = staffName(profile.id);
+          {candidates.map((candidate) => {
+            const { profile, listing } = candidate;
+            const name = listing?.name ?? labels.name(profile.id);
             const fee = profile.dailyRate;
-            const reason = blocked(fee);
+            const reason = blocked(fee, listing);
+            const offline = listing?.status === 'offline';
             const interview = interviews.find((entry) => entry.id === entryId.interview(profile.id));
             return (
-              <li key={profile.id} aria-label={name} className="flex flex-col gap-2 py-3">
+              <li key={profile.id} aria-label={name} data-external={listing?.status} className={cx('flex flex-col gap-2 py-3', offline && 'opacity-60')}>
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="min-w-0 truncate">
-                    <span className="text-emph font-medium text-ink-1">{name}</span>
-                    <span className="text-small text-ink-2"> · {t(`content.staff.${profile.id}.role` as MessageKey)}</span>
+                  <p className="flex min-w-0 flex-wrap items-center gap-x-2">
+                    <span className="min-w-0 truncate text-emph font-medium text-ink-1">{name}</span>
+                    {listing && <VerifiedBadge />}
+                    <span className="text-small text-ink-2">{labels.role(profile.id, profile.role)}</span>
                   </p>
                   <span className="shrink-0 text-small font-medium text-ink-1">{t('ui.lineup.perDay', { amount: formatMoney(fee) })}</span>
                 </div>
-                <AgentLink address={market.agents[profile.id]?.address} name={name} />
+                <AgentLink address={listing?.address ?? labels.market[profile.id]?.address} name={name} />
+                {listing && <ExternalMeta listing={listing} />}
                 <dl className="grid grid-cols-4 gap-2">
                   {ATTRS.map((attr) => (
                     <div key={attr} className="flex min-w-0 flex-col">
@@ -107,10 +126,15 @@ export function MarketDrawer({ play, controller, snapshot, onInterview }: { play
                   ))}
                 </dl>
                 <div className="flex gap-2">
-                  <Button onClick={() => onInterview(profile.id)} className="min-w-28">
+                  <Button disabled={offline} onClick={() => onInterview(profile.id)} className="min-w-28">
                     {t(INTERVIEW_LABEL[interview?.status ?? 'none'])}
                   </Button>
-                  <Button variant="primary" disabled={reason !== null} onClick={() => hire(profile.id, fee)} className="min-w-32">
+                  <Button
+                    variant="primary"
+                    disabled={reason !== null}
+                    onClick={() => (listing ? setConfirming({ listing, open: true }) : hire(candidate))}
+                    className="min-w-32"
+                  >
                     {t('ui.market.hire', { fee: formatMoney(fee) })}
                   </Button>
                 </div>
@@ -120,6 +144,12 @@ export function MarketDrawer({ play, controller, snapshot, onInterview }: { play
           })}
         </ul>
       </section>
+      <ExternalHireDialog
+        name={confirming?.listing.name ?? ''}
+        open={confirming?.open ?? false}
+        onOpenChange={(open) => setConfirming((value) => value && { ...value, open })}
+        onConfirm={() => confirming && hire({ profile: externalProfile(confirming.listing), listing: confirming.listing })}
+      />
     </div>
   );
 }

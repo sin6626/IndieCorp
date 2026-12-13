@@ -4,6 +4,7 @@ import type { en } from './en.ts';
 export const ko = {
   brand: 'Indie Corp',
   close: '닫기',
+  cancel: '취소',
   languages: { label: '표시 언어', zh: '中文', en: 'English', ja: '日本語', ko: '한국어' },
   status: { label: '시스템 상태' },
   home: {
@@ -55,6 +56,8 @@ export const ko = {
     payroll: '일급 합계 {amount}/일',
     start: '시작하기',
     starting: '시작하는 중…',
+    persona: '페르소나',
+    author: '작성자',
   },
   interview: {
     title: '{name} 면접',
@@ -88,6 +91,9 @@ export const ko = {
     confirm: '결정 확정',
     stamped: '결정 완료 · D{day}',
     hireLocked: '핵심 결정 중에는 채용할 수 없습니다. 먼저 결정하세요.',
+    retryOnce: '한 번 재시도',
+    skip: '건너뛰기',
+    skipped: '건너뜀. 이 선택지는 원래 지지자와 계수를 유지합니다.',
   },
   market: {
     title: '인재 마켓',
@@ -106,6 +112,8 @@ export const ko = {
     noCash: '계약금 {fee}을 낼 현금이 부족합니다.',
     over: '게임이 끝났습니다.',
     allHired: '공식 직원이 모두 팀에 있습니다.',
+    externals: '외부 개발자의 에이전트',
+    offlineHint: '이 에이전트는 오프라인이라 지금은 면접과 고용을 할 수 없습니다.',
   },
   chat: {
     title: '{name}와 1:1 대화',
@@ -155,6 +163,9 @@ export const ko = {
     pending: '{count}건 생성 중',
     exported: '{filename} 다운로드 완료',
     replay: '다시 하기',
+    firedOn: 'D{day} · 해고',
+    leftOn: 'D{day} · 퇴사',
+    roast: 'Roast 혹평 리뷰',
   },
   play: {
     day: 'D{day}/30',
@@ -195,6 +206,21 @@ export const ko = {
     assetsEmpty: '핵심 결정을 내릴 때마다 여기에 자산이 1건 늘어납니다.',
     assetSaved: '수록됨',
     assetPending: '생성 중',
+  },
+  hireConfirm: {
+    title: '{name} 고용',
+    confirm: '고용하기',
+  },
+  fire: {
+    button: '해고',
+    title: '{name} 해고',
+    confirm: '해고하기',
+    replaceConfirm: '충원 후 해고',
+    pickReplacement: '충원할 직원',
+    done: '{name} 팀을 떠났습니다',
+    paid: '퇴직금 {amount} 지급.',
+    replaced: '{name} 충원 입사, 계약금 없음.',
+    locked: '핵심 결정 중에는 해고할 수 없습니다. 먼저 결정하세요.',
   },
   listAgent: {
     entry: 'uAgent 등록',

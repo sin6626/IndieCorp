@@ -3,9 +3,9 @@ import { RadioGroup } from '@base-ui/react/radio-group';
 import type { DecisionOptionView, DecisionView, EffectDirections, OptionId } from '@indiecorp/engine';
 import { CornerDownLeft, TriangleAlert } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { productName, useI18n, useRuntime } from '../../../app/runtime.tsx';
+import { productName, useI18n, useRuntime, useStaffLabels } from '../../../app/runtime.tsx';
 import type { Play } from '../../../app/runtime.tsx';
-import { entryId, formatMoney, staffName, useStore } from '../../../core/index.ts';
+import { entryId, formatMoney } from '../../../core/index.ts';
 import type { AiEntry, GameSnapshot, MessageKey } from '../../../core/index.ts';
 import { Button } from '../../../ui/Button.tsx';
 import { cx } from '../../../ui/cx.ts';
@@ -34,7 +34,7 @@ export type DecisionCardProps = {
 export function DecisionCard({ play, snapshot, view, decided, onDecide }: DecisionCardProps) {
   const { t } = useI18n();
   const runtime = useRuntime();
-  const market = useStore(runtime.market);
+  const labels = useStaffLabels();
   const [choice, setChoice] = useState<OptionId | null>(decided);
   const group = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -87,9 +87,12 @@ export function DecisionCard({ play, snapshot, view, decided, onDecide }: Decisi
                 checked={choice === option.id}
                 decided={decided}
                 entry={snapshot.texts.find((entry) => entry.id === id)}
-                address={option.speaker ? market.agents[option.speaker]?.address : undefined}
+                name={option.speaker ? labels.name(option.speaker) : ''}
+                address={option.speaker ? labels.address(option.speaker) : undefined}
                 onSelect={() => setChoice(option.id)}
                 onRetry={() => play.flows.retry(id)}
+                onRetryOnce={() => play.flows.retryOnce(id)}
+                onSkip={() => play.flows.skip(id)}
               />
             );
           })}
@@ -123,12 +126,15 @@ type OptionRowProps = {
   checked: boolean;
   decided: OptionId | null;
   entry: AiEntry | undefined;
+  name: string;
   address: string | undefined;
   onSelect: () => void;
   onRetry: () => void;
+  onRetryOnce: () => void;
+  onSkip: () => void;
 };
 
-function OptionRow({ day, option, title, checked, decided, entry, address, onSelect, onRetry }: OptionRowProps) {
+function OptionRow({ day, option, title, checked, decided, entry, name, address, onSelect, onRetry, onRetryOnce, onSkip }: OptionRowProps) {
   const { t } = useI18n();
   const titleId = useId();
   const locked = option.disabled || decided !== null;
@@ -178,11 +184,11 @@ function OptionRow({ day, option, title, checked, decided, entry, address, onSel
           </span>
           <span>
             {option.speaker
-              ? t('content.hints.advocate', { name: staffName(option.speaker), scale })
+              ? t('content.hints.advocate', { name, scale })
               : `${t('content.hints.noAdvocate')} · ${t('ui.decision.gain', { scale })}`}
           </span>
         </div>
-        <Stance speaker={option.speaker} entry={entry} address={address} onRetry={onRetry} />
+        <Stance speaker={option.speaker} name={name} entry={entry} address={address} onRetry={onRetry} onRetryOnce={onRetryOnce} onSkip={onSkip} />
       </div>
       {decided === option.id && (
         <span className="absolute top-3 right-4 rounded-control bg-accent-soft sm:right-6">

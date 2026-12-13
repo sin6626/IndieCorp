@@ -4,6 +4,7 @@ import type { en } from './en.ts';
 export const ja = {
   brand: 'Indie Corp',
   close: '閉じる',
+  cancel: 'キャンセル',
   languages: { label: '表示言語', zh: '中文', en: 'English', ja: '日本語', ko: '한국어' },
   status: { label: 'システム状態' },
   home: {
@@ -55,6 +56,8 @@ export const ja = {
     payroll: '日給合計 {amount}/日',
     start: '開始する',
     starting: '開始中…',
+    persona: 'ペルソナ',
+    author: '作者',
   },
   interview: {
     title: '{name} を面接',
@@ -88,6 +91,9 @@ export const ja = {
     confirm: '決断する',
     stamped: '決断済み · D{day}',
     hireLocked: '重要な決断の最中は採用できません。先に決断してください。',
+    retryOnce: '1回だけ再試行',
+    skip: 'スキップ',
+    skipped: 'スキップしました。この選択肢は元の推薦者と係数のままです。',
   },
   market: {
     title: '人材マーケット',
@@ -106,6 +112,8 @@ export const ja = {
     noCash: '契約金 {fee} を払う現金が足りません。',
     over: 'ゲームは終了しました。',
     allHired: '公式社員は全員チームにいます。',
+    externals: '外部開発者のエージェント',
+    offlineHint: 'このエージェントはオフラインのため、今は面接も雇用もできません。',
   },
   chat: {
     title: '{name} と個別チャット',
@@ -155,6 +163,9 @@ export const ja = {
     pending: '{count} 件生成中',
     exported: '{filename} をダウンロードしました',
     replay: 'もう一度遊ぶ',
+    firedOn: 'D{day} · 解雇',
+    leftOn: 'D{day} · 退職',
+    roast: 'Roast の辛口レビュー',
   },
   play: {
     day: 'D{day}/30',
@@ -195,6 +206,21 @@ export const ja = {
     assetsEmpty: '重要な決断のたびに、ここへ資産が 1 件増えます。',
     assetSaved: '収録済み',
     assetPending: '生成中',
+  },
+  hireConfirm: {
+    title: '{name} を雇いますか？',
+    confirm: '雇う',
+  },
+  fire: {
+    button: '解雇',
+    title: '{name} を解雇しますか？',
+    confirm: '解雇する',
+    replaceConfirm: '補充して解雇',
+    pickReplacement: '補充する社員',
+    done: '{name} がチームを離れました',
+    paid: '退職金 {amount} を支払いました。',
+    replaced: '{name} が補充で入社しました（契約金なし）。',
+    locked: '重要な決断の最中は解雇できません。先に決めてください。',
   },
   listAgent: {
     entry: 'uAgent を掲載',

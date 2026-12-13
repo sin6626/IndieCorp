@@ -1,10 +1,10 @@
 import { STAFFING } from '@indiecorp/engine';
-import { Info, Lock, LockOpen, Store } from 'lucide-react';
+import { Info, Lock, LockOpen, Store, WifiOff } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useI18n } from '../../../app/runtime.tsx';
-import { formatMoney, staffName } from '../../../core/index.ts';
-import type { GameSnapshot, MessageKey } from '../../../core/index.ts';
+import { useI18n, useStaffLabels } from '../../../app/runtime.tsx';
+import { formatMoney } from '../../../core/index.ts';
+import type { GameSnapshot } from '../../../core/index.ts';
 import { Button } from '../../../ui/Button.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { IconButton } from '../../../ui/IconButton.tsx';
@@ -12,6 +12,7 @@ import { MoodMeter } from '../../../ui/MoodMeter.tsx';
 import { spring } from '../../../ui/motion.ts';
 import { toast } from '../../../ui/Toast.tsx';
 import { Tooltip } from '../../../ui/Tooltip.tsx';
+import { OfflineNote } from '../drawers/External.tsx';
 
 /** 私聊、员工详情、人才市场三个抽屉的入口。 */
 export type TeamActions = {
@@ -26,6 +27,7 @@ export type TeamActions = {
  */
 export function TeamPanel({ snapshot, actions = {} }: { snapshot: GameSnapshot; actions?: TeamActions }) {
   const { t } = useI18n();
+  const labels = useStaffLabels();
   const { state, derived } = snapshot;
   const free = state.seatCap - state.staff.length;
   const nextTier = [...STAFFING.seatTiers].reverse().find((tier) => tier.seats > state.seatCap);
@@ -61,8 +63,8 @@ export function TeamPanel({ snapshot, actions = {} }: { snapshot: GameSnapshot; 
       <ul className="grid border-t border-rule sm:grid-cols-2 sm:gap-x-6 md:grid-cols-1">
         {state.staff.map((employee) => {
           const id = employee.profile.id;
-          const name = staffName(id);
-          const role = t(`content.staff.${id}.role` as MessageKey);
+          const name = labels.name(id);
+          const role = labels.role(id, employee.profile.role);
           return (
             <motion.li
               key={id}
@@ -79,7 +81,11 @@ export function TeamPanel({ snapshot, actions = {} }: { snapshot: GameSnapshot; 
                 <span className="text-meta text-ink-2">
                   {' · '}
                   {t('ui.lineup.perDay', { amount: formatMoney(employee.dailyRate) })} ·{' '}
-                  <span className={employee.offline ? 'text-warn' : undefined}>{t(employee.offline ? 'ui.play.offline' : 'ui.play.onDuty')}</span>
+                  {/* 状态符号贴在文字旁（UI 2.2）：失联是 warn 色 + wifi-off 图标 + 文字，不只靠颜色。 */}
+                  <span data-status={employee.offline ? 'offline' : 'online'} className={employee.offline ? 'text-warn' : undefined}>
+                    {employee.offline && <WifiOff aria-hidden size={12} className="mr-0.5 inline align-[-1px] text-warn-mark" />}
+                    {t(employee.offline ? 'ui.play.offline' : 'ui.play.onDuty')}
+                  </span>
                 </span>
               </p>
               <div className="flex items-center gap-1">
@@ -88,8 +94,9 @@ export function TeamPanel({ snapshot, actions = {} }: { snapshot: GameSnapshot; 
                 </Button>
                 <IconButton icon={Info} label={t('ui.play.detail', { name })} onClick={() => actions.onDetail?.(id)} />
               </div>
-              <p title={role} className="col-span-2 truncate text-small text-ink-2">
-                {role}
+              {/* 失联时这一行换成「{姓名} 的 uAgent 未响应 · Ns」，行高不变，岗位在员工详情里仍可看到。 */}
+              <p title={role} className="col-span-2 flex min-w-0 truncate text-small text-ink-2">
+                {employee.offline ? <OfflineNote snapshot={snapshot} staffId={id} name={name} /> : role}
               </p>
               <div className="col-span-2">
                 <MoodMeter label={t('ui.play.mood')} value={employee.mood} lowLabel={t('ui.play.moodLow')} />

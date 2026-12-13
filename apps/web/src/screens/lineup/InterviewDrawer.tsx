@@ -1,8 +1,8 @@
 import { CircleAlert } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { productName, useI18n } from '../../app/runtime.tsx';
+import { productName, useI18n, useStaffLabels } from '../../app/runtime.tsx';
 import type { Play } from '../../app/runtime.tsx';
-import { entryId, staffName, useStore } from '../../core/index.ts';
+import { entryId, useStore } from '../../core/index.ts';
 import type { AiEntry } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Drawer } from '../../ui/Drawer.tsx';
@@ -27,11 +27,12 @@ export type InterviewDrawerProps = {
 
 export function InterviewDrawer({ play, staffId, open, onOpenChange, address }: InterviewDrawerProps) {
   const { t } = useI18n();
+  const labels = useStaffLabels();
   return (
     <Drawer
       open={open}
       onOpenChange={onOpenChange}
-      title={t('ui.interview.title', { name: staffId ? staffName(staffId) : '' })}
+      title={t('ui.interview.title', { name: staffId ? labels.name(staffId) : '' })}
       description={t('ui.interview.description')}
       closeLabel={t('ui.close')}
     >
@@ -43,6 +44,7 @@ export function InterviewDrawer({ play, staffId, open, onOpenChange, address }: 
 // 问题区和回答区都是固定尺寸：等待、失败、重试、到达只替换回答区里的内容，抽屉高度不跳（护栏 11）。
 function Interview({ play, staffId, address }: { play: Play; staffId: string; address: string | undefined }) {
   const { t } = useI18n();
+  const labels = useStaffLabels();
   const id = entryId.interview(staffId);
   const entry = useStore(play.flows).interviews.find((item) => item.id === id);
   const product = productName(play.idea, t);
@@ -84,7 +86,7 @@ function Interview({ play, staffId, address }: { play: Play; staffId: string; ad
       </Button>
       <section ref={answer} aria-label={t('ui.interview.answer')} className="flex h-72 shrink-0 flex-col gap-2 border-t border-rule pt-4">
         <div aria-live="polite" aria-busy={entry?.status === 'pending'} className="min-h-0 flex-1 overflow-y-auto text-body text-ink-1">
-          <Answer entry={entry} name={staffName(staffId)} onRetry={() => play.flows.retry(id)} />
+          <Answer entry={entry} name={labels.name(staffId)} onRetry={() => play.flows.retry(id)} />
         </div>
         {entry && <Receipt entry={entry} address={address} />}
       </section>

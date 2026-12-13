@@ -1,6 +1,7 @@
 import { createContext, use, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { AgentFlows, GameController, GameSession, clearSave, translate, useStore } from '../core/index.ts';
-import type { CoreRuntime, Idea, Lang, MessageKey, RestoreResult } from '../core/index.ts';
+import type { HireSpec, RoleId } from '@indiecorp/engine';
+import { AgentFlows, CURRENT_RULES, GameController, GameSession, ROLE_STAFF, clearSave, staffName, translate, useStore } from '../core/index.ts';
+import type { CoreRuntime, Idea, Lang, MarketListing, MessageKey, RestoreResult } from '../core/index.ts';
 
 export type SavedGame = Extract<RestoreResult, { ok: true }>['game'];
 
@@ -30,14 +31,14 @@ export class PlayStore {
     this.replace({ idea, session, flows: this.flows(session, idea), controller: null });
   }
 
-  /** 阵容页「开局」：复用面试时签发的会话；签发失败时用本地种子开局（不可上榜）。旧存档就此作废。 */
-  async start(team: readonly string[]): Promise<void> {
+  /** 阵容页「开局」：复用面试时签发的会话；签发失败时用本地种子开局（不可上榜）。旧存档就此作废。外部员工用 hireSpec() 给出地址加岗位。 */
+  async start(team: readonly (string | HireSpec)[]): Promise<void> {
     const play = this.play;
     if (!play || play.controller) return;
     const { seed, sessionId } = await play.session.start();
     if (this.play !== play) return;
     clearSave(this.runtime.storage);
-    const controller = GameController.create({ seed, rules: 'v1', sessionId, idea: play.idea, team }, this.controllerDeps());
+    const controller = GameController.create({ seed, rules: CURRENT_RULES, sessionId, idea: play.idea, team }, this.controllerDeps());
     play.flows.attach(controller);
     this.set({ ...play, controller });
   }
@@ -116,4 +117,25 @@ export function useI18n(): { lang: Lang; t: Translate; setLang: (lang: Lang) => 
 /** 产品名留空时显示当前语言的「我的产品」（PRD 4.1）。 */
 export function productName(idea: Idea, t: Translate): string {
   return idea.name || t('content.defaults.productName');
+}
+
+/**
+ * 员工的显示名与岗位。外部员工的 id 是 uAgent 地址：名字取人才市场里作者填的（市场没加载或已下架时原样显示地址），
+ * 岗位按所选岗位的官方员工显示（PRD 11.1）；导出和知识库也要传同一份 `market`。
+ */
+export function useStaffLabels() {
+  const { t } = useI18n();
+  const market = useStore(useRuntime().market).agents;
+  return {
+    market,
+    name: (id: string) => staffName(id, market),
+    /** uAgent 地址：官方员工从人才市场取（没加载时为空），外部员工的 id 本身就是地址。 */
+    address: (id: string): string | undefined => market[id]?.address ?? (id.startsWith('agent1q') ? id : undefined),
+    role: (id: string, role?: RoleId) => {
+      const listed: MarketListing | undefined = market[id];
+      const known = role ?? (listed && !listed.official ? listed.role : undefined);
+      const staff = id.startsWith('agent1q') ? known && ROLE_STAFF[known] : id;
+      return staff ? t(`content.staff.${staff}.role` as MessageKey) : '';
+    },
+  };
 }

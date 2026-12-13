@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useI18n, useRuntime } from '../../../app/runtime.tsx';
+import { useI18n, useRuntime, useStaffLabels } from '../../../app/runtime.tsx';
 import type { Play } from '../../../app/runtime.tsx';
-import { VAULT_TYPES, entryMarkdown, staffName, useStore, vaultEntries, vaultType } from '../../../core/index.ts';
+import { VAULT_TYPES, entryMarkdown, useStore, vaultEntries, vaultType } from '../../../core/index.ts';
 import type { AiEntry, GameSnapshot, VaultType } from '../../../core/index.ts';
 import { Button } from '../../../ui/Button.tsx';
 import { cx } from '../../../ui/cx.ts';
@@ -62,6 +62,8 @@ export function VaultDrawer({ play, snapshot }: { play: Play; snapshot: GameSnap
 
 function VaultEntry({ entry, onRetry }: { entry: AiEntry; onRetry: () => void }) {
   const { t, lang } = useI18n();
+  // 外部员工的作者署名与地址按人才市场写进 Markdown（与导出同一份 market）。
+  const labels = useStaffLabels();
   const market = useStore(useRuntime().market);
   const type = vaultType(entry) ?? 'chat_note';
   const incomplete = entry.status === 'arrived' && entry.structureIncomplete;
@@ -74,11 +76,11 @@ function VaultEntry({ entry, onRetry }: { entry: AiEntry; onRetry: () => void })
           ? { text: t('content.status.agent.structureIncomplete'), tone: 'border-warn-mark text-warn' }
           : { text: t('ui.play.assetSaved'), tone: 'border-rule-strong text-ink-2' };
   // 正文与「复制为 Markdown」同源：去掉标题和来源字段两段，来源由回执行展示。
-  const body = entryMarkdown(entry, lang).split('\n\n').slice(2).join('\n\n');
+  const body = entryMarkdown(entry, lang, labels.market).split('\n\n').slice(2).join('\n\n');
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(entryMarkdown(entry, lang));
+      await navigator.clipboard.writeText(entryMarkdown(entry, lang, labels.market));
       toast({ title: t('ui.vault.copied'), description: `${t(`content.assets.${type}`)} · D${entry.day}` });
     } catch {
       toast({ title: t('ui.vault.copyFailed'), tone: 'warn' });
@@ -92,7 +94,7 @@ function VaultEntry({ entry, onRetry }: { entry: AiEntry; onRetry: () => void })
           <span className="text-emph font-medium text-ink-1">{t(`content.assets.${type}`)}</span>
           <span className="text-meta text-ink-2">
             {' '}
-            · D{entry.day} · {staffName(entry.agentId)}
+            · D{entry.day} · {labels.name(entry.agentId)}
           </span>
         </p>
         <span className={cx('shrink-0 rounded-tag border px-1 text-meta', tag.tone)}>{tag.text}</span>

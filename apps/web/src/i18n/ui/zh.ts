@@ -4,6 +4,7 @@ import type { en } from './en.ts';
 export const zh = {
   brand: 'Indie Corp',
   close: '关闭',
+  cancel: '取消',
   languages: { label: '界面语言', zh: '中文', en: 'English', ja: '日本語', ko: '한국어' },
   status: { label: '系统状态' },
   home: {
@@ -56,6 +57,8 @@ export const zh = {
     payroll: '日费率合计 {amount}/天',
     start: '开局',
     starting: '开局中…',
+    persona: '人设',
+    author: '作者',
   },
   interview: {
     title: '面试 {name}',
@@ -89,6 +92,9 @@ export const zh = {
     confirm: '确认拍板',
     stamped: '已拍板 · D{day}',
     hireLocked: '关键决策进行中，先拍板再招聘。',
+    retryOnce: '重试一次',
+    skip: '跳过',
+    skipped: '已跳过：该选项保留原倡议者和倡议系数。',
   },
   market: {
     title: '人才市场',
@@ -107,6 +113,8 @@ export const zh = {
     noCash: '现金不够付 {fee} 的签约费。',
     over: '对局已结束。',
     allHired: '官方员工都已经在团队里了。',
+    externals: '外部开发者的 Agent',
+    offlineHint: '该 Agent 离线，暂时不能面试和雇佣。',
   },
   chat: {
     title: '私聊 {name}',
@@ -156,6 +164,9 @@ export const zh = {
     pending: '{count} 份生成中',
     exported: '已下载 {filename}',
     replay: '再来一局',
+    firedOn: 'D{day} · 解雇',
+    leftOn: 'D{day} · 离职',
+    roast: '复盘官 Roast',
   },
   play: {
     day: 'D{day}/30',
@@ -196,6 +207,21 @@ export const zh = {
     assetsEmpty: '每个关键决策拍板后，这里会多一份资产。',
     assetSaved: '已收录',
     assetPending: '生成中',
+  },
+  hireConfirm: {
+    title: '雇佣 {name}？',
+    confirm: '确认雇佣',
+  },
+  fire: {
+    button: '解雇',
+    title: '解雇 {name}？',
+    confirm: '确认解雇',
+    replaceConfirm: '补招并解雇',
+    pickReplacement: '补招员工',
+    done: '{name} 已离开团队',
+    paid: '已付遣散费 {amount}。',
+    replaced: '{name} 补招入职，免签约费。',
+    locked: '决策卡打开期间不能解雇，先拍板。',
   },
   listAgent: {
     entry: '挂牌你的 uAgent',

@@ -2,9 +2,9 @@ import { Tabs } from '@base-ui/react/tabs';
 import type { DailySnapshot } from '@indiecorp/engine';
 import { motion, useReducedMotion } from 'motion/react';
 import { useRef, useState } from 'react';
-import { useI18n } from '../../../app/runtime.tsx';
+import { useI18n, useStaffLabels } from '../../../app/runtime.tsx';
 import type { Translate } from '../../../app/runtime.tsx';
-import { formatMoney, staffName, vaultEntries, vaultType } from '../../../core/index.ts';
+import { formatMoney, vaultEntries, vaultType } from '../../../core/index.ts';
 import type { GameSnapshot, MessageKey } from '../../../core/index.ts';
 import { LineChart } from '../../../ui/chart/LineChart.tsx';
 import type { DayValue, LineChartProps } from '../../../ui/chart/LineChart.tsx';
@@ -137,6 +137,7 @@ function Flow({ history }: { history: readonly DailySnapshot[] }) {
 
 function Assets({ snapshot }: { snapshot: GameSnapshot }) {
   const { t } = useI18n();
+  const labels = useStaffLabels();
   const latest = vaultEntries(snapshot.texts).slice(-ASSET_ROWS).reverse();
   return (
     <div className="flex flex-col gap-2">
@@ -147,7 +148,7 @@ function Assets({ snapshot }: { snapshot: GameSnapshot }) {
           <li key={entry.id} className="grid h-7 shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 border-b border-rule text-small">
             <span className="truncate text-ink-1">{t(`content.assets.${vaultType(entry) ?? 'chat_note'}`)}</span>
             <span className="text-meta text-ink-3">
-              D{entry.day} · {staffName(entry.agentId)}
+              D{entry.day} · {labels.name(entry.agentId)}
             </span>
             <span className={cx('text-meta', entry.status === 'failed' ? 'text-loss' : 'text-ink-2')}>
               {entry.status === 'arrived'

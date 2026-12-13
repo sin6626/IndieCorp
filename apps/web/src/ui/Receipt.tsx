@@ -18,6 +18,7 @@ export function Receipt({ entry, address }: { entry: AiEntry; address?: string |
   const { lang, t } = useI18n();
   const { meta } = entry;
   const where = meta?.address ?? address;
+  const external = Boolean(meta && entry.external);
   const delivery =
     entry.status === 'failed'
       ? t('ui.receipt.undelivered')
@@ -39,20 +40,38 @@ export function Receipt({ entry, address }: { entry: AiEntry; address?: string |
       ) : (
         <span>—</span>
       )}
-      {meta && (
+      {meta && !external && (
         <>
           <Dot />
           <span>{meta.inferenceSource === 'local-sim' ? t('ui.receipt.localSim') : meta.inferenceSource}</span>
+        </>
+      )}
+      {meta && (
+        <>
           <Dot />
           <span>{(meta.latencyMs / 1000).toFixed(1)}s</span>
         </>
       )}
-      <Dot />
-      <span>{delivery}</span>
+      {!external && (
+        <>
+          <Dot />
+          <span>{delivery}</span>
+        </>
+      )}
       {meta && meta.lang !== lang && (
         <span className="rounded-tag bg-paper-2 px-1 font-sans text-ink-2">
           <span className="sr-only">{t('ui.receipt.original', { lang: t(`ui.languages.${meta.lang}`) })}</span>
           <span aria-hidden>{t(`ui.languages.${meta.lang}`)}</span>
+        </span>
+      )}
+      {/* PRD 8.x：外部开发者的 Agent 写的文本标注「内容由外部开发者的 Agent 生成」，替代推理来源与「已送达」（文本已到达）。
+          窄屏独占第 2 行，立场区给回执留的 2 行放得下；宽屏接在同一行。 */}
+      {external && (
+        <span data-external-content className="basis-full font-sans sm:basis-auto">
+          <span aria-hidden className="max-sm:hidden">
+            ·{' '}
+          </span>
+          {t('content.hints.externalContent')}
         </span>
       )}
     </p>
