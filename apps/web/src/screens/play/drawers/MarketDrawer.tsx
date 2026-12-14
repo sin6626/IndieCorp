@@ -106,6 +106,7 @@ export function MarketDrawer({ play, controller, snapshot, onInterview }: { play
             const reason = blocked(fee, listing);
             const offline = listing?.status === 'offline';
             const interview = interviews.find((entry) => entry.id === entryId.interview(profile.id));
+            const hires = (listing ?? labels.market[profile.id])?.hireCount;
             return (
               <li key={profile.id} aria-label={name} data-external={listing?.status} className={cx('flex flex-col gap-2 py-3', offline && 'opacity-60')}>
                 <div className="flex items-baseline justify-between gap-3">
@@ -116,7 +117,13 @@ export function MarketDrawer({ play, controller, snapshot, onInterview }: { play
                   </p>
                   <span className="shrink-0 text-small font-medium text-ink-1">{t('ui.lineup.perDay', { amount: formatMoney(fee) })}</span>
                 </div>
-                <AgentLink address={listing?.address ?? labels.market[profile.id]?.address} name={name} />
+                {/* 地址与累计雇佣次数同一行（PRD 14.2），不加行高。 */}
+                <div className="flex items-baseline justify-between gap-3">
+                  <AgentLink address={listing?.address ?? labels.market[profile.id]?.address} name={name} />
+                  <span data-hires className="shrink-0 text-meta text-ink-2 tabular-nums">
+                    {t('ui.lineup.hires')} {hires ?? '—'}
+                  </span>
+                </div>
                 {listing && <ExternalMeta listing={listing} />}
                 <ChemistryTags items={prospectiveChemistry(state, profile.role)} prospective />
                 <dl className="grid grid-cols-4 gap-2">

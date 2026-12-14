@@ -1,4 +1,4 @@
-import { ArrowRight, TriangleAlert } from 'lucide-react';
+import { ArrowRight, Trophy, TriangleAlert } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { productName, useI18n, usePlay, usePlays, useRuntime } from '../../app/runtime.tsx';
@@ -41,11 +41,19 @@ export function HomeScreen() {
 
   return (
     <>
-      {/* 挂牌入口放在顶栏品牌旁，右端的语言与状态位不动（UI 3.6 固定锚定）。 */}
+      {/* 挂牌与排行榜入口放在顶栏品牌旁，右端的语言与状态位不动（UI 3.6 固定锚定）；窄屏排行榜只留图标，不挤挂牌入口，也不把预设推出首屏。 */}
       <TopBar>
         <span className="text-emph font-semibold text-ink-1">{t('ui.brand')}</span>
         <Link to="/list-agent" className="truncate rounded-control px-2 py-1 text-small text-ink-2 transition-surface hover:bg-paper-2 hover:text-ink-1">
           {t('ui.listAgent.entry')}
+        </Link>
+        <Link
+          to="/leaderboard"
+          aria-label={t('ui.leaderboard.entry')}
+          className="flex size-10 shrink-0 items-center justify-center gap-1 rounded-control text-small text-ink-2 transition-surface hover:bg-paper-2 hover:text-ink-1 sm:size-auto sm:px-2 sm:py-1"
+        >
+          <Trophy aria-hidden />
+          <span className="hidden whitespace-nowrap sm:inline">{t('ui.leaderboard.entry')}</span>
         </Link>
       </TopBar>
       <main className="mx-auto flex max-w-300 flex-col gap-6 px-4 pt-6 pb-12 sm:gap-10 sm:px-6 sm:pt-12">

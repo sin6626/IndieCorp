@@ -1,5 +1,4 @@
 import { Tabs } from '@base-ui/react/tabs';
-import type { EndingCode } from '@indiecorp/engine';
 import { Download, RotateCcw, TriangleAlert } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -13,19 +12,18 @@ import { Button } from '../../ui/Button.tsx';
 import { cx } from '../../ui/cx.ts';
 import { LineChart } from '../../ui/chart/LineChart.tsx';
 import { Stamp } from '../../ui/Stamp.tsx';
-import type { StampProps } from '../../ui/Stamp.tsx';
 import { toast } from '../../ui/Toast.tsx';
 import { LABEL_KEY, METRICS, metricChart } from '../play/ledger/LedgerPanel.tsx';
 import type { Metric } from '../play/ledger/LedgerPanel.tsx';
 import { AgentLink } from '../play/drawers/AgentLink.tsx';
+import { GRADE_TONE } from '../leaderboard/parts.tsx';
+import { LeaderboardActions } from './LeaderboardActions.tsx';
 import { RoastSection } from './RoastSection.tsx';
-
-/** UI 3.4 等级章配色：S accent，A profit，B ink-1，C 与存活未达标 ink-3，F1/F2/F3 loss。 */
-const GRADE_TONE: Record<EndingCode, NonNullable<StampProps['tone']>> = { S: 'accent', A: 'profit', B: 'ink', C: 'muted', F1: 'loss', F2: 'loss', F3: 'loss', survived: 'muted' };
 
 /**
  * 结局页（PRD 6.9、10.3）：7 种等级章盖下，结局名与触发条件淡入；4 格终局指标即下方 30 天曲线的 Tabs（UI 2.3）；
  * 团队与变动（全部雇佣、解雇和离职，每人带 uAgent 地址）；「导出 Markdown」旁常驻生成中资产数量；本地种子局写明不可上榜；「再来一局」回首页。
+ * v4 起按钮组下面一行是「提交到排行榜」「下载战报卡」和上榜说明。
  * v2 起按钮组下方是复盘官区：结局页先显示，复盘到达后再填入，按钮坐标不受影响。
  */
 export function EndingScreen({ play, controller }: { play: Play; controller: GameController }) {
@@ -162,19 +160,23 @@ export function EndingScreen({ play, controller }: { play: Play; controller: Gam
           </ul>
         </section>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="primary" onClick={download} className="min-w-44">
-            <Download aria-hidden />
-            {t('ui.ending.export')}
-          </Button>
-          {/* 计数位定宽（最长是英文「10 generating」）：资产陆续到达、计数变化时，「再来一局」不左右挪动。 */}
-          <span data-anchor="pending" className="w-28 shrink-0 text-small whitespace-nowrap text-ink-2 tabular-nums">
-            {pending > 0 ? t('ui.ending.pending', { count: pending }) : ''}
-          </span>
-          <Button onClick={() => navigate('/')} className="min-w-32">
-            <RotateCcw aria-hidden />
-            {t('ui.ending.replay')}
-          </Button>
+        {/* 第一行是原有按钮组，坐标不动；上榜和战报卡另起一行。 */}
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button variant="primary" onClick={download} className="min-w-44">
+              <Download aria-hidden />
+              {t('ui.ending.export')}
+            </Button>
+            {/* 计数位定宽（最长是英文「10 generating」）：资产陆续到达、计数变化时，「再来一局」不左右挪动。 */}
+            <span data-anchor="pending" className="w-28 shrink-0 text-small whitespace-nowrap text-ink-2 tabular-nums">
+              {pending > 0 ? t('ui.ending.pending', { count: pending }) : ''}
+            </span>
+            <Button onClick={() => navigate('/')} className="min-w-32">
+              <RotateCcw aria-hidden />
+              {t('ui.ending.replay')}
+            </Button>
+          </div>
+          <LeaderboardActions play={play} snapshot={snapshot} />
         </div>
 
         {state.rules !== 'v1' && <RoastSection entry={texts.find((entry) => entry.id === ROAST_ID)} onRetry={() => play.flows.retry(ROAST_ID)} />}

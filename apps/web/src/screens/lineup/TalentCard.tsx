@@ -88,6 +88,13 @@ export function TalentCard({ profile, listing, external, recommended, selected, 
           <dt className="text-meta text-ink-3">{t('ui.lineup.dailyRate')}</dt>
           <dd className="text-small font-medium text-ink-1">{t('ui.lineup.perDay', { amount: formatMoney(profile.dailyRate) })}</dd>
         </div>
+        {/* 累计雇佣次数（PRD 14.2）与明星 Agent 雇佣榜同一个数字；人才市场还没拉到时占位「—」，到达后只换数字。 */}
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-meta text-ink-3">{t('ui.lineup.hires')}</dt>
+          <dd data-hires className="text-small font-medium text-ink-1 tabular-nums">
+            {listing ? listing.hireCount : '—'}
+          </dd>
+        </div>
         {external ? (
           <>
             <div className="flex flex-col">

@@ -600,7 +600,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     1. 单测构造 3 个会话，断言面试回复不计、同一会话多次回复只计 1 次。
     2. `curl -s http://127.0.0.1:8788/r/<id> | grep og:image` 能找到对应结局的图片路径。
 
-- [ ] **N32** `[UI]` 榜单页、分享页、人才卡雇佣次数与结局页上榜和下载按钮
+- [x] **N32** `[UI]` 榜单页、分享页、人才卡雇佣次数与结局页上榜和下载按钮
   - 合并自：T50、T52。
   - 范围：`apps/web/src/screens/leaderboard/**`、`apps/web/src/screens/share/**`、`apps/web/src/screens/play/drawers/**`、`apps/web/src/screens/ending/**`、`apps/web/src/i18n/ui/**`。
   - 设计依据：UI 2.2「排行榜行结构」、2.3「列表行内嵌比例条」、3.6「页面清单」`/leaderboard` 与 `/r/:id`、「结局页按钮组」。
