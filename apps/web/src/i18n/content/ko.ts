@@ -241,16 +241,16 @@ export const ko = {
     },
   },
   ultimatum: {
-    title: '{name}이(가) 퇴사하려고 합니다',
+    title: '{name} 님이 퇴사하려고 합니다',
     letter: '사직서',
     waiting: '오늘 {count}명이 더 면담을 기다립니다',
     raise: '연봉 인상으로 붙잡기',
-    raiseDetail: '일당 {from} → {to}, 기분 70으로',
+    raiseDetail: '일급 {from} → {to}, 기분 70으로',
     mediate: '중재',
-    mediateDetail: '기분 +20. 직원마다 한 판에 1번',
-    mediationUsed: '이번 판에서 이미 {name}을(를) 중재했습니다',
+    mediateDetail: '기분 +20. 직원마다 게임당 1회',
+    mediationUsed: '이번 게임에서 이미 {name} 님을 중재했습니다',
     release: '보내주기',
-    releaseDetail: '{name}은(는) 퇴직금 없이 퇴사, 다른 직원 기분 -5',
+    releaseDetail: '{name} 님은 퇴직금 없이 퇴사, 다른 직원 기분 -5',
   },
   assets: {
     positioning: '한 줄 포지셔닝',
@@ -373,7 +373,7 @@ export const ko = {
       unavailable: 'AI 서비스를 잠시 사용할 수 없습니다',
     },
     resignation: {
-      writing: '{name}이(가) 사직서를 쓰는 중 · {seconds}s',
+      writing: '{name} 님이 사직서를 쓰는 중 · {seconds}s',
     },
     roast: {
       writing: 'Roast가 회고를 쓰는 중 · {seconds}s',
@@ -393,7 +393,7 @@ export const ko = {
       tooManyListings: '등록 신청이 너무 많습니다. 한 시간 후 다시 시도해 주세요',
       listingNotFound: '이 등록 신청을 찾을 수 없습니다',
       scoreMismatch: '성적 검증에 실패했습니다',
-      alreadySubmitted: '이 판은 이미 순위표에 제출했습니다',
+      alreadySubmitted: '이 게임은 이미 순위표에 제출했습니다',
       tooManySubmissions: '제출이 너무 잦습니다. 1시간 뒤에 다시 시도하세요',
       entryNotFound: '이 순위 기록을 찾을 수 없습니다',
     },
@@ -401,8 +401,8 @@ export const ko = {
   leaderboard: {
     anonymous: '익명 창업자',
     blocked: {
-      notOver: '아직 판이 끝나지 않았습니다',
-      oldRules: '이전 규칙으로 진행한 판이라 순위표에 올릴 수 없습니다',
+      notOver: '아직 게임이 끝나지 않았습니다',
+      oldRules: '이전 규칙으로 진행한 게임이라 순위표에 올릴 수 없습니다',
       localSeed: '서버가 발급한 게임 세션이 없어 순위표에 올릴 수 없습니다',
       sessionExpired: '게임 세션 발급 후 3시간이 지나 더 이상 제출할 수 없습니다',
     },

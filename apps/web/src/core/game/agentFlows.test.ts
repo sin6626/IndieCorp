@@ -48,7 +48,8 @@ test('决策日并行给倡议者发立场；立场失败不阻塞拍板，拍�
   // 立场 A 还在思考、B 已失败，CEO 照样拍板选 C（无人支持）：资产交给主导属性 ENG 最高的在线员工。
   controller.act({ type: 'decide', option: 'C' });
   await flush();
-  const asset = server.requests.at(-1)!;
+  // 拍板后先发资产，随后是下一个固定决策日（D4）的立场预取。
+  const asset = server.requests.find((request) => request.kind === 'asset')!;
   assert.ok(asset.kind === 'asset');
   assert.deepEqual([asset.agentId, asset.assetType, asset.choice], ['mira', 'positioning', 'C']);
   assert.equal(controller.getSnapshot().texts.find((entry) => entry.id === 'asset:1')?.status, 'pending');

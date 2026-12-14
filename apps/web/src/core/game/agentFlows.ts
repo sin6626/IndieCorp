@@ -12,6 +12,9 @@
  * - 对局结束（v2 起）后发 1 次 roast，摘要只来自引擎状态（game/roast.ts）。
  * - 人事摊牌（v3）：每轮到一名员工，就给他发 1 次 resignation 写离职信。同一天多人时引擎按心情从低到高排队，
  *   前一位处理完 `ultimatum.staffId` 切换，下一轮 sync 给下一位发。离职信失败不挡 CEO 做选择，界面给重试。
+ * - 立场预取（PRD 8.2）：决策卡关闭后，在后台给下一个固定决策日的官方倡议者发立场请求，结果先放在这里，不进存档、不写日志。
+ *   到那天时语言、在职名单（含在线或失联）和每个选项的倡议者都没变，就直接复用：已到达的立场立刻显示，在途的接着收同一个请求的回复。
+ *   任何一项变了就作废，按原路径重新请求；作废的那批请求晚到的回复不会写进决策卡。开局前不预取，本地种子局和额度不够时也不预取。
  */
 
 import { EngineError, chemistryPairs, stageOf } from '@indiecorp/engine';
@@ -20,6 +23,7 @@ import type { Lang } from '../../i18n/runtime.ts';
 import type { AssetType, ChatContext, Idea, RequestPayload, ResignationReasons } from '../api/types.ts';
 import { decisionAt, decisionBody, pastDecisions, rejectedInARow } from './decisions.ts';
 import type { PastDecision } from './decisions.ts';
+import { PREFETCH_RESERVE, SESSION_REQUEST_LIMIT, nextFixedDay, rosterSignature, upcomingDecision } from './prefetch.ts';
 import { promptName, roastSummary } from './roast.ts';
 import type { GameController, GameSnapshot } from './controller.ts';
 import type { AiEntry } from './save.ts';
@@ -110,12 +114,32 @@ export interface FlowsSnapshot {
 
 type Store = { read(id: string): AiEntry | undefined; write(entry: AiEntry): void };
 
+/** 一个预取的立场：复用时把它写进 `target`（当时那局的控制器），之后到达的进展也跟着写过去。 */
+interface PrefetchSlot {
+  speaker: StaffId;
+  /** 发出时 send() 就会写入 */
+  entry: AiEntry | null;
+  target: Store | null;
+}
+
+interface Prefetch {
+  day: number;
+  lang: Lang;
+  roster: string;
+  slots: Map<OptionId, PrefetchSlot>;
+}
+
 export class AgentFlows {
   private readonly deps: FlowDeps;
   private controller: GameController | null = null;
   private stopWatching: () => void = () => {};
   private checkedLog = -1;
   private syncing = false;
+  private prefetch: Prefetch | null = null;
+  /** 上一次同步时有没有打开的决策卡：从有到无就是「决策卡关闭」 */
+  private decisionOpen = false;
+  /** 作废的预取发出去的请求数：不在存档里，但占了单局额度 */
+  private wasted = 0;
   private snapshot: FlowsSnapshot = { interviews: [] };
   private readonly listeners = new Set<() => void>();
   private readonly interviewStore: Store = {
@@ -154,6 +178,9 @@ export class AgentFlows {
     this.stopWatching();
     this.controller = controller;
     this.checkedLog = -1;
+    this.discardPrefetch();
+    this.wasted = 0;
+    this.decisionOpen = controller.getSnapshot().decision !== null;
     this.stopWatching = controller.subscribe(() => this.sync());
     this.sync();
   }
@@ -216,6 +243,7 @@ export class AgentFlows {
 
   dispose(): void {
     this.stopWatching();
+    this.discardPrefetch();
     this.listeners.clear();
   }
 
@@ -231,8 +259,11 @@ export class AgentFlows {
   }
 
   private syncNow(): void {
-    const { state, derived, decision, ultimatum, texts } = this.game().getSnapshot();
-    const has = (id: string) => texts.some((entry) => entry.id === id);
+    const snapshot = this.game().getSnapshot();
+    const { state, derived, decision, ultimatum } = snapshot;
+    // 每次都读最新的条目：复用预取会在这一轮里写进新条目。
+    const has = (id: string) => this.game().getSnapshot().texts.some((entry) => entry.id === id);
+    this.settlePrefetch(state, decision, has);
     if (ultimatum && !has(entryId.resignation(state.day, ultimatum.staffId))) this.sendLetter(state, derived, ultimatum.staffId);
     if (decision) {
       const body = decisionBody(decision, this.deps.lang());
@@ -253,9 +284,68 @@ export class AgentFlows {
     if (state.ending && state.rules !== 'v1' && !has(ROAST_ID)) {
       this.send(this.gameStore(), { id: ROAST_ID, kind: 'roast', agentId: 'roast', day: state.day }, { kind: 'roast', agentId: 'roast', summary: roastSummary(state, this.deps.lang()) });
     }
-    if (state.log.length === this.checkedLog) return;
-    this.checkedLog = state.log.length;
-    for (const past of pastDecisions(state)) if (!has(entryId.asset(past.day))) this.sendAsset(state, past);
+    const closed = this.decisionOpen && !decision;
+    this.decisionOpen = decision !== null;
+    if (state.log.length !== this.checkedLog) {
+      this.checkedLog = state.log.length;
+      for (const past of pastDecisions(state)) if (!has(entryId.asset(past.day))) this.sendAsset(state, past);
+    }
+    if (closed) this.startPrefetch(snapshot);
+  }
+
+  /** 决策卡刚关闭：给下一个固定决策日的官方倡议者发立场请求。外部员工不预取（他们没回应会被记失联，预取不能写日志）。 */
+  private startPrefetch({ state, texts, sessionId }: GameSnapshot): void {
+    const day = nextFixedDay(state.day);
+    if (state.phase !== 'open' || state.ending || sessionId === null || day === null || this.prefetch?.day === day) return;
+    const view = upcomingDecision(state, day);
+    const external = (id: StaffId) => state.staff.some((employee) => employee.profile.id === id && employee.profile.external);
+    const options = view?.options.filter((option) => option.speaker !== null && !external(option.speaker)) ?? [];
+    const used = texts.filter((entry) => entry.request).length + this.snapshot.interviews.length + this.wasted;
+    if (!view || options.length === 0 || used + options.length > SESSION_REQUEST_LIMIT - PREFETCH_RESERVE) return;
+
+    const lang = this.deps.lang();
+    const body = decisionBody(view, lang);
+    const prefetch: Prefetch = { day, lang, roster: rosterSignature(state), slots: new Map() };
+    this.prefetch = prefetch;
+    for (const option of options) {
+      const speaker = option.speaker!;
+      const slot: PrefetchSlot = { speaker, entry: null, target: null };
+      const store: Store = {
+        read: () => slot.entry ?? undefined,
+        write: (entry) => {
+          slot.entry = entry;
+          slot.target?.write(entry);
+        },
+      };
+      prefetch.slots.set(option.id, slot);
+      this.send(store, { id: entryId.stance(day, option.id), kind: 'stance', agentId: speaker, day }, { kind: 'stance', agentId: speaker, decision: body, option: option.id });
+    }
+  }
+
+  /**
+   * 每次同步先核对预取：语言或在职名单变了、日子过了、对局结束就作废；到了那个固定决策日，倡议者没变、还没失败的选项直接复用，
+   * 其余选项按原路径由调用方重新请求。
+   */
+  private settlePrefetch(state: GameState, decision: GameSnapshot['decision'], has: (id: string) => boolean): void {
+    const prefetch = this.prefetch;
+    if (!prefetch) return;
+    if (prefetch.lang !== this.deps.lang() || prefetch.roster !== rosterSignature(state) || state.day > prefetch.day || state.ending) return this.discardPrefetch();
+    if (decision?.day !== prefetch.day || decision.source.kind !== 'fixed') return;
+    const target = this.gameStore();
+    for (const option of decision.options) {
+      const slot = prefetch.slots.get(option.id);
+      if (!slot?.entry || slot.speaker !== option.speaker || slot.entry.status === 'failed' || has(slot.entry.id)) continue;
+      slot.target = target;
+      target.write(slot.entry);
+      prefetch.slots.delete(option.id);
+    }
+    this.discardPrefetch();
+  }
+
+  /** 没被复用的预取请求就此作废：它们晚到的回复只写进各自的预取槽，不会进任何一局的决策卡。 */
+  private discardPrefetch(): void {
+    this.wasted += this.prefetch?.slots.size ?? 0;
+    this.prefetch = null;
   }
 
   private sendLetter(state: GameState, derived: Derived, agentId: StaffId): void {
