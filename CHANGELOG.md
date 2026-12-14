@@ -1,5 +1,22 @@
 # Changelog
 
+## v5
+
+性能基准、PRD 8.2 决策预取、四语日韩全站润色、纯键盘无障碍打磨与独立双轮 Sweep 扫雷全量清零（0 P0 / 0 P1 / 0 P2）；本地离线全栈已封箱，公网实测与正式参赛提交等待 G1~G4 人工放行。
+
+### 可演示亮点
+
+- **PRD 8.2 下一固定决策日立场预取**：固定决策日拍板关闭后后台静默预取下一固定决策日的官方倡议者立场，命中后秒出且零重复请求；中途发生雇佣、解雇、离职、失联、语言切换或读档时自动作废重发，绝不写入操作日志或污染 `hireCount`。
+- **首屏与立场延迟实测就绪**：新增 `services/agents/scripts/bench_stances.py` 30 轮并发立场压测脚本（本地框架开销 P50 2ms / P90 3ms；仿真延迟 150~450ms 实测 264/385ms、75/75 零串流零失败），并补充 `services/agents/G2.md` §10 公网回填流程；桌面 1440×900 禁用缓存冷加载实测 LCP 中位数 128ms（10Mbps/40ms 节流 476ms），大幅优于 2.5s 目标。
+- **日韩双语深度润色与四语 404**：界面与游戏内容双命名空间统一日文（`日給` / `採用` / `エージェント` / `ゲーム`）与韩文（`일급` / `인재 마켓` / `에이전트` / `게임` 及固定敬称 `님` 助词）全站术语，新增四语 `NotFoundScreen` 并落锁 `v1~v5` 版本号防泄漏守卫测试。
+- **纯键盘通关与无障碍达标**：25 页面/弹层 × 双视口 × 四语（200/200 格）DOM 无障碍与 CDP AXTree 审计 0 违规；1440 与 390 全程纯键盘通关（决策卡首次方向键即选中并自动滚入视口、两步协商裁员自动滚出全员名单、行内按钮 Enter 不误拍板、失联位操作回焦、离线外部卡改高对比灰底虚线框）。
+- **独立双轮 Sweep 扫雷 15/15 清零**：Round 1 检出 9 P1 + 5 P2（外部私聊入库丢 `external`、战报卡印章字母贴顶、决策卡键盘首次空按与滚出视口、挂牌页错写 5 项必填、Rex 文案带 `v3`、390 榜单名次竖排、账本漏判 `structureIncomplete`、榜单切换缺 `scrollbar-gutter` 横跳 15px、暂停主舞台文案矛盾等）外加 1 项续玩非决策日外部地址防溢出补修，全部过审后经全新 Sweep Round 2 实机录屏拆帧 15/15 复验清零（0 P0 / 0 P1 / 0 P2，0 白屏帧、0 console/pageerror、0 横向溢出）。
+
+### 内容
+
+- 性能、预取与内容对齐（`services/agents/scripts/bench_stances.py`、`services/agents/G2.md`、`apps/web/src/core/game/{prefetch,agentFlows}.ts`、`apps/web/src/core/{vault,export}`、`apps/web/src/i18n/content/{zh,en,ja,ko}.ts`）：落地 30 轮立场基准脚本、PRD 8.2 预取状态机与 7 条隔离单测、外部私聊与旧存档外部声明全链路兜底及四语版本号防泄漏守卫。
+- 界面打磨与 Sweep 修复（`apps/web/src/screens/**`、`apps/web/src/ui/**`、`apps/web/src/styles/app.css`、`apps/web/src/i18n/ui/**`）：新增 `NotFoundScreen` 与 `assetStatus.ts`、修复 Canvas 战报卡 `textBaseline` 时序（印章竖直偏差 `dy = 0.0px`）、补齐 `scrollbar-gutter: stable`（切 Tab 横移 `0.0px`）、续玩非决策日自动拉取 `/api/market` 并统一前 10 后 4 短地址兜底，165 项 TS 测试与 165 项 pytest 全绿。
+
 ## v4
 
 异步全球盈利榜、明星 Agent 雇佣榜、`/r/:id` 社交分享卡片与零依赖原生 Canvas 2D 1200×630 战报卡导出全部落地；Cloudflare Pages + D1 线上部署等待 G3 放行。

@@ -20,3 +20,11 @@
 7. **电脑资源管理**：长驻 dev server 或后端 Agent 服务启动前先查端口，任务完成后主动关闭，避免占用本机内存。
 8. **串行写码互斥**：严格按 `TASKS.md` 顺序串行执行，同一时刻仅允许一个写手（Main 或 UI）修改本工作区；每条任务完成后须经只读 Reviewer 审查通过再提交。
 9. **UI 调研跳过 Ryugi 画板（Sin 拍板）**：阶段 2 与后续 `v1` 到 `v5` 所有迭代默认不使用 Ryugi 交互画板展示，UI Agent 直接交付调研后的风格设计方案、视觉技术栈选型与参考站链接供 Sin 拍板；仅当 Sin 主动明确要求扣细节时才启用 Ryugi 画板。
+
+## 当前版本与常用验证命令（v1~v5 本地已封箱）
+- **本地全量验收状态**：`TASKS.md` N01~N35（除依赖公网的 N18 实网与 N34 公网延迟补测）全部通过 5 轮独立 Reviewer 审查；独立 Sweep Round 1（9 P1 / 5 P2）→ 修复过审 → 全新 Sweep Round 2 已达成 **0 P0 / 0 P1 / 0 P2（15/15 回归清零）**。
+- **常用只读验证命令**：
+  - 类型与前端/引擎测试：`pnpm -r typecheck && pnpm test`（engine 54 + web 111）
+  - 编排与 uAgents 后端测试：`cd services/agents && uv run pytest -q`（165 passed）
+  - 生产构建检查：`pnpm --filter web build`（产物零 `/dev`、零 `statusCode`、零 `logCall`）
+- **公网上线红线（G1~G4）**：严禁未经 Sin 放行私自部署生产、向 Merry Shipmas 提交条目、或对外社区发帖；线上部署与回填步骤见 `services/agents/G2.md` 与 `.workflow/reports/G1-G4-LAUNCH-CHECKLIST.md`。
