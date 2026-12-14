@@ -1,12 +1,13 @@
-import { BadgeCheck, Lock, Package, Siren, Swords } from 'lucide-react';
+import { BadgeCheck, CloudRain, Lock, Package, Siren, Swords, Trophy, UserPlus, WifiOff } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { motion, useAnimate, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import type { Ref, RefObject } from 'react';
 import { useI18n } from '../../../app/runtime.tsx';
 import { formatMoney } from '../../../core/index.ts';
-import type { GameSnapshot } from '../../../core/index.ts';
+import type { GameSnapshot, Seat } from '../../../core/index.ts';
 import { cx } from '../../../ui/cx.ts';
-import { AlarmBand, ROLE_ICON, StudioHeading, Token } from './parts.tsx';
+import { AlarmBand, CelebrationBand, Hop, ROLE_ICON, StudioHeading, Token } from './parts.tsx';
 import type { SeatView } from './parts.tsx';
 import type { StudioActions } from './Studio.tsx';
 
@@ -14,10 +15,11 @@ import type { StudioActions } from './Studio.tsx';
  * 桌面座位表（UI 3.9）：`paper-1` 地板高 280，顶部 28px 是横带位（警报或「工作室 · 3/4 工位」），
  * 下面 2 行 × 4 列固定工位，行高 100、行间 16px 的沟留给争论连线。工位位置由序号决定，入职离职不重排其他人。
  * 所有状态只在工位内部和横带里替换内容，工位尺寸不变；警报时地板描边换成 2px warn / loss（描边一直是 2px）。
+ * 庆祝日横带写里程碑（有警报时让位给警报）。
  */
 export function Floor({ snapshot, views, actions, hireOpen, rootRef }: { snapshot: GameSnapshot; views: SeatView[]; actions: StudioActions; hireOpen: boolean; rootRef: Ref<HTMLElement> }) {
   const { t } = useI18n();
-  const { alarm } = snapshot.studio;
+  const { alarm, celebration } = snapshot.studio;
   const grid = useRef<HTMLDivElement>(null);
   return (
     <section
@@ -30,7 +32,7 @@ export function Floor({ snapshot, views, actions, hireOpen, rootRef }: { snapsho
       )}
     >
       <div data-studio-band className="h-7 shrink-0">
-        {alarm ? <AlarmBand alarm={alarm} /> : <StudioHeading snapshot={snapshot} />}
+        {alarm ? <AlarmBand alarm={alarm} /> : celebration ? <CelebrationBand celebration={celebration} /> : <StudioHeading snapshot={snapshot} />}
       </div>
       <div ref={grid} className="relative grid min-h-0 flex-1 grid-cols-4 grid-rows-2 gap-x-2 gap-y-4">
         {views.map((view) => (
@@ -78,12 +80,18 @@ function SeatCell({ view, day, actions, hireOpen, crisis }: { view: SeatView; da
   return <StaffSeat view={view} day={day} crisis={crisis} onOpen={() => actions.onDetail(staffId)} className={base} />;
 }
 
-/** 有人的工位：整块是按钮，点开员工详情。头像令牌、姓名、岗位图标、4px 心情条，下面一行状态。 */
+/**
+ * 有人的工位：整块是按钮（失联时也是），点开员工详情。头像令牌、姓名、岗位图标、4px 心情条，下面一行状态。
+ * 加分 4 种（UI 3.9）：低落心情条变 loss、令牌挂 `cloud-rain` 角标（主状态被压住时也挂）；入职时整行从右侧门口走进来（离职的反向，900ms）；
+ * 失联时令牌 50% 透明、挂 `wifi-off` 角标，工位描一圈 warn 虚线（outline 不占布局）。减弱动效时入职直接出现。
+ */
 function StaffSeat({ view, day, crisis, onOpen, className }: { view: SeatView; day: number; crisis: boolean; onOpen: () => void; className: string }) {
   const { t } = useI18n();
-  const { seat, name, role, external, text, conflict } = view;
+  const reduced = useReducedMotion();
+  const { seat, name, role, external, text, conflict, hop } = view;
   const RoleIcon = role ? ROLE_ICON[role] : null;
   const shake = useConflictShake(conflict, day);
+  const offline = seat.state === 'offline';
   return (
     <motion.button
       ref={shake}
@@ -93,10 +101,24 @@ function StaffSeat({ view, day, crisis, onOpen, className }: { view: SeatView; d
       aria-label={conflict ? `${name} · ${t('content.studio.conflict')} · ${text}` : `${name} · ${text}`}
       title={`${name} · ${text}`}
       onClick={onOpen}
-      className={cx(className, 'bg-paper-2 transition-surface hover:ring-1 hover:ring-rule-strong')}
+      className={cx(className, 'bg-paper-2 transition-surface hover:ring-1 hover:ring-rule-strong', offline && 'outline-1 -outline-offset-1 outline-warn outline-dashed')}
     >
-      <span className="flex min-w-0 items-center gap-2">
-        <Token name={name} external={external} size="seat" />
+      <motion.span
+        initial={seat.state === 'joining' && !reduced ? { x: 72, opacity: 0 } : false}
+        animate={{ x: 0, opacity: 1 }}
+        transition={{ duration: 0.9, ease: 'easeOut' }}
+        className="flex min-w-0 items-center gap-2"
+      >
+        <Hop hop={hop}>
+          <span className={cx('flex', offline && 'opacity-50')}>
+            <Token name={name} external={external} size="seat" />
+          </span>
+          {offline ? (
+            <WifiOff aria-hidden size={16} className="absolute -right-1 -bottom-1 rounded-full bg-paper-1 p-0.5 text-warn" />
+          ) : (
+            seat.low && <CloudRain aria-hidden size={16} className="absolute -right-1 -bottom-1 rounded-full bg-paper-1 p-0.5 text-loss" />
+          )}
+        </Hop>
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className="truncate text-small font-medium text-ink-1">{name}</span>
           <span className="flex h-4 items-center gap-1 text-ink-2">
@@ -104,10 +126,10 @@ function StaffSeat({ view, day, crisis, onOpen, className }: { view: SeatView; d
             {external && <BadgeCheck aria-hidden size={14} className="text-verified" />}
           </span>
           <span aria-hidden className="h-1 overflow-hidden rounded-full bg-paper-3">
-            <span className="block h-full origin-left rounded-full bg-ink-2" style={{ transform: `scaleX(${(seat.mood ?? 0) / 100})` }} />
+            <span className={cx('block h-full origin-left rounded-full', seat.low ? 'bg-loss' : 'bg-ink-2')} style={{ transform: `scaleX(${(seat.mood ?? 0) / 100})` }} />
           </span>
         </span>
-      </span>
+      </motion.span>
       <StatusLine view={view} crisis={crisis} />
       {/* 工作中：底边 2px accent 进度线，与当天日历同步（--day 由 Studio 每帧写入）。 */}
       {seat.state === 'working' && <span aria-hidden className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-accent [transform:scaleX(var(--day,0))]" />}
@@ -115,11 +137,29 @@ function StaffSeat({ view, day, crisis, onOpen, className }: { view: SeatView; d
   );
 }
 
+/** 加分 4 种的状态行：颜色 + 图标 + 文字。失联带 warn 底（秒数每秒走），其余只换字色；低落只有图标是 loss，不与警报横带抢眼。 */
+const BONUS_LINE: Partial<Record<NonNullable<Seat['state']>, { Icon: LucideIcon; className: string }>> = {
+  offline: { Icon: WifiOff, className: 'bg-warn-soft font-medium text-warn tabular-nums' },
+  joining: { Icon: UserPlus, className: 'font-medium text-accent' },
+  celebrating: { Icon: Trophy, className: 'font-medium text-profit' },
+  low: { Icon: CloudRain, className: 'text-ink-2 [&>svg]:text-loss' },
+};
+
 /** 状态行：固定 24px 高，只替换里面的内容。 */
 function StatusLine({ view, crisis }: { view: SeatView; crisis: boolean }) {
   const { t } = useI18n();
   const { seat, text, conflict } = view;
   const pill = 'flex h-6 max-w-full min-w-0 items-center gap-1 self-start rounded-tag px-1.5 text-meta';
+  const bonus = seat.state && BONUS_LINE[seat.state];
+  // 低落在工位上只写「低落 · 28」（英文「Mood 28」放不下）；读屏标签和 title 仍是完整的「心情 28」。
+  const visible = seat.state === 'low' ? `${t('content.studio.states.low')} · ${Math.round(seat.mood ?? 0)}` : text;
+  if (bonus)
+    return (
+      <span className={cx(pill, bonus.className)}>
+        <bonus.Icon aria-hidden size={12} className="shrink-0" />
+        <span className="truncate">{visible}</span>
+      </span>
+    );
   if (seat.state === 'thinking') return <span className={cx(pill, 'bg-accent-soft font-medium text-accent tabular-nums')}>{text}</span>;
   if (seat.state === 'arguing')
     return (

@@ -1,11 +1,11 @@
-import { Lock, Package, Plus, Siren, Swords } from 'lucide-react';
+import { CloudRain, Lock, Package, Plus, Siren, Swords, Trophy, UserPlus, WifiOff } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import type { ReactNode, Ref } from 'react';
 import { useI18n } from '../../../app/runtime.tsx';
 import { formatMoney } from '../../../core/index.ts';
 import type { GameSnapshot } from '../../../core/index.ts';
 import { cx } from '../../../ui/cx.ts';
-import { AlarmBand, StudioHeading, Token, waited } from './parts.tsx';
+import { AlarmBand, CelebrationBand, Hop, StudioHeading, Token, waited } from './parts.tsx';
 import type { SeatView } from './parts.tsx';
 import type { StudioActions } from './Studio.tsx';
 
@@ -14,14 +14,16 @@ import type { StudioActions } from './Studio.tsx';
  * 间隔 4px，下面 8 个 40px 头像令牌。状态用外圈、16px 角标和读屏文字三重表达，不只靠颜色：
  * 工作中 = 底部 2px 进度弧；思考中 = accent 外圈 + 「7s」角标；争论 = `swords` + 选项字母角标（冲突组合外圈 loss）；
  * 警报 = 横带 + `siren` 角标；离职 = `package` 角标，令牌下移淡出。
+ * 加分 4 种：失联 = 令牌 50% 透明 + warn 虚线外圈 + `wifi-off` 角标；入职 = `user-plus` 角标，令牌从下往上升起（离职的反向）；
+ * 低落 = `cloud-rain` 角标（主状态是庆祝时也挂）；庆祝 = 横带写里程碑 + `trophy` 角标，令牌上跳一次。文字都在读屏标签和 title 里。
  */
 export function AvatarRow({ snapshot, views, actions, hireOpen, nowSeconds, rootRef }: { snapshot: GameSnapshot; views: SeatView[]; actions: StudioActions; hireOpen: boolean; nowSeconds: number; rootRef: Ref<HTMLElement> }) {
   const { t } = useI18n();
-  const { alarm } = snapshot.studio;
+  const { alarm, celebration } = snapshot.studio;
   return (
     <section ref={rootRef} aria-label={t('ui.studio.title')} data-studio="row" className="flex h-16 flex-col gap-1">
       <div data-studio-band className="h-5 shrink-0">
-        {alarm ? <AlarmBand alarm={alarm} compact /> : <StudioHeading snapshot={snapshot} compact />}
+        {alarm ? <AlarmBand alarm={alarm} compact /> : celebration ? <CelebrationBand celebration={celebration} compact /> : <StudioHeading snapshot={snapshot} compact />}
       </div>
       <div className="flex h-10 items-center justify-between">
         {views.map((view) => (
@@ -78,6 +80,7 @@ function Slot({ view, actions, hireOpen, nowSeconds, crisis }: { view: SeatView;
   }
 
   const ring = seat.state === 'thinking' ? 'stroke-accent' : conflict ? 'stroke-loss' : null;
+  const offline = seat.state === 'offline';
   return (
     <button
       type="button"
@@ -88,10 +91,20 @@ function Slot({ view, actions, hireOpen, nowSeconds, crisis }: { view: SeatView;
       onClick={() => actions.onDetail(staffId)}
       className={slot}
     >
-      <Token name={name} external={external} size="row" />
+      <motion.span
+        initial={seat.state === 'joining' && !reduced ? { y: 8, opacity: 0 } : false}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.9, ease: 'easeOut' }}
+        className="flex"
+      >
+        <Hop hop={view.hop} className={cx(offline && 'opacity-50')}>
+          <Token name={name} external={external} size="row" />
+        </Hop>
+      </motion.span>
       {/* 外圈与进度弧画在令牌外沿，不占额外尺寸。 */}
       <svg aria-hidden viewBox="0 0 40 40" className="pointer-events-none absolute inset-0 size-10 rotate-90">
         {ring && <circle cx="20" cy="20" r="19" fill="none" strokeWidth="2" className={ring} />}
+        {offline && <circle cx="20" cy="20" r="19" fill="none" strokeWidth="1.5" strokeDasharray="4 3" className="stroke-warn" />}
         {seat.state === 'working' && <circle cx="20" cy="20" r="19" fill="none" strokeWidth="2" pathLength={1} className="stroke-accent [stroke-dasharray:var(--day,0)_1]" />}
       </svg>
       {seat.state === 'thinking' && <Badge className="bg-accent px-1 text-on-ink tabular-nums">{waited(seat.waitingSince, nowSeconds)}s</Badge>}
@@ -104,6 +117,26 @@ function Slot({ view, actions, hireOpen, nowSeconds, crisis }: { view: SeatView;
       {seat.state === 'alarm' && (
         <Badge className={crisis ? 'bg-loss-soft text-loss' : 'bg-warn-soft text-warn'}>
           <Siren size={10} />
+        </Badge>
+      )}
+      {offline && (
+        <Badge className="bg-warn-soft text-warn">
+          <WifiOff size={10} />
+        </Badge>
+      )}
+      {seat.state === 'joining' && (
+        <Badge className="bg-accent-soft text-accent">
+          <UserPlus size={10} />
+        </Badge>
+      )}
+      {(seat.state === 'low' || (seat.state === 'celebrating' && seat.low)) && (
+        <Badge className="bg-loss-soft text-loss">
+          <CloudRain size={10} />
+        </Badge>
+      )}
+      {seat.state === 'celebrating' && !seat.low && (
+        <Badge className="bg-profit-soft text-profit">
+          <Trophy size={10} />
         </Badge>
       )}
     </button>
