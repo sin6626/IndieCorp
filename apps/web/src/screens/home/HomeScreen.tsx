@@ -1,13 +1,14 @@
 import { ArrowRight, Trophy, TriangleAlert } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { productName, useI18n, usePlay, usePlays, useRuntime } from '../../app/runtime.tsx';
 import type { SavedGame } from '../../app/runtime.tsx';
 import { TopBar } from '../../app/TopBar.tsx';
-import { clearSave, readSave } from '../../core/index.ts';
+import { clearSave, readSave, useStore } from '../../core/index.ts';
 import type { Idea, RestoreResult } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Field } from '../../ui/Field.tsx';
+import { AsiOneLink } from '../play/drawers/AgentLink.tsx';
 
 const PRESETS = ['relayPost', 'vetBuddy', 'beanPass', 'locaQuest'] as const;
 /** PRD 4.1：一句话描述去掉首尾空白后 10~200 个字符。 */
@@ -60,6 +61,7 @@ export function HomeScreen() {
         <header className="flex max-w-180 flex-col gap-3">
           <h1 className="text-display-sm font-medium break-keep wrap-break-word text-ink-1 sm:text-display">{t('ui.home.title')}</h1>
           <p className="text-body text-ink-2 sm:text-emph sm:font-normal">{t('ui.home.subtitle')}</p>
+          <LiveLine />
         </header>
 
         <ResumeCard
@@ -150,6 +152,41 @@ export function HomeScreen() {
         </div>
       </footer>
     </>
+  );
+}
+
+/**
+ * 副标题下的实时数据：人才市场拉到名录后写在线 uAgent 数（外部 Agent 离线的不算）和累计雇佣次数，有外部 Agent 时再写外部数；拉取中和离线时留空，不提示。
+ * 数据行固定高度（窄屏两行、宽屏一行），数据到达不推动下面的预设和表单。ASI:One 入口是构建时配置，宽屏靠行尾，窄屏另起一行。
+ */
+function LiveLine() {
+  const { t } = useI18n();
+  const { market, blazeAsi1Url } = useRuntime();
+  const { status, agents } = useStore(market);
+  useEffect(() => {
+    void market.load();
+  }, [market]);
+  const list = status === 'ready' ? Object.values(agents) : [];
+  const external = list.filter((agent) => !agent.official).length;
+  const parts = [
+    t('ui.home.liveOnline', { online: list.filter((agent) => agent.official || agent.status !== 'offline').length }),
+    t('ui.home.liveHires', { hires: list.reduce((sum, agent) => sum + agent.hireCount, 0) }),
+    ...(external > 0 ? [t('ui.home.liveExternal', { external })] : []),
+  ];
+  return (
+    <div className="flex flex-col gap-2 text-meta text-ink-3 md:flex-row md:items-center md:justify-between md:gap-4">
+      {/* 只在「 · 」处折行，不把一段数据拆到两行。 */}
+      <p data-anchor="live" className="h-9 md:h-5">
+        {list.length > 0 &&
+          parts.map((part, index) => (
+            <Fragment key={index}>
+              {index > 0 && ' · '}
+              <span className="whitespace-nowrap">{part}</span>
+            </Fragment>
+          ))}
+      </p>
+      {blazeAsi1Url && <AsiOneLink href={blazeAsi1Url}>{t('ui.asi1.chat')}</AsiOneLink>}
+    </div>
   );
 }
 

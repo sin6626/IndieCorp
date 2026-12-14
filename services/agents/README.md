@@ -53,7 +53,7 @@ uv run python scripts/lock_seeds.py
 
 - 本地隔离：同时满足 `INDICORP_ENV=development` 和 `INDICORP_AGENT_INBOUND=none` 时，`indiecorp.local_isolation` 替换 `uagents` 的 4 处联网行为，原因见下文「架构发现」第 1、2 条；第 4 处是 `include(protocol, publish_manifest=True)` 当场向 Almanac API 发布协议清单。替换前逐项检查这 4 处接口是否存在，任何一处不存在就抛出 `RuntimeError`，不会静默失效。`mailbox` 模式不做任何替换。
 - FastAPI：本地 `8000`，生产用平台注入的 `$PORT`，这是唯一的公网端口。
-- `Bureau`：生产容器内监听 `8001`（`Dockerfile` 的 `INDICORP_BUREAU_PORT=8001`，`config.py` 生产缺省也是 `8001`），平台不为它配置路由。本机开发默认 `8011`，因为本机的 `8001` 被另一个参赛项目 ShipRoast 的常驻进程占用。
+- `Bureau`：生产容器内监听 `8001`（`Dockerfile` 的 `INDICORP_BUREAU_PORT=8001`，`config.py` 生产缺省也是 `8001`），平台不为它配置路由。本机开发默认 `8011`，避开常见的本机 `8001` 端口占用。
 
 ## 本地 spike
 

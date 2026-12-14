@@ -28,6 +28,14 @@ export const zh = {
     targetUsers: '目标用户',
     targetUsersRule: '选填，最多 80 个字符。',
     start: '开始经营',
+    liveOnline: '{online} 个 Fetch.ai uAgent 在线',
+    liveHires: '累计雇佣 {hires} 次',
+    liveExternal: '{external} 个外部开发者 Agent',
+  },
+  asi1: {
+    chat: '去 ASI:One 直接对话 Blaze',
+    endingLead: '游戏结束了，Blaze 仍在 ASI:One 在线。',
+    endingCta: '把你的真实点子拿去问他',
   },
   lineup: {
     title: '组建初创团队',

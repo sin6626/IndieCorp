@@ -1,4 +1,5 @@
-import { ExternalLink } from 'lucide-react';
+import { ArrowUpRight, ExternalLink } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { shortAddress, useI18n } from '../../../app/runtime.tsx';
 import { profileUrl } from '../../../core/index.ts';
 
@@ -16,6 +17,16 @@ export function AgentLink({ address, name }: { address: string | undefined; name
     >
       {shortAddress(address)}
       <ExternalLink aria-hidden size={12} />
+    </a>
+  );
+}
+
+/** 去 ASI:One 直接和 Blaze 聊天（`useRuntime().blazeAsi1Url`，没配 handle 时调用方不渲染）。行高 20px、上下各 4px 命中区：命中 28px 高，行高不变。 */
+export function AsiOneLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="relative -my-1 inline-flex items-center gap-1 self-start py-1 leading-5 whitespace-nowrap text-accent underline-offset-4 hover:underline">
+      {children}
+      <ArrowUpRight aria-hidden size={12} />
     </a>
   );
 }

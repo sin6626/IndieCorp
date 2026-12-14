@@ -27,6 +27,14 @@ export const ja = {
     targetUsers: 'ターゲットユーザー',
     targetUsersRule: '任意、80 文字以内。',
     start: '経営を始める',
+    liveOnline: 'Fetch.ai エージェント {online} 体稼働中',
+    liveHires: '累計採用 {hires} 回',
+    liveExternal: '外部エージェント {external} 体',
+  },
+  asi1: {
+    chat: 'ASI:One で Blaze と話す',
+    endingLead: 'ゲーム終了後も Blaze は ASI:One で稼働中です。',
+    endingCta: '本物のアイデアを相談する',
   },
   lineup: {
     title: '創業メンバーを選ぶ',

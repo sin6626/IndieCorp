@@ -1,13 +1,13 @@
 import type { Attr } from '@indiecorp/engine';
 import { MessageCircle, UserMinus } from 'lucide-react';
 import { useState } from 'react';
-import { useI18n, useStaffLabels } from '../../../app/runtime.tsx';
+import { useI18n, useRuntime, useStaffLabels } from '../../../app/runtime.tsx';
 import { fireRule, formatMoney, vaultType } from '../../../core/index.ts';
 import type { GameController, GameSnapshot, MessageKey } from '../../../core/index.ts';
 import { Button } from '../../../ui/Button.tsx';
 import { MoodMeter } from '../../../ui/MoodMeter.tsx';
 import { Tooltip } from '../../../ui/Tooltip.tsx';
-import { AgentLink } from './AgentLink.tsx';
+import { AgentLink, AsiOneLink } from './AgentLink.tsx';
 import { ExternalMeta, externalListings, OfflineNote, VerifiedBadge } from './External.tsx';
 import { FireDialog } from './FireDialog.tsx';
 import { activeChemistry, ChemistryTags } from '../team/Chemistry.tsx';
@@ -16,12 +16,13 @@ const ATTRS: readonly Attr[] = ['ENG', 'UX', 'GRO', 'RES'];
 const ATTR_MAX = 10;
 
 /**
- * 员工详情：完整档案、Agentverse 资料页、心情，以及本局的发言、资产和私聊摘要；底部直达私聊和解雇（v2）。
+ * 员工详情：完整档案、Agentverse 资料页（Blaze 另有 ASI:One 直达入口）、心情，以及本局的发言、资产和私聊摘要；底部直达私聊和解雇（v2）。
  * 外部员工显示徽章、作者与域名和一句话人设（没有性格与特殊能力），失联时写「{姓名} 的 uAgent 未响应 · Ns」。
  */
 export function StaffDrawer({ snapshot, controller, staffId, onChat, onFired }: { snapshot: GameSnapshot; controller: GameController; staffId: string; onChat: () => void; onFired: () => void }) {
   const { t } = useI18n();
   const labels = useStaffLabels();
+  const { blazeAsi1Url } = useRuntime();
   const [firing, setFiring] = useState(false);
   const { state, texts } = snapshot;
   const employee = state.staff.find((item) => item.profile.id === staffId);
@@ -44,7 +45,10 @@ export function StaffDrawer({ snapshot, controller, staffId, onChat, onFired }: 
             <VerifiedBadge />
           </span>
         )}
-        <AgentLink address={labels.address(staffId)} name={name} />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <AgentLink address={labels.address(staffId)} name={name} />
+          {staffId === 'blaze' && blazeAsi1Url && <AsiOneLink href={blazeAsi1Url}>{t('ui.asi1.chat')}</AsiOneLink>}
+        </div>
         <p>
           {t('ui.lineup.perDay', { amount: formatMoney(employee.dailyRate) })} · {t('ui.staff.joined', { day: joined })} ·{' '}
           <span className={employee.offline ? 'text-warn' : undefined}>{t(employee.offline ? 'ui.play.offline' : 'ui.play.onDuty')}</span>

@@ -1,19 +1,22 @@
 import { CircleAlert } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
-import { useI18n } from '../../app/runtime.tsx';
+import { useI18n, useRuntime } from '../../app/runtime.tsx';
 import type { AiEntry } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { spring } from '../../ui/motion.ts';
 import { Receipt } from '../../ui/Receipt.tsx';
 import { RichText } from '../../ui/RichText.tsx';
+import { AsiOneLink } from '../play/drawers/AgentLink.tsx';
 
 /**
  * 复盘官区（PRD 6.9、7.5，UI 3.8「结局揭晓」）：结局页先显示，这里先写「Roast 正在写复盘 · Ns」，
  * 到达后 `enter` 升入（正文走 RichText、回执行走 Receipt），不阻塞任何按钮；放在按钮组下方，到达前后按钮坐标不变。
+ * 配了 Blaze 的 ASI:One handle 时，区块底部再写一行去 ASI:One 继续聊的入口。
  */
 export function RoastSection({ entry, onRetry }: { entry: AiEntry | undefined; onRetry: () => void }) {
   const { t } = useI18n();
+  const { blazeAsi1Url } = useRuntime();
   const reduced = useReducedMotion();
   // 进页面时已经到达的（例如刷新后恢复结局页）直接显示，之后到达的才升入。
   const arrivedAtMount = useRef(entry?.status === 'arrived');
@@ -51,6 +54,12 @@ export function RoastSection({ entry, onRetry }: { entry: AiEntry | undefined; o
           <Writing since={entry?.requestedAt} />
         )}
       </div>
+      {blazeAsi1Url && (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-ink-2">
+          {t('ui.asi1.endingLead')}
+          <AsiOneLink href={blazeAsi1Url}>{t('ui.asi1.endingCta')}</AsiOneLink>
+        </p>
+      )}
     </section>
   );
 }

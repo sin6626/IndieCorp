@@ -1,5 +1,15 @@
 # Changelog
 
+## v5.1
+
+面向黑客松评审与公网上线的临门冲奖打磨与基础设施预置：完成 Merry Shipmas 平台 `indie-corp` 槽位与 `fetch-hired` 赛道登记、远端 Cloudflare D1 建库建表与真实 `database_id` 写入、首页前 60 秒实时在线活数据条、可选 `VITE_BLAZE_ASI1_HANDLE` 三处 ASI:One 直达入口，以及英文评委版双语 README。
+
+### 可演示亮点
+
+- **首页前 60 秒实时活数据行**：副标题下方挂载即拉取 `/api/market`，以黑字账本风格单行展示在线 uAgent 数、累计雇佣次数与外部开发者 Agent 数（为 0 时自动精简两段），固定预留高度零位移，390px 窄屏新访客 4 个预设全部保持首屏可见。
+- **ASI:One 赛道导流预置**：支持构建期可选环境变量 `VITE_BLAZE_ASI1_HANDLE`（严格正则防注入），配置后自动在首页、Blaze 员工详情抽屉与结局页展示直达 `https://asi1.ai/ai/<handle>` 聊天入口，未配置时零节点渲染。
+- **双语评委文档与远端 D1 就绪**：根 `README.md` 升级为英文为主的双语架构文档（含 Mermaid 架构图与 10 个官方 uAgent 真实确定性 Agentverse 地址表）；`apps/web/wrangler.toml` 绑定真实远端 Cloudflare D1 `indiecorp-leaderboard` 数据库（`8a042c84-75e6-4e4d-b3db-04129bd84a1c`）。
+
 ## v5
 
 性能基准、PRD 8.2 决策预取、四语日韩全站润色、纯键盘无障碍打磨与独立双轮 Sweep 扫雷全量清零（0 P0 / 0 P1 / 0 P2）；本地离线全栈已封箱，公网实测与正式参赛提交等待 G1~G4 人工放行。

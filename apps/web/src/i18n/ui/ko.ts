@@ -27,6 +27,14 @@ export const ko = {
     targetUsers: '타깃 사용자',
     targetUsersRule: '선택, 최대 80자.',
     start: '경영 시작',
+    liveOnline: 'Fetch.ai 에이전트 {online}명 온라인',
+    liveHires: '누적 채용 {hires}회',
+    liveExternal: '외부 에이전트 {external}명',
+  },
+  asi1: {
+    chat: 'ASI:One에서 Blaze와 대화',
+    endingLead: '게임이 끝나도 Blaze는 ASI:One에서 온라인입니다.',
+    endingCta: '실제 아이디어를 물어보세요',
   },
   lineup: {
     title: '창업 멤버 고르기',

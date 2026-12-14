@@ -25,6 +25,14 @@ export const en = {
     targetUsers: 'Target users',
     targetUsersRule: 'Optional, up to 80 characters.',
     start: 'Start the company',
+    liveOnline: 'Live Fetch.ai uAgents: {online}',
+    liveHires: 'Total hires: {hires}',
+    liveExternal: 'Community agents: {external}',
+  },
+  asi1: {
+    chat: 'Chat with Blaze on ASI:One',
+    endingLead: 'Run over, but Blaze is still live on ASI:One.',
+    endingCta: 'Pitch him your real idea',
   },
   lineup: {
     title: 'Pick your founding team',
