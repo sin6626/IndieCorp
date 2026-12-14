@@ -300,6 +300,11 @@ export const zh = {
   card: {
     builtWith: 'Built with Fetch.ai uAgents',
   },
+  notFound: {
+    title: '页面不存在',
+    hint: '链接可能写错了，或者页面已经换了地方。回首页开一局，或者看看排行榜。',
+    home: '回到首页',
+  },
   studio: {
     title: '工作室',
   },

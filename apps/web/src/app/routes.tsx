@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router';
 import { HomeScreen } from '../screens/home/HomeScreen.tsx';
 import { LeaderboardScreen } from '../screens/leaderboard/LeaderboardScreen.tsx';
 import { ListAgentScreen } from '../screens/list-agent/ListAgentScreen.tsx';
+import { NotFoundScreen } from '../screens/not-found/NotFoundScreen.tsx';
 import { ShareScreen } from '../screens/share/ShareScreen.tsx';
 import { PlayRoute } from './PlayRoute.tsx';
 
@@ -10,10 +11,6 @@ import { PlayRoute } from './PlayRoute.tsx';
 // 这些动态导入和下面的 <Route> 都会被摇掉，dist 里没有 /dev/ui 和 /dev/replay。
 const DevUiPage = import.meta.env.DEV ? lazy(() => import('./dev/DevUiPage.tsx')) : null;
 const ReplayPage = import.meta.env.DEV ? lazy(() => import('./dev/ReplayPage.tsx')) : null;
-
-function Placeholder({ name }: { name: string }) {
-  return <main data-route={name}>{name}</main>;
-}
 
 export function AppRoutes() {
   // BrowserRouter 不管滚动位置：换页时回到顶部，否则从首页表单处点「开始经营」，阵容页会停在半截。
@@ -48,7 +45,7 @@ export function AppRoutes() {
           }
         />
       )}
-      <Route path="*" element={<Placeholder name="not-found" />} />
+      <Route path="*" element={<NotFoundScreen />} />
     </Routes>
   );
 }

@@ -96,7 +96,7 @@ function SubmittedLink({ url, rank }: { url: string; rank: number | null }) {
     <>
       <span className="flex min-w-0 flex-col">
         {rank !== null && <span className="truncate font-medium text-ink-1 tabular-nums">{t('ui.leaderboard.ranked', { rank })}</span>}
-        <Link to={url} className="truncate font-mono text-meta text-accent underline-offset-2 hover:underline">
+        <Link to={url} className="relative -my-1 truncate py-1 font-mono text-meta text-accent underline-offset-2 hover:underline">
           {href}
         </Link>
       </span>

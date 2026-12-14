@@ -175,7 +175,11 @@ function StatusLine({ view, crisis }: { view: SeatView; crisis: boolean }) {
         <span className="truncate">{text}</span>
       </span>
     );
-  return <span className={cx(pill, 'px-0 text-ink-2')}><span className="truncate">{text}</span></span>;
+  return (
+    <span className={cx(pill, 'text-ink-2')}>
+      <span className="truncate">{text}</span>
+    </span>
+  );
 }
 
 /**

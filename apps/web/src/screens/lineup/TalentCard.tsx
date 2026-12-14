@@ -50,8 +50,8 @@ export function TalentCard({ profile, listing, external, recommended, selected, 
       data-external={external?.status}
       className={cx(
         'flex flex-col gap-4 rounded-card border p-4 transition-surface',
-        selected ? 'border-accent bg-accent-soft' : 'border-rule bg-paper-1',
-        offline && 'opacity-60',
+        // 离线的外部 Agent 灰显：灰底 + 虚线框，不降透明度，文字对比度仍够（护栏 2）。
+        selected ? 'border-accent bg-accent-soft' : offline ? 'border-dashed border-rule-strong bg-paper-2' : 'border-rule bg-paper-1',
       )}
     >
       <header className="flex flex-col gap-1">

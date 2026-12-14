@@ -13,6 +13,7 @@ export type SegmentedToggleProps<V extends string> = {
 };
 
 // 单选、不可取消。itemWidth 用于 1×/2× 这类必须固定宽度的锚定控件（UI 3.6）。
+// 每段用 ::before 上下各延伸 4px 盖住底座内边距：窄屏看起来 32px 高，触控区 40px（UI 3.5），布局不变。
 export function SegmentedToggle<V extends string>({ label, value, onValueChange, options, itemWidth }: SegmentedToggleProps<V>) {
   return (
     <ToggleGroup
@@ -30,7 +31,7 @@ export function SegmentedToggle<V extends string>({ label, value, onValueChange,
           value={option.value}
           aria-label={option.ariaLabel}
           style={itemWidth ? { width: itemWidth } : undefined}
-          className="h-8 rounded-tag px-2 text-small whitespace-nowrap text-ink-2 transition-surface select-none hover:text-ink-1 data-pressed:bg-paper-1 data-pressed:font-medium data-pressed:text-ink-1 data-pressed:shadow-pop sm:h-6"
+          className="relative h-8 rounded-tag px-2 text-small whitespace-nowrap text-ink-2 transition-surface select-none before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] hover:text-ink-1 data-pressed:bg-paper-1 data-pressed:font-medium data-pressed:text-ink-1 data-pressed:shadow-pop sm:h-6"
         >
           {option.label}
         </Toggle>

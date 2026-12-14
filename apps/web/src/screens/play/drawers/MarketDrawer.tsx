@@ -108,7 +108,7 @@ export function MarketDrawer({ play, controller, snapshot, onInterview }: { play
             const interview = interviews.find((entry) => entry.id === entryId.interview(profile.id));
             const hires = (listing ?? labels.market[profile.id])?.hireCount;
             return (
-              <li key={profile.id} aria-label={name} data-external={listing?.status} className={cx('flex flex-col gap-2 py-3', offline && 'opacity-60')}>
+              <li key={profile.id} aria-label={name} data-external={listing?.status} className={cx('flex flex-col gap-2 py-3', offline && '-mx-3 bg-paper-2 px-3')}>
                 <div className="flex items-baseline justify-between gap-3">
                   <p className="flex min-w-0 flex-wrap items-center gap-x-2">
                     <span className="min-w-0 truncate text-emph font-medium text-ink-1">{name}</span>

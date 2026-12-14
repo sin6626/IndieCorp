@@ -61,11 +61,20 @@ export function DecisionCard({ play, snapshot, view, decided, onDecide, onLayoff
       if (target && choice) onLayoff(choice, target);
     } else if (choice && decided === null) onDecide(choice);
   };
+  // 只接单选上的 Enter：选项行里的「展开」「重试」「跳过」和地址链接按 Enter 照常触发它们自己。
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Enter') return;
+    if (event.key !== 'Enter' || !(event.target as HTMLElement).closest('[role=radio]')) return;
     event.preventDefault();
     confirm();
   };
+  // 进入裁员第二步：原选项都不可用了，焦点移到名单第一个人，同样方向键选人、Enter 确认裁员。
+  // 等一帧再聚焦：名单的单选组要先登记完各项，方向键才知道从哪一项开始走。
+  const layoff = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!awaiting) return;
+    const frame = requestAnimationFrame(() => layoff.current?.querySelector<HTMLElement>('[role=radio]:not([data-disabled])')?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [awaiting]);
 
   return (
     <div className="flex flex-col rounded-panel border border-rule bg-paper-1">
@@ -114,7 +123,7 @@ export function DecisionCard({ play, snapshot, view, decided, onDecide, onLayoff
             <UserMinus aria-hidden size={16} className="shrink-0 text-loss" />
             {t('content.hints.pickLayoff')}
           </p>
-          <div className="border-t border-rule sm:[&_label]:px-6">
+          <div ref={layoff} onKeyDown={onKeyDown} className="border-t border-rule sm:[&_label]:px-6">
             <OptionRadioGroup label={t('content.hints.pickLayoff')} value={target} onValueChange={setTarget}>
               {snapshot.state.staff.map((employee) => {
                 const id = employee.profile.id;
@@ -182,6 +191,12 @@ function OptionRow({ day, option, title, checked, decided, frozen, entry, name, 
   const titleId = useId();
   const locked = option.disabled || decided !== null || frozen;
   const scale = option.scale.toFixed(2);
+  // 「重试」「重试一次」「跳过」按下后，按钮会被等待中的占位或跳过说明替换：焦点回到本行的单选，键盘用户不会掉回页面开头。
+  const radio = useRef<HTMLElement>(null);
+  const keepFocus = (action: () => void) => () => {
+    action();
+    radio.current?.focus({ preventScroll: true });
+  };
   return (
     // 点行内空白处也能选中；行里的按钮和链接（重试、展开、地址）各管各的。
     <div
@@ -197,6 +212,7 @@ function OptionRow({ day, option, title, checked, decided, frozen, entry, name, 
       )}
     >
       <Radio.Root
+        ref={radio}
         value={option.id}
         disabled={option.disabled}
         aria-labelledby={titleId}
@@ -231,7 +247,7 @@ function OptionRow({ day, option, title, checked, decided, frozen, entry, name, 
               : `${t('content.hints.noAdvocate')} · ${t('ui.decision.gain', { scale })}`}
           </span>
         </div>
-        <Stance speaker={option.speaker} name={name} entry={entry} address={address} onRetry={onRetry} onRetryOnce={onRetryOnce} onSkip={onSkip} />
+        <Stance speaker={option.speaker} name={name} entry={entry} address={address} onRetry={keepFocus(onRetry)} onRetryOnce={keepFocus(onRetryOnce)} onSkip={keepFocus(onSkip)} />
       </div>
       {decided === option.id && (
         <span className="absolute top-3 right-4 rounded-control bg-accent-soft sm:right-6">

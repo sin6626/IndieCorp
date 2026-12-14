@@ -40,14 +40,16 @@ export function LedgerPanel({ snapshot }: { snapshot: GameSnapshot }) {
         </h2>
       </div>
       <Tabs.Root value={metric} onValueChange={(next: Metric) => setMetric(next)} className="flex flex-col gap-3">
+        {/* 每个 Tab 用 ::before 上下各延伸 4px：窄屏触控区 40px 高，布局不变。 */}
         <Tabs.List className="grid grid-cols-4 gap-1 rounded-control bg-paper-2 p-1">
           {METRICS.map((item) => (
             <Tabs.Tab
               key={item}
               value={item}
-              className="h-8 truncate rounded-tag px-1 text-small text-ink-2 transition-surface select-none hover:text-ink-1 data-active:bg-paper-1 data-active:font-medium data-active:text-ink-1 data-active:shadow-pop sm:h-6"
+              className="relative h-8 min-w-0 rounded-tag px-1 text-small text-ink-2 transition-surface select-none before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] hover:text-ink-1 data-active:bg-paper-1 data-active:font-medium data-active:text-ink-1 data-active:shadow-pop sm:h-6"
             >
-              {t(LABEL_KEY[item])}
+              {/* 截断放在里层：外层 overflow 不隐藏，::before 延伸出来的触控区才不会被裁掉。 */}
+              <span className="block truncate">{t(LABEL_KEY[item])}</span>
             </Tabs.Tab>
           ))}
         </Tabs.List>

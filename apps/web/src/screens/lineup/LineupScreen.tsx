@@ -85,7 +85,11 @@ export function LineupScreen({ play }: { play: Play }) {
           </div>
         </header>
 
-        <section aria-label={t('ui.lineup.team')} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <section aria-labelledby="lineup-market" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {/* 卡片姓名是 h3：这一级标题给读屏和标题导航用，视觉上页面标题已经说明了。 */}
+          <h2 id="lineup-market" className="sr-only">
+            {t('ui.lineup.team')}
+          </h2>
           {candidates.map(({ profile, listing }) => (
             <TalentCard
               key={profile.id}

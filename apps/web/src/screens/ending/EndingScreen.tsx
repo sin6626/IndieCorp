@@ -167,8 +167,8 @@ export function EndingScreen({ play, controller }: { play: Play; controller: Gam
               <Download aria-hidden />
               {t('ui.ending.export')}
             </Button>
-            {/* 计数位定宽（最长是英文「10 generating」）：资产陆续到达、计数变化时，「再来一局」不左右挪动。 */}
-            <span data-anchor="pending" className="w-28 shrink-0 text-small whitespace-nowrap text-ink-2 tabular-nums">
+            {/* 计数位定宽定高（最长是英文「10 generating」，高度是一行 text-small）：资产陆续到达、计数清零时，「再来一局」不挪动，计数位自身也不变高。 */}
+            <span data-anchor="pending" className="h-5 w-28 shrink-0 text-small whitespace-nowrap text-ink-2 tabular-nums">
               {pending > 0 ? t('ui.ending.pending', { count: pending }) : ''}
             </span>
             <Button onClick={() => navigate('/')} className="min-w-32">

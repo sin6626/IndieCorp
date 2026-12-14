@@ -297,6 +297,11 @@ export const en = {
   card: {
     builtWith: 'Built with Fetch.ai uAgents',
   },
+  notFound: {
+    title: 'This page doesn’t exist',
+    hint: 'The link may be mistyped, or the page has moved. Head home to start a game, or check the leaderboard.',
+    home: 'Back to home',
+  },
   studio: {
     title: 'Studio',
   },

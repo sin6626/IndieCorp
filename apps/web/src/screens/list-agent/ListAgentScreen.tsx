@@ -1,9 +1,9 @@
 import { Info } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { useI18n, useRuntime } from '../../app/runtime.tsx';
-import { TopBar } from '../../app/TopBar.tsx';
+import { BrandLink, TopBar } from '../../app/TopBar.tsx';
 import { ListingFlow, useStore } from '../../core/index.ts';
 import type { ListingSnapshot } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -43,9 +43,7 @@ export function ListAgentScreen() {
   return (
     <>
       <TopBar>
-        <Link to="/" className="text-emph font-semibold text-ink-1">
-          {t('ui.brand')}
-        </Link>
+        <BrandLink />
         <span className="truncate text-small text-ink-2">{t('ui.listAgent.pageLabel')}</span>
       </TopBar>
       <main className="mx-auto flex max-w-300 flex-col gap-6 px-4 pt-6 pb-8 sm:gap-10 sm:px-6 sm:pt-12">

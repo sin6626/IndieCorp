@@ -1,8 +1,7 @@
 import { Tabs } from '@base-ui/react/tabs';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { useI18n, useRuntime } from '../../app/runtime.tsx';
-import { TopBar } from '../../app/TopBar.tsx';
+import { BrandLink, TopBar } from '../../app/TopBar.tsx';
 import { AgentBoard } from './AgentBoard.tsx';
 import { useRemote } from './parts.tsx';
 import { ProfitBoard } from './ProfitBoard.tsx';
@@ -25,9 +24,7 @@ export function LeaderboardScreen() {
   return (
     <>
       <TopBar>
-        <Link to="/" className="text-emph font-semibold text-ink-1">
-          {t('ui.brand')}
-        </Link>
+        <BrandLink />
         <span className="truncate text-small text-ink-2">{t('ui.leaderboard.title')}</span>
       </TopBar>
       <main className="mx-auto flex max-w-240 flex-col gap-6 px-4 pt-6 pb-12 sm:gap-8 sm:px-6 sm:pt-12">

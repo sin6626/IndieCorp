@@ -1,7 +1,7 @@
 import { Check, Copy, ListOrdered, CircleAlert } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import { useI18n, useRuntime } from '../../app/runtime.tsx';
-import { TopBar } from '../../app/TopBar.tsx';
+import { BrandLink, TopBar } from '../../app/TopBar.tsx';
 import { formatMoney, shareUrl } from '../../core/index.ts';
 import type { LeaderboardEntry } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -20,9 +20,7 @@ export function ShareScreen() {
   return (
     <>
       <TopBar>
-        <Link to="/" className="text-emph font-semibold text-ink-1">
-          {t('ui.brand')}
-        </Link>
+        <BrandLink />
         <span className="truncate text-small text-ink-2">{t('ui.share.pageLabel')}</span>
       </TopBar>
       <main className="mx-auto flex max-w-240 flex-col gap-8 px-4 pt-8 pb-12 sm:gap-10 sm:px-6 sm:pt-12">

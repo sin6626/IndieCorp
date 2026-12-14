@@ -76,7 +76,7 @@ export function TeamPanel({ snapshot, actions = {} }: { snapshot: GameSnapshot; 
               className={cx(row, 'gap-y-1')}
             >
               <p className="min-w-0 truncate">
-                <button type="button" onClick={() => actions.onDetail?.(id)} className="rounded-tag text-emph font-medium text-ink-1 underline-offset-4 hover:underline">
+                <button type="button" onClick={() => actions.onDetail?.(id)} className="relative -mx-1 -my-2 rounded-tag px-1 py-2 text-emph font-medium text-ink-1 underline-offset-4 hover:underline">
                   {name}
                 </button>
                 <span className="text-meta text-ink-2">

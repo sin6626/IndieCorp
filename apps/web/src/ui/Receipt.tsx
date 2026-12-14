@@ -33,7 +33,7 @@ export function Receipt({ entry, address }: { entry: AiEntry; address?: string |
           target="_blank"
           rel="noopener noreferrer"
           aria-label={t('ui.receipt.profile', { address: where })}
-          className="text-accent underline-offset-2 hover:underline"
+          className="relative -my-1 py-1 text-accent underline-offset-2 hover:underline"
         >
           {shortAddress(where)}
         </a>

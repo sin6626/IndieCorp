@@ -1,6 +1,7 @@
 import { Menu } from '@base-ui/react/menu';
 import { Check, Languages, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { LANGS } from '../core/index.ts';
 import type { Lang, StatusKey } from '../core/index.ts';
 import { Popover } from '../ui/Popover.tsx';
@@ -22,6 +23,16 @@ export function TopBar({ children, status }: { children?: ReactNode; status?: St
         {status !== undefined && <StatusSlot statusKey={status} />}
       </div>
     </header>
+  );
+}
+
+/** 品牌名链回首页：窄屏是 40px 高的触控目标（UI 3.5），宽屏按文字高度。 */
+export function BrandLink() {
+  const { t } = useI18n();
+  return (
+    <Link to="/" className="flex h-10 shrink-0 items-center text-emph font-semibold text-ink-1 sm:h-auto">
+      {t('ui.brand')}
+    </Link>
   );
 }
 

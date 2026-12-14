@@ -58,7 +58,7 @@ export function ExternalMeta({ listing, status: showStatus = true }: { listing: 
         {listing.authorDomain && listing.authorLink && (
           <>
             <span aria-hidden>·</span>
-            <a href={listing.authorLink} target="_blank" rel="noopener nofollow" className="inline-flex items-center gap-1 break-all text-accent underline-offset-2 hover:underline">
+            <a href={listing.authorLink} target="_blank" rel="noopener nofollow" className="relative -my-1 inline-flex items-center gap-1 py-1 break-all text-accent underline-offset-2 hover:underline">
               {listing.authorDomain}
               <ExternalLink aria-hidden size={12} className="shrink-0" />
             </a>

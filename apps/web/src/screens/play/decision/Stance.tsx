@@ -79,8 +79,9 @@ export function Stance({ speaker, name, entry, address, onRetry, onRetryOnce, on
           {status === 'arrived' && (
             <Popover
               title={t('ui.decision.stanceOf', { name })}
+              // 负外边距抵掉内边距：行高不变，触控区 40×40。
               trigger={
-                <button type="button" className="-mx-1 -my-2 shrink-0 rounded-tag px-1 py-2 text-meta font-medium text-accent hover:underline">
+                <button type="button" className="-mx-2 -my-3 shrink-0 rounded-tag px-2 py-3 text-meta font-medium text-accent hover:underline">
                   {t('ui.decision.expand')}
                 </button>
               }
