@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from indiecorp import IDENTITIES, seed_env_key
+from indiecorp import IDENTITIES, ORCHESTRATOR, seed_env_key
 
 # --- PRD 第 21 章：待 spike 实测回填的数字（括号内为 PRD 正文位置） ---
 
@@ -109,6 +109,9 @@ class Settings:
     local_endpoints: Mapping[str, str] = field(default_factory=dict)
     #: 身份 -> AGENT_SEED_*，缺哪个由 bureau.build_services 在启动时报出
     seeds: Mapping[str, str] = field(default_factory=dict)
+    #: mailbox 模式下只给这些身份开 Mailbox（INDICORP_MAILBOX_IDENTITIES，逗号分隔）：Agentverse 免费账号最多 8 个 Agent。
+    #: 其余身份只在本进程里和编排身份收发。None 表示全部开。
+    mailbox_identities: frozenset[str] | None = None
     #: 允许跨域访问的网页来源（INDICORP_WEB_ORIGINS，逗号分隔）
     web_origins: tuple[str, ...] = ()
     #: 部署平台写入真实客户端 IP 的请求头；逗号分隔的多跳取最右一个（平台代理追加的那一个）
@@ -148,6 +151,18 @@ def _endpoints(raw: str) -> dict[str, str]:
             raise ConfigError(f'INDICORP_LOCAL_ENDPOINTS 应写成「agent1q...=http://127.0.0.1:端口/submit」，收到 {item!r}')
         endpoints[address] = url
     return endpoints
+
+
+def _mailbox_identities(raw: str) -> frozenset[str] | None:
+    names = frozenset(filter(None, (part.strip() for part in raw.split(','))))
+    if not names:
+        return None
+    unknown = sorted(names - set(IDENTITIES))
+    if unknown:
+        raise ConfigError(f'INDICORP_MAILBOX_IDENTITIES 里有未知身份：{", ".join(unknown)}。可选：{", ".join(IDENTITIES)}')
+    if ORCHESTRATOR not in names:
+        raise ConfigError('INDICORP_MAILBOX_IDENTITIES 必须包含 orchestrator：外部 uAgent 要通过它的 Mailbox 回复握手和对局请求')
+    return names
 
 
 def _port(environ: Mapping[str, str], name: str, default: int) -> int:
@@ -197,6 +212,7 @@ def load_settings(environ: Mapping[str, str] = os.environ) -> Settings:
         allow_private_endpoints=environ.get('INDICORP_ALLOW_PRIVATE_ENDPOINTS') == '1',
         local_endpoints=_endpoints(environ.get('INDICORP_LOCAL_ENDPOINTS', '')),
         seeds={identity: environ[seed_env_key(identity)] for identity in IDENTITIES if environ.get(seed_env_key(identity))},
+        mailbox_identities=_mailbox_identities(environ.get('INDICORP_MAILBOX_IDENTITIES', '')),
         web_origins=tuple(origin.strip() for origin in environ.get('INDICORP_WEB_ORIGINS', '').split(',') if origin.strip()),
         client_ip_header=environ.get('INDICORP_CLIENT_IP_HEADER', 'x-forwarded-for').lower(),
         session_secret=secret or secrets.token_hex(32),

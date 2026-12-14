@@ -20,7 +20,7 @@ from uagents_core.identity import Identity
 
 from indiecorp import IDENTITIES, OFFICIAL_AGENTS, config, seed_env_key
 from indiecorp.bureau import Services, build_services
-from indiecorp.config import load_settings
+from indiecorp.config import ConfigError, load_settings
 from indiecorp.local_isolation import isolate_if_local
 from indiecorp.orchestrator import Orchestrator
 from indiecorp.outbound import Outcome, UnsafeEndpoint, pinned
@@ -89,6 +89,68 @@ def test_orchestrator_round_trips_with_all_ten_official_agents():
         assert reply.ack_ms is not None and reply.reply_ms is not None and reply.ack_ms <= reply.reply_ms
         assert reply.inference_source == 'local-sim'
         assert all(type(value) is str for value in reply.metadata.values())
+
+
+MAILBOX_SUBSET = ('orchestrator', 'blaze', 'mira', 'atlas', 'juno', 'lex', 'pip')
+
+
+def test_mailbox_identities_parse_and_validate():
+    assert settings().mailbox_identities is None, '不设时全部身份开 Mailbox'
+    assert settings(INDICORP_MAILBOX_IDENTITIES=' , ').mailbox_identities is None
+    assert settings(INDICORP_MAILBOX_IDENTITIES=' orchestrator, blaze,mira ,atlas,juno,lex,pip,blaze').mailbox_identities == frozenset(MAILBOX_SUBSET)
+    with pytest.raises(ConfigError, match='未知身份：Blaze, ghost'):
+        settings(INDICORP_MAILBOX_IDENTITIES='orchestrator,Blaze,ghost')
+    with pytest.raises(ConfigError, match='必须包含 orchestrator'):
+        settings(INDICORP_MAILBOX_IDENTITIES='blaze,mira')
+
+
+def test_partial_mailbox_keeps_every_official_agent_reachable_in_process(monkeypatch):
+    """7 个身份开 Mailbox，另外 4 个官方身份不开：10 个官方 uAgent 仍和编排身份同进程往返；Almanac 批量注册只登记开了 Mailbox 的 7 个，不轮询任何 Mailbox。"""
+    batches = []
+
+    async def almanac_api_post(url, data, **_kwargs):
+        batches.append((url, data))
+        return True
+
+    async def no_mailbox_polling(_client):
+        return None
+
+    network: list[str] = []
+
+    async def no_network(_session, method, url, **_kwargs):
+        network.append(f'{method} {url}')
+        raise AssertionError(f'测试里不该联网：{method} {url}')
+
+    monkeypatch.setattr('uagents.registration.almanac_api_post', almanac_api_post)
+    monkeypatch.setattr('uagents.mailbox.MailboxClient.run', no_mailbox_polling)
+    monkeypatch.setattr('aiohttp.ClientSession._request', no_network)
+
+    async def scenario(services: Services):
+        asks = [
+            services.orchestrator.ask(agent.address, 'Say hello.', kind='roast' if identity == 'roast' else 'stance', lang='en', request_id=identity)
+            for identity, agent in services.officials.items()
+        ]
+        replies = await asyncio.gather(*asks)
+        for _ in range(100):  # Bureau 一启动就跑第 1 次批量注册
+            if batches:
+                break
+            await asyncio.sleep(0.02)
+        return replies, services
+
+    replies, services = run({'INDICORP_AGENT_INBOUND': 'mailbox', 'INDICORP_MAILBOX_IDENTITIES': ','.join(MAILBOX_SUBSET)}, scenario)
+    assert len(replies) == 10 and all(reply.ok and reply.attempts == 1 and reply.ack_ms is not None for reply in replies), '全部 10 个官方 uAgent 同进程往返'
+
+    agents = {agent.name: agent for agent in services.bureau._agents}
+    assert sorted(agents) == sorted(IDENTITIES)
+    for identity, agent in agents.items():
+        on_mailbox = identity in MAILBOX_SUBSET
+        assert (agent.mailbox_client is not None, bool(agent._endpoints)) == (on_mailbox, on_mailbox), identity
+        assert agent._mark_inactive_on_shutdown is on_mailbox, f'{identity} 没在 Almanac 登记过，关停时不报下线'
+
+    assert len(batches) >= 1 and batches[0][0].endswith('/agents/batch')
+    registered = {attestation.agent_identifier.rsplit('://', 1)[-1] for attestation in batches[0][1].attestations}
+    assert registered == {agents[identity].address for identity in MAILBOX_SUBSET}, '没有端点的身份不进 Almanac 批量注册'
+    assert network == [], '没有任何 Mailbox 轮询或 Almanac 请求真的发出去'
 
 
 def test_two_concurrent_requests_get_acks_before_either_reply():
