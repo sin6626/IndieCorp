@@ -6,7 +6,6 @@ import type { GameSnapshot } from '../../../core/index.ts';
 import { dayX, valueY } from '../../../ui/chart/path.ts';
 import type { Point } from '../../../ui/chart/path.ts';
 import type { DayValue } from '../../../ui/chart/LineChart.tsx';
-import { shortAddress } from '../../../ui/Receipt.tsx';
 import { toast } from '../../../ui/Toast.tsx';
 import { LABEL_KEY, metricChart } from '../../play/ledger/LedgerPanel.tsx';
 import { CARD_HEIGHT, CARD_WIDTH, drawCard, loadFonts, readPalette } from './render.ts';
@@ -46,11 +45,7 @@ function cardModel(snapshot: GameSnapshot, play: Play, t: Translate, lang: strin
       mark: mrr.mark ? [dayX(mrr.mark.day), valueY(mrr.mark.value, mrr.domain)] : null,
     },
     cash: { label: t(LABEL_KEY.cash), points: unit(cash.points, cash.domain), guide: null, zero: cash.domain[0] < 0 && cash.domain[1] > 0 ? valueY(0, cash.domain) : null, mark: null },
-    // 人才市场没拉到时外部员工的名字就是 65 位地址，卡上改写成「前 10 后 4」。
-    team: state.staff.map((employee) => {
-      const name = nameOf(employee.profile.id);
-      return { name: name.startsWith('agent1q') ? shortAddress(name) : name, external: Boolean(employee.profile.external) };
-    }),
+    team: state.staff.map((employee) => ({ name: nameOf(employee.profile.id), external: Boolean(employee.profile.external) })),
     credit: `${t('ui.brand')} · ${t('ui.card.builtWith')}`,
   };
 }

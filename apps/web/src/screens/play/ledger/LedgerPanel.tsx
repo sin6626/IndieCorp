@@ -153,9 +153,10 @@ function Assets({ snapshot }: { snapshot: GameSnapshot }) {
         {latest.map((entry) => {
           const status = assetStatus(entry);
           return (
-            <li key={entry.id} className="grid h-7 shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 border-b border-rule text-small">
+            // 中间「D7 · 名字」列可收窄截断、资产名至少留 6rem：名字再长也只在这一行里省略，不把账本撑出横向滚动条。
+            <li key={entry.id} className="grid h-7 shrink-0 grid-cols-[minmax(6rem,1fr)_minmax(0,auto)_auto] items-center gap-2 border-b border-rule text-small">
               <span className="truncate text-ink-1">{t(`content.assets.${vaultType(entry) ?? 'chat_note'}`)}</span>
-              <span className="text-meta text-ink-3">
+              <span className="truncate text-meta text-ink-3">
                 D{entry.day} · {labels.name(entry.agentId)}
               </span>
               <span className={cx('text-meta', STATUS_TONE[status])}>{t(ASSET_STATUS_LABEL[status])}</span>

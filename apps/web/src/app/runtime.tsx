@@ -119,16 +119,24 @@ export function productName(idea: Idea, t: Translate): string {
   return idea.name || t('content.defaults.productName');
 }
 
+/** PRD 7.1：uAgent 地址显示前 10 位和后 4 位。 */
+export function shortAddress(address: string): string {
+  return `${address.slice(0, 10)}…${address.slice(-4)}`;
+}
+
 /**
- * 员工的显示名与岗位。外部员工的 id 是 uAgent 地址：名字取人才市场里作者填的（市场没加载或已下架时原样显示地址），
- * 岗位按所选岗位的官方员工显示（PRD 11.1）；导出和知识库也要传同一份 `market`。
+ * 员工的显示名与岗位。外部员工的 id 是 uAgent 地址：名字取人才市场里作者填的；市场还没拉到、编排服务离线或已下架时
+ * 显示缩短的地址（前 10 后 4），65 位原串不进界面。岗位按所选岗位的官方员工显示（PRD 11.1）；导出和知识库也要传同一份 `market`。
  */
 export function useStaffLabels() {
   const { t } = useI18n();
   const market = useStore(useRuntime().market).agents;
   return {
     market,
-    name: (id: string) => staffName(id, market),
+    name: (id: string) => {
+      const name = staffName(id, market);
+      return name === id && id.startsWith('agent1q') ? shortAddress(id) : name;
+    },
     /** uAgent 地址：官方员工从人才市场取（没加载时为空），外部员工的 id 本身就是地址。 */
     address: (id: string): string | undefined => market[id]?.address ?? (id.startsWith('agent1q') ? id : undefined),
     role: (id: string, role?: RoleId) => {

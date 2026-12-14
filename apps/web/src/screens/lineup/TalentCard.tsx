@@ -1,13 +1,12 @@
 import type { Attr, StaffProfile } from '@indiecorp/engine';
 import { Check, Copy, ExternalLink } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useI18n, useStaffLabels } from '../../app/runtime.tsx';
+import { shortAddress, useI18n, useStaffLabels } from '../../app/runtime.tsx';
 import { formatMoney } from '../../core/index.ts';
 import type { AiEntry, MarketListing, MessageKey } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { cx } from '../../ui/cx.ts';
 import { IconButton } from '../../ui/IconButton.tsx';
-import { shortAddress } from '../../ui/Receipt.tsx';
 import { ExternalMeta, VerifiedBadge } from '../play/drawers/External.tsx';
 import type { ExternalListing } from '../play/drawers/External.tsx';
 

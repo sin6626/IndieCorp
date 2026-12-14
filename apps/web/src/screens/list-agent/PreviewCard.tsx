@@ -1,10 +1,9 @@
 import type { Attr } from '@indiecorp/engine';
 import { BadgeCheck, ExternalLink } from 'lucide-react';
-import { useI18n } from '../../app/runtime.tsx';
+import { shortAddress, useI18n } from '../../app/runtime.tsx';
 import { authorDomain, formatMoney } from '../../core/index.ts';
 import type { ListingSnapshot } from '../../core/index.ts';
 import { cx } from '../../ui/cx.ts';
-import { shortAddress } from '../../ui/Receipt.tsx';
 import { Stamp } from '../../ui/Stamp.tsx';
 import { roleLabel, roleProfile } from './ListingFields.tsx';
 import type { Draft } from './ListingFields.tsx';

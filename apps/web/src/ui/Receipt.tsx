@@ -1,12 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useI18n } from '../app/runtime.tsx';
+import { shortAddress, useI18n } from '../app/runtime.tsx';
 import { isExternal, profileUrl } from '../core/index.ts';
 import type { AiEntry } from '../core/index.ts';
-
-/** PRD 7.1：uAgent 地址显示前 10 位和后 4 位。 */
-export function shortAddress(address: string): string {
-  return `${address.slice(0, 10)}…${address.slice(-4)}`;
-}
 
 const Dot = () => <span aria-hidden>·</span>;
 

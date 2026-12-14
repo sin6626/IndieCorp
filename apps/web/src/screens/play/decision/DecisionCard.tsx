@@ -4,7 +4,7 @@ import type { CrisisId, DecisionOptionView, DecisionView, EffectDirections, Opti
 import { CornerDownLeft, Siren, TriangleAlert, UserMinus } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { productName, useI18n, useRuntime, useStaffLabels } from '../../../app/runtime.tsx';
+import { productName, useI18n, useStaffLabels } from '../../../app/runtime.tsx';
 import type { Play } from '../../../app/runtime.tsx';
 import { entryId, formatMoney } from '../../../core/index.ts';
 import type { AiEntry, GameSnapshot, MessageKey } from '../../../core/index.ts';
@@ -39,7 +39,6 @@ export type DecisionCardProps = {
  */
 export function DecisionCard({ play, snapshot, view, decided, onDecide, onLayoff }: DecisionCardProps) {
   const { t } = useI18n();
-  const runtime = useRuntime();
   const labels = useStaffLabels();
   const [choice, setChoice] = useState<OptionId | null>(decided);
   const [target, setTarget] = useState<string | null>(null);
@@ -59,10 +58,8 @@ export function DecisionCard({ play, snapshot, view, decided, onDecide, onLayoff
   // 卡片出现时焦点进入第一个可选项。等一帧：单选组登记完各项之前聚焦，第 1 次方向键会落回这一项本身、什么也选不中。
   useEffect(() => {
     const frame = requestAnimationFrame(() => group.current?.querySelector<HTMLElement>('[role=radio]:not([data-disabled])')?.focus({ preventScroll: true }));
-    // 「继续上局」不经过阵容页，地址表可能还没拉过；立场未到达时回执行用它显示倡议者的地址。
-    void runtime.market.load();
     return () => cancelAnimationFrame(frame);
-  }, [runtime.market]);
+  }, []);
 
   const confirm = () => {
     if (awaiting) {

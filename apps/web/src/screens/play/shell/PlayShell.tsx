@@ -1,6 +1,6 @@
 import { BookOpen, Pause, Play as Resume } from 'lucide-react';
-import { useCallback, useSyncExternalStore } from 'react';
-import { productName, useI18n } from '../../../app/runtime.tsx';
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { productName, useI18n, useRuntime } from '../../../app/runtime.tsx';
 import type { Play } from '../../../app/runtime.tsx';
 import { LanguageMenu, StatusSlot } from '../../../app/TopBar.tsx';
 import { useGame, useStore, vaultEntries } from '../../../core/index.ts';
@@ -41,8 +41,13 @@ function useMedia(query: string): boolean {
  */
 export function PlayShell({ play, controller }: { play: Play; controller: GameController }) {
   const { t } = useI18n();
+  const { market } = useRuntime();
   const snapshot = useGame(controller);
   const { statusKey } = useStore(play.session);
+  // 「继续上局」不经过阵容页：进经营页就拉一次人才市场，外部员工一开始就显示名字。已拉到时不再请求；离线时保持不可用，开抽屉会再试。
+  useEffect(() => {
+    void market.load();
+  }, [market]);
   const wide = useMedia('(min-width: 40rem)');
   const large = useMedia('(min-width: 80rem)');
   const { state, derived, clock, ending, texts } = snapshot;

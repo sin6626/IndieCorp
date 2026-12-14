@@ -1,7 +1,6 @@
 import { ExternalLink } from 'lucide-react';
-import { useI18n } from '../../../app/runtime.tsx';
+import { shortAddress, useI18n } from '../../../app/runtime.tsx';
 import { profileUrl } from '../../../core/index.ts';
-import { shortAddress } from '../../../ui/Receipt.tsx';
 
 /** uAgent 地址（前 10 后 4）链到 Agentverse 资料页；人才市场还没拉到地址时显示「—」。上下内边距用负外边距抵掉：命中区 26px 高（WCAG 2.5.8），行高不变。 */
 export function AgentLink({ address, name }: { address: string | undefined; name: string }) {
