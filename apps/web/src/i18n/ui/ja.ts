@@ -222,6 +222,9 @@ export const ja = {
     replaced: '{name} が補充で入社しました（契約金なし）。',
     locked: '重要な決断の最中は解雇できません。先に決めてください。',
   },
+  studio: {
+    title: 'スタジオ',
+  },
   listAgent: {
     entry: 'uAgent を掲載',
     pageLabel: '掲載',

@@ -220,6 +220,9 @@ export const en = {
     replaced: '{name} joined as the replacement with no signing fee.',
     locked: 'Firing pauses while a key decision is open. Make the call first.',
   },
+  studio: {
+    title: 'Studio',
+  },
   listAgent: {
     entry: 'List your uAgent',
     pageLabel: 'List an agent',

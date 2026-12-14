@@ -223,6 +223,9 @@ export const zh = {
     replaced: '{name} 补招入职，免签约费。',
     locked: '决策卡打开期间不能解雇，先拍板。',
   },
+  studio: {
+    title: '工作室',
+  },
   listAgent: {
     entry: '挂牌你的 uAgent',
     pageLabel: '挂牌',

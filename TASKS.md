@@ -545,7 +545,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
   - 做法：网页 `rules` 切到 `'v3'`；新增 `resignation` 请求，摊牌弹出时请求离职信，失败按 PRD 8.6 显示「发言未送达」加重试；危机日资产类型按 PRD 10.1；`studio.ts` 为每个工位输出 `state`（必做 5 种：`working`、`thinking`、`arguing`、`alarm`、`leaving`；加分 4 种：`low`、`celebrating`、`joining`、`offline`）、争论对象、是否冲突组合、警报原因与跑道天数。
   - 验收：单测覆盖每种状态的触发条件，与 PRD 12.2 表格逐行对应。
 
-- [ ] **N27** `[UI]` 2D 工作室：桌面座位表与窄屏头像行
+- [x] **N27** `[UI]` 2D 工作室：桌面座位表与窄屏头像行
   - 合并自：T42、T43。落实 R16。
   - 范围：`apps/web/src/screens/play/studio/**`、`apps/web/src/i18n/ui/**`。
   - 设计依据：UI 1.9、1.11「移动端」、3.6 窄屏骨架、3.7、3.9「桌面布局」「5 种必做状态」及表格「< 640px 头像行」列。

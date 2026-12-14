@@ -222,6 +222,9 @@ export const ko = {
     replaced: '{name} 충원 입사, 계약금 없음.',
     locked: '핵심 결정 중에는 해고할 수 없습니다. 먼저 결정하세요.',
   },
+  studio: {
+    title: '스튜디오',
+  },
   listAgent: {
     entry: 'uAgent 등록',
     pageLabel: '등록',

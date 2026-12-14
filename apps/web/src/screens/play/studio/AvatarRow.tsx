@@ -1,0 +1,120 @@
+import { Lock, Package, Plus, Siren, Swords } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import type { ReactNode, Ref } from 'react';
+import { useI18n } from '../../../app/runtime.tsx';
+import { formatMoney } from '../../../core/index.ts';
+import type { GameSnapshot } from '../../../core/index.ts';
+import { cx } from '../../../ui/cx.ts';
+import { AlarmBand, StudioHeading, Token, waited } from './parts.tsx';
+import type { SeatView } from './parts.tsx';
+import type { StudioActions } from './Studio.tsx';
+
+/**
+ * 窄屏（< 640px）工作室区，固定 64px（UI 3.6 / 3.9）：上面 20px 是横带位（警报或「工作室 · 3/4 工位」），
+ * 间隔 4px，下面 8 个 40px 头像令牌。状态用外圈、16px 角标和读屏文字三重表达，不只靠颜色：
+ * 工作中 = 底部 2px 进度弧；思考中 = accent 外圈 + 「7s」角标；争论 = `swords` + 选项字母角标（冲突组合外圈 loss）；
+ * 警报 = 横带 + `siren` 角标；离职 = `package` 角标，令牌下移淡出。
+ */
+export function AvatarRow({ snapshot, views, actions, hireOpen, nowSeconds, rootRef }: { snapshot: GameSnapshot; views: SeatView[]; actions: StudioActions; hireOpen: boolean; nowSeconds: number; rootRef: Ref<HTMLElement> }) {
+  const { t } = useI18n();
+  const { alarm } = snapshot.studio;
+  return (
+    <section ref={rootRef} aria-label={t('ui.studio.title')} data-studio="row" className="flex h-16 flex-col gap-1">
+      <div data-studio-band className="h-5 shrink-0">
+        {alarm ? <AlarmBand alarm={alarm} compact /> : <StudioHeading snapshot={snapshot} compact />}
+      </div>
+      <div className="flex h-10 items-center justify-between">
+        {views.map((view) => (
+          <Slot key={view.seat.index} view={view} actions={actions} hireOpen={hireOpen} nowSeconds={nowSeconds} crisis={alarm?.reason === 'crisis'} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Slot({ view, actions, hireOpen, nowSeconds, crisis }: { view: SeatView; actions: StudioActions; hireOpen: boolean; nowSeconds: number; crisis: boolean }) {
+  const { t } = useI18n();
+  const reduced = useReducedMotion();
+  const { seat, name, external, text, conflict } = view;
+  const { staffId } = seat;
+  const slot = 'relative grid size-10 shrink-0 place-items-center rounded-full';
+
+  if (seat.locked) {
+    const label = t('content.studio.lockedSeat', { amount: formatMoney(seat.unlockMrr ?? 0) });
+    return (
+      <span data-seat={seat.index} data-state="locked" title={label} aria-label={label} className={cx(slot, 'border border-dashed border-rule-strong text-ink-3')}>
+        <Lock aria-hidden size={14} />
+      </span>
+    );
+  }
+  if (seat.state === 'leaving') {
+    return (
+      <span data-seat={seat.index} data-state="leaving" title={text} aria-label={text} className={cx(slot, 'border border-dashed border-rule-strong')}>
+        <motion.span aria-hidden initial={{ opacity: 0.5, y: 0 }} animate={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }} transition={{ duration: 0.9, ease: 'easeIn' }} className="absolute inset-0 flex">
+          <Token name={name} external={external} size="row" />
+        </motion.span>
+        <Badge className="bg-paper-2 text-ink-2">
+          <Package size={10} />
+        </Badge>
+      </span>
+    );
+  }
+  if (!staffId) {
+    const label = [t('content.studio.emptySeat'), hireOpen && t('ui.play.hire'), view.left].filter(Boolean).join(' · ');
+    return (
+      <button
+        type="button"
+        data-seat={seat.index}
+        data-state="empty"
+        disabled={!hireOpen}
+        aria-label={label}
+        title={hireOpen ? label : `${label} · ${t('ui.decision.hireLocked')}`}
+        onClick={actions.onHire}
+        className={cx(slot, 'border border-dashed border-rule-strong text-ink-3 transition-surface not-disabled:hover:bg-paper-2')}
+      >
+        <Plus aria-hidden size={14} />
+      </button>
+    );
+  }
+
+  const ring = seat.state === 'thinking' ? 'stroke-accent' : conflict ? 'stroke-loss' : null;
+  return (
+    <button
+      type="button"
+      data-seat={seat.index}
+      data-state={seat.state}
+      aria-label={conflict ? `${name} · ${t('content.studio.conflict')} · ${text}` : `${name} · ${text}`}
+      title={`${name} · ${text}`}
+      onClick={() => actions.onDetail(staffId)}
+      className={slot}
+    >
+      <Token name={name} external={external} size="row" />
+      {/* 外圈与进度弧画在令牌外沿，不占额外尺寸。 */}
+      <svg aria-hidden viewBox="0 0 40 40" className="pointer-events-none absolute inset-0 size-10 rotate-90">
+        {ring && <circle cx="20" cy="20" r="19" fill="none" strokeWidth="2" className={ring} />}
+        {seat.state === 'working' && <circle cx="20" cy="20" r="19" fill="none" strokeWidth="2" pathLength={1} className="stroke-accent [stroke-dasharray:var(--day,0)_1]" />}
+      </svg>
+      {seat.state === 'thinking' && <Badge className="bg-accent px-1 text-on-ink tabular-nums">{waited(seat.waitingSince, nowSeconds)}s</Badge>}
+      {seat.state === 'arguing' && seat.argument && (
+        <Badge className={cx('gap-0.5 px-1', conflict ? 'bg-loss text-on-ink' : 'border border-rule-strong bg-paper-0 text-ink-1')}>
+          <Swords size={10} />
+          {seat.argument.option}
+        </Badge>
+      )}
+      {seat.state === 'alarm' && (
+        <Badge className={crisis ? 'bg-loss-soft text-loss' : 'bg-warn-soft text-warn'}>
+          <Siren size={10} />
+        </Badge>
+      )}
+    </button>
+  );
+}
+
+/** 16px 角标：贴在令牌右下角，不改变令牌尺寸。 */
+function Badge({ className, children }: { className: string; children: ReactNode }) {
+  return (
+    <span aria-hidden className={cx('absolute -right-1 -bottom-0.5 flex h-4 min-w-4 items-center justify-center rounded-full text-meta leading-4 font-semibold', className)}>
+      {children}
+    </span>
+  );
+}

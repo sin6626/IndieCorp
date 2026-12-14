@@ -10,6 +10,7 @@ import { IconButton } from '../../../ui/IconButton.tsx';
 import { SegmentedToggle } from '../../../ui/SegmentedToggle.tsx';
 import { Drawers, usePanels } from '../drawers/Drawers.tsx';
 import { LedgerPanel } from '../ledger/LedgerPanel.tsx';
+import { Studio } from '../studio/Studio.tsx';
 import { TeamPanel } from '../team/TeamPanel.tsx';
 import { LedgerStrip } from './LedgerStrip.tsx';
 import { MetricBar, SecondaryMetrics } from './MetricBar.tsx';
@@ -130,7 +131,14 @@ export function PlayShell({ play, controller }: { play: Play; controller: GameCo
           snapshot.decision ? 'pb-[calc(80px+env(safe-area-inset-bottom))]' : 'pb-6',
         )}
       >
-        <div className="min-w-0 [grid-area:stage]">
+        {/* 主舞台顶部是 v3 工作室（桌面地板高 280，窄屏头像行 64），下面是今日。 */}
+        <div className="flex min-w-0 flex-col gap-4 [grid-area:stage] sm:gap-6">
+          <Studio
+            controller={controller}
+            snapshot={snapshot}
+            wide={wide}
+            actions={{ onDetail: (staffId) => panels.show({ kind: 'staff', staffId }), onHire: () => panels.show({ kind: 'market' }) }}
+          />
           <TodayPanel play={play} controller={controller} snapshot={snapshot} />
         </div>
         <div className="min-w-0 [grid-area:team]">
