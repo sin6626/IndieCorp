@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
-import { isErrorResponse, isListingForm, isMarketResponse, isRequestBody, isSessionResponse, parseHandshakeEvent, parseServerEvent } from './types.ts';
+import { asi1ProfileUrl, isErrorResponse, isListingForm, isMarketResponse, isRequestBody, isSessionResponse, parseAsi1Handle, parseHandshakeEvent, parseServerEvent } from './types.ts';
 
 const FIXTURES = new URL('../../../../../contracts/fixtures/', import.meta.url);
 const read = (name: string): unknown => JSON.parse(readFileSync(new URL(name, FIXTURES), 'utf8'));
@@ -40,4 +40,16 @@ test('守卫拒绝多余字段、未知 kind、未知错误码和不合契约的
   const text = read('event.agent.text.json') as { data: Record<string, unknown> };
   assert.equal(parseServerEvent('agent.text', { ...text.data, meta: { lang: 'zh' } }, 3), null);
   assert.equal(parseServerEvent('agent.unknown', text.data, 3), null);
+});
+
+test('ASI:One handle：去空白和 1 个前导 @，合法的拼出直达链接；为空或含空格、斜杠、协议等一律为 null', () => {
+  assert.equal(parseAsi1Handle('blaze'), 'blaze');
+  assert.equal(parseAsi1Handle('  @indie-corp.blaze_01\n'), 'indie-corp.blaze_01');
+  assert.equal(asi1ProfileUrl('@blaze'), 'https://asi1.ai/ai/blaze');
+  assert.equal(parseAsi1Handle('a'.repeat(64)), 'a'.repeat(64));
+  const invalid = [undefined, null, '', '   ', '@', 'b', '@@blaze', 'a'.repeat(65), 'bl aze', 'blaze/../admin', 'https://evil.example', 'javascript:alert(1)', 'blaze?x=1', 'blaze#top', '<blaze>', '布雷兹', 'bla\nze'];
+  for (const raw of invalid) {
+    assert.equal(parseAsi1Handle(raw), null, JSON.stringify(raw));
+    assert.equal(asi1ProfileUrl(raw), null, JSON.stringify(raw));
+  }
 });

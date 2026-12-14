@@ -4,7 +4,8 @@
 # CSP：public/_headers 是生产策略，connect-src 只放行 Railway/Fly 上的公网编排服务，pages dev 也照样下发，连不上本机 127.0.0.1:8000。
 #   本地全栈开发走 Vite 代理：pnpm --filter web dev（/api → 8000，/api/leaderboard → 8788）。
 #   非要用 pages dev 预览生产构建，只在 dist 的临时副本里删改 _headers，绝不改仓库的 public/_headers；做法见 README「本地预览生产构建」。
-# G3 部署时由 Sin 在 Cloudflare 后台创建 D1，把下面的 database_id 换成真实值，并在 Pages 环境变量里设置 INDICORP_SESSION_SECRET。
+# 远端：D1 数据库 indiecorp-leaderboard 已创建，migrations/0001_leaderboard.sql 的表、索引和 d1_migrations 记录都已在远端建好。
+#   G3 部署时还要把 INDICORP_SESSION_SECRET 设成 Pages 的加密变量：pnpm --filter web exec wrangler pages secret put INDICORP_SESSION_SECRET
 name = "indiecorp"
 pages_build_output_dir = "./dist"
 compatibility_date = "2026-12-01"
@@ -12,6 +13,5 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "indiecorp-leaderboard"
-# 占位值，不是任何真实账号的数据库
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "8a042c84-75e6-4e4d-b3db-04129bd84a1c"
 migrations_dir = "migrations"

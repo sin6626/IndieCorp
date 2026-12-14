@@ -133,6 +133,18 @@ export function profileUrl(address: string): string {
   return `https://agentverse.ai/agents/details/${encodeURIComponent(address)}/profile`;
 }
 
+/** ASI:One 上认领的 handle：去掉首尾空白和 1 个前导 `@`，只认 2~64 个英文字母、数字、`_`、`.`、`-`；为空或不合法时为 null。 */
+export function parseAsi1Handle(raw?: string | null): string | null {
+  const handle = raw?.trim().replace(/^@/, '') ?? '';
+  return /^[A-Za-z0-9_.-]{2,64}$/.test(handle) ? handle : null;
+}
+
+/** 去 ASI:One 直接和这名 Agent 聊天的链接；handle 不合法时为 null，界面不显示入口。 */
+export function asi1ProfileUrl(handle?: string | null): string | null {
+  const parsed = parseAsi1Handle(handle);
+  return parsed === null ? null : `https://asi1.ai/ai/${parsed}`;
+}
+
 /** HTTP 错误码到状态键（R18：核心层只给状态键，文案在 content.status 下）。 */
 export const ERROR_STATUS = {
   bad_request: 'error.badRequest',

@@ -1,5 +1,6 @@
 import { I18n } from '../i18n/runtime.ts';
 import { Api, logCall } from './api/client.ts';
+import { asi1ProfileUrl } from './api/types.ts';
 import { closeOnPageHide } from './api/sse.ts';
 import type { OpenEventSource, PageLifecycle } from './api/sse.ts';
 import type { Scheduler, VisibilitySource } from './game/controller.ts';
@@ -10,6 +11,8 @@ import type { KeyValueStorage } from './game/save.ts';
 declare global {
   interface ImportMetaEnv {
     readonly VITE_API_BASE?: string;
+    /** Blaze 在 ASI:One 认领的 handle（G2），不配时全站不显示 ASI:One 入口 */
+    readonly VITE_BLAZE_ASI1_HANDLE?: string;
   }
 }
 
@@ -29,6 +32,8 @@ export interface CoreRuntime {
   storage: KeyValueStorage;
   /** 多语言：按浏览器语言自动选择，手动选择优先，切换时改 html lang 不刷新页面。 */
   i18n: I18n;
+  /** 去 ASI:One 直接和 Blaze 聊天的链接，取构建时的 VITE_BLAZE_ASI1_HANDLE；没配或不合法时为 null，界面不显示入口。 */
+  readonly blazeAsi1Url: string | null;
 }
 
 /**
@@ -76,13 +81,14 @@ export function bootstrap(): CoreRuntime {
         document.documentElement.lang = lang;
       },
     }),
+    blazeAsi1Url: asi1ProfileUrl(import.meta.env.VITE_BLAZE_ASI1_HANDLE),
   };
 }
 
 export { Api, ApiError } from './api/client.ts';
 export type { ApiCall, ApiDeps } from './api/client.ts';
 export type { EventSourceLike, OpenEventSource } from './api/sse.ts';
-export { ASSET_TYPES, HANDSHAKE_REASONS, ROLES, profileUrl } from './api/types.ts';
+export { ASSET_TYPES, HANDSHAKE_REASONS, ROLES, asi1ProfileUrl, parseAsi1Handle, profileUrl } from './api/types.ts';
 export type {
   AssetContent,
   AssetType,

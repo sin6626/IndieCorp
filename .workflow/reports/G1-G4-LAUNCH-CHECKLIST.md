@@ -2,6 +2,7 @@
 
 > 生成时间：2026-12-14 · 代码基线：`d205d1a`（本地全量 v1~v5 封箱、345 条全绿测试、Sweep Round 2 0 P0/0 P1/0 P2、Advisor (d) 终审 A1 已清零）
 > 截稿时间：**2026-12-20 15:59 CST**（建议 12-19 冻结提交，12-20 留作缓冲）
+> 2026-12-14 v5.1 同步：`indie-corp` 槽位、Builder MCP、本机强密钥、远端 D1 已完成并在下方勾选；仓库公开前的 README 英文版与 `AGENTS.md` 清理已完成。
 
 ---
 
@@ -16,20 +17,21 @@
 
 ## 1. G1 · 真实密钥与第 2 参赛项目槽位
 
-- [ ] **Merry Shipmas 第 2 独立槽位**：打开 `https://app.merryshipmas.com/ms/build` 新建项目 `Indie Corp`（保留槽位 #1 给主聊天的 `RepoCrew`），拿到：
+- [x] **独立项目槽位**：已通过 Merry Shipmas Builder MCP 建好项目槽位 `indie-corp`，并加入 `fetch-hired`（Get your agent hired）主赛道。
+- [ ] **在 `https://app.merryshipmas.com/ms/build` 取回统计接入信息**：
   - `MS_PROJECT_ID`
   - `MS_INGEST_KEY`
   - `/u.js` 统计加载脚本片段（贴进 `apps/web/index.html` 的 `<!-- /u.js -->` 处）
-- [ ] **确认是否接入 Builder MCP（强烈推荐接）**：
-  - 官方 starter README 说明 Builder MCP 用于记录 Move 迭代版本且事后无法补录，**必须在打第一个 git tag 之前先决定并接入**。
-- [ ] **准备真实平台密钥**：
+- [x] **Builder MCP 已授权并连通**（用于记录 Move 迭代版本，事后无法补录；仓库还没有任何 git tag，下面的版本 tag 可以照常打）。
+- [x] **`CF_ACCOUNT_ID` 已写进本机 `services/agents/.env`**。
+- [ ] **其余真实平台密钥**：
   - `ASI1_API_KEY`（已批准 `$10~$20` 额度）
   - `AGENTVERSE_API_TOKEN`
-  - `CF_ACCOUNT_ID` 与 `CF_API_TOKEN`（Cloudflare Workers AI 兜底 + Pages/D1 部署）
-- [ ] **生成两个高熵随机密钥**（可让哈基米代生成，严禁进 Git）：
+  - `CF_API_TOKEN`（Cloudflare Workers AI 兜底 + Pages/D1 部署）
+- [x] **两个高熵随机密钥已生成并写进本机 `services/agents/.env`**（不进 Git）：
   - `INDICORP_SESSION_SECRET`（≥ 32 字节随机串，后端与 Cloudflare Pages 两边必须完全一致）
   - `INDICORP_ADMIN_TOKEN`（≥ 32 字节随机串，用于 10 秒紧急下架违规外部 Agent）
-- [ ] **顺手清理 1 个本机临时目录**：手动删除 `apps/web/.wrangler`（先前本地预览留下的 22 个 miniflare 文件，已忽略未进 Git）。
+- [x] **本机临时目录 `apps/web/.wrangler` 已清空**（先前本地预览留下的 miniflare 文件）。
 
 ---
 
@@ -66,19 +68,14 @@
 
 Advisor (d) 指出 Cloudflare Pages Git 自动构建默认 Node/pnpm 版本容易与本仓（Node ≥ 22.22、pnpm 12.6 `allowBuilds`）对不上，**推荐直接本机构建并上传，一次避开 3 个坑**：
 
-- [ ] **创建 D1 数据库并替换 `database_id`**：
-  ```bash
-  cd /Users/sin/Documents/Project/HaJiMi/IndieCorp/apps/web
-  pnpm exec wrangler d1 create indiecorp-leaderboard
-  ```
-  将返回的真实 `database_id` 替换进 `apps/web/wrangler.toml` 第 16 行（目前是全零占位）并提交。
-- [ ] **执行远端 D1 建表迁移（漏跑会导致 `/api/leaderboard` 500！）**：
+- [x] **远端 D1 数据库已创建**：免费的 `indiecorp-leaderboard`，`database_id = 8a042c84-75e6-4e4d-b3db-04129bd84a1c`，已填进 `apps/web/wrangler.toml`。
+- [x] **远端 D1 建表迁移已完成**：`migrations/0001_leaderboard.sql` 的表、索引和 `d1_migrations` 记录都已在远端建好。以后新增迁移时再执行：
   ```bash
   pnpm --filter web exec wrangler d1 migrations apply indiecorp-leaderboard --remote
   ```
 - [ ] **写入 Cloudflare Pages 加密 Secret（必须与 Railway 后端完全一致）**：
   ```bash
-  cd /Users/sin/Documents/Project/HaJiMi/IndieCorp/apps/web
+  cd apps/web   # 从仓库根目录进入
   pnpm exec wrangler pages secret put INDICORP_SESSION_SECRET --project-name indiecorp
   ```
 - [ ] **贴入 `/u.js` 并定域名后升级首页 `og:image`**：
@@ -88,7 +85,7 @@ Advisor (d) 指出 Cloudflare Pages Git 自动构建默认 Node/pnpm 版本容�
   - 若主办方展示页用 iframe 嵌入作品，核对 `_headers` 中的 `frame-ancestors` / `X-Frame-Options` 是否需对主办方域名放行。
 - [ ] **本机构建 + 密钥扫描 + 直接部署 Pages**：
   ```bash
-  cd /Users/sin/Documents/Project/HaJiMi/IndieCorp
+  # 在仓库根目录执行；Blaze 认领 handle 后再加 VITE_BLAZE_ASI1_HANDLE=<handle> 点亮 ASI:One 直达入口
   VITE_API_BASE=https://<编排域名无尾斜杠> pnpm --filter web build
   bash scripts/check-secrets.sh
   cd apps/web && pnpm exec wrangler pages deploy dist --project-name indiecorp --branch main
@@ -107,9 +104,10 @@ Advisor (d) 指出 Cloudflare Pages Git 自动构建默认 Node/pnpm 版本容�
 
 ## 4. 真实版本边界 Git Tag 与 2/2/1 Feedback Gate（G4 提交前）
 
-- [ ] **如建 GitHub 仓库（公开前确认）**：
-  - 注意本仓历史提交邮箱为你的 QQ 邮箱（不改写历史，公开前确认是否可接受）；
-  - 若公开仓库，建议提前把根目录 `README.md` 补一份简洁英文版（放线上网址、Blaze ASI:One 链接、10 官方 Agent 地址表与架构图），并顺手把 `AGENTS.md` 里提及的本机其他项目名清理干净。
+- [ ] **公开推送到 `https://github.com/sin6626/IndieCorp` 前确认**：
+  - 注意本仓历史提交邮箱为你的 QQ 邮箱（不改写历史，公开前确认是否可接受）。
+  - [x] 根目录 `README.md` 已改为英文为主的双语版：项目介绍、Mermaid 架构图、10 个官方 uAgent 地址表、`/list-agent` 挂牌说明、本地开发与生产预览命令；线上网址和 Blaze 的 ASI:One handle 定下来后再补进去。
+  - [x] `AGENTS.md` 里本机其他项目名和浏览器空间编号已清理。
 - [ ] **真实里程碑 Git Tag 映射（在确认是否接 Builder MCP 之后再打）**：
   - `v1` → `b18216f`（核心循环 + 10 官方 uAgent + 黑字账本 + 知识库）
   - `v2` → `dd4ecfe`（外部 Agent 5 步真协议握手 + 雇佣/解雇/失联 + 完整结局与 Roast）
@@ -117,7 +115,7 @@ Advisor (d) 指出 Cloudflare Pages Git 自动构建默认 Node/pnpm 版本容�
   - `v4` → `13e6d41`（D1 防作弊异步榜单 + 明星雇佣榜 + `/r/:id` OG + Canvas 战报卡）
   - `v5` → `d205d1a`（性能基准 + PRD 8.2 预取 + 四语无障碍与键盘通关 + Sweep 0 P0/P1/P2 + Advisor (d) 安全加固）
 - [ ] **上线后高杠杆冲奖小迭代（v5.1，建议每天发 1 次真实更新拉 Move 分）**：
-  - 认领完 Blaze `@handle` 后，在首页 / 员工详情抽屉 / 结局页加上 `https://asi1.ai/ai/<handle>` 直达入口（直接把游戏玩家导流进 Fetch.ai ASI:One 赛道计数！）；
+  - 认领完 Blaze `@handle` 后，在首页 / 员工详情抽屉 / 结局页加上 `https://asi1.ai/ai/<handle>` 直达入口（直接把游戏玩家导流进 Fetch.ai ASI:One 赛道计数！）。核心层已就绪：构建时设 `VITE_BLAZE_ASI1_HANDLE=<handle>`，`CoreRuntime.blazeAsi1Url` 就是直达链接，不设时为 `null`；界面入口待 UI 补；
   - 首页加一行真实在线指标（直读 `/api/market`：`10 个 uAgent 在线 · 累计被雇佣 N 次 · M 个外部 Agent`）。
 - [ ] **2/2/1 Feedback Gate（建议 12-18 前完成）**：
   - 实测 2 个他人参赛项目并给具体建议；
