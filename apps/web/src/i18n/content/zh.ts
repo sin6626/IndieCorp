@@ -35,7 +35,7 @@ export const zh = {
     juno: { role: '客户成功经理', quirk: '把每条用户反馈当圣旨。', ability: '无' },
     lex: { role: '独立法务合规顾问', quirk: '每件事先问合规风险。', ability: 'D19、D22 基础事件冲击减半。' },
     pip: { role: '实习生', quirk: '费用低、热情高，偶尔用力过猛。', ability: '其他员工心情每天 +0.6。' },
-    rex: { role: 'B2B 销售猎手', quirk: '先签单再说，爱给客户画饼。', ability: 'MRR +X 效果 ×1.5；v3 起可触发大客户来电。' },
+    rex: { role: 'B2B 销售猎手', quirk: '先签单再说，爱给客户画饼。', ability: 'MRR +X 效果 ×1.5；可触发大客户来电。' },
     nova: { role: 'AI 与数据工程师', quirk: '什么功能都想加 AI 和埋点。', ability: '无' },
     forge: { role: 'DevOps 与 SRE 救火队长', quirk: '稳定压倒一切，反对周五发版。', ability: '负向口碑变化减半；扩张压力减半。' },
     roast: { role: '复盘官', quirk: '语气毒舌，但每条批评都对应一个数据或决策。', ability: '只写结局复盘，不可雇佣。' },

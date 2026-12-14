@@ -37,7 +37,7 @@ export const en = {
     rex: {
       role: 'B2B Sales Hunter',
       quirk: 'Signs first and figures it out later, and loves promising customers the moon.',
-      ability: 'MRR +X effects ×1.5; from v3 can trigger a Big Client Call.',
+      ability: 'MRR +X effects ×1.5; can trigger a Big Client Call.',
     },
     nova: { role: 'AI & Data Engineer', quirk: 'Wants to add AI and tracking to every feature.', ability: 'None' },
     forge: { role: 'DevOps & SRE Firefighter', quirk: 'Stability above all, and against Friday releases.', ability: 'Halves negative reputation changes and scaling strain.' },

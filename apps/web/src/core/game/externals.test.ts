@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { replay } from '@indiecorp/engine';
+import { translate } from '../../i18n/runtime.ts';
 import { isRequestBody } from '../api/types.ts';
 import { exportMarkdown } from '../export/markdown.ts';
+import { entryMarkdown } from '../vault/vault.ts';
 import { AgentFlows, ROAST_ID, entryId } from './agentFlows.ts';
 import { readSave, memoryStorage } from './save.ts';
 import { fireRule } from './staffing.ts';
@@ -144,4 +146,59 @@ test('v2 解雇与补招：最后 1 名失联外部员工补招加解雇；结�
   assert.ok(exported().includes('## 复盘官毒舌复盘\n\n这家公司 30 天烧掉了……'));
   await flush();
   assert.equal(server.requests.filter((request) => request.kind === 'roast').length, 1, '一局只发 1 次');
+});
+
+test('外部员工的私聊收入知识库仍标外部（Sweep BUG-01）：存档恢复后保留，知识库和导出都写本地化的外部来源声明，不裸露 external', async (t) => {
+  const { server, flows, controller, storage, entry, untilDecision } = setup(t);
+  await flush();
+  const answer = (request: (typeof server.requests)[number], asset: unknown = null) =>
+    request.agentId === EXTERNAL ? server.externalReply(request.requestId, `外部 ${request.kind}`, asset) : server.reply(request.requestId, `官方 ${request.kind}`, asset);
+  for (const request of server.requests) answer(request);
+  controller.act({ type: 'decide', option: controller.getSnapshot().decision!.options.find((option) => option.speaker === EXTERNAL)!.id });
+  await flush();
+  const asset = server.requests.find((request) => request.kind === 'asset')!;
+  assert.equal(asset.agentId, EXTERNAL, '选外部员工倡议的选项，资产由他执行');
+  answer(asset, { positioning: '一键分发', targetUsers: '独立开发者', differentiator: '按平台改写' });
+
+  const chatId = flows.chat(EXTERNAL, '这周拉新怎么做？')!;
+  await flush();
+  server.externalReply(server.requests.at(-1)!.requestId, '先做 3 个社区的冷启动');
+  assert.equal(entry(chatId)?.external, true);
+  flows.saveChatNote(chatId);
+  const noteId = entryId.note(chatId);
+  assert.deepEqual([entry(noteId)?.kind, entry(noteId)?.external], ['chat_note', true], '收录时带上 external');
+
+  untilDecision();
+  await flush();
+  const saved = readSave(storage);
+  assert.ok(saved?.ok);
+  const restored = saved.game;
+  assert.deepEqual(
+    restored.texts.filter((item) => item.agentId === EXTERNAL && item.status === 'arrived').map((item) => [item.kind, item.external]),
+    [
+      ['stance', true],
+      ['asset', true],
+      ['chat', true],
+      ['chat_note', true],
+    ],
+    '存档恢复后外部员工的立场、资产、私聊和收录都仍标外部',
+  );
+  const note = restored.texts.find((item) => item.id === noteId)!;
+
+  const now = new Date(2026, 11, 14, 9, 5);
+  const bare = /\bexternal\b(?! developer)/;
+  for (const lang of ['zh', 'en', 'ja', 'ko'] as const) {
+    const declaration = translate(lang, 'content.hints.externalContent');
+    const markdown = entryMarkdown(note, lang);
+    const sourceLine = translate(lang, 'content.vault.labelled', { label: `**${translate(lang, 'content.vault.inferenceSource')}**`, value: declaration });
+    assert.ok(markdown.includes(`- ${sourceLine}`), `${lang} 复制为 Markdown 的推理来源写外部声明`);
+    assert.doesNotMatch(markdown, bare, `${lang} 知识库不裸露 external`);
+    const exported = exportMarkdown(restored, lang, now).content;
+    assert.doesNotMatch(exported, bare, `${lang} 导出不裸露 external`);
+    assert.ok(exported.includes(`| ${declaration} | 3 | 0 |`), `${lang} 推理来源统计按外部声明计数：立场、资产和私聊`);
+  }
+  const zh = exportMarkdown(restored, 'zh', now).content;
+  assert.ok(zh.includes('### 私聊收录 · D1') && zh.includes('- **推理来源**：内容由外部开发者的 Agent 生成'));
+  assert.ok(zh.includes('外部 stance\n  _内容由外部开发者的 Agent 生成_'), '决策记录里外部员工的立场也带声明');
+  assert.ok(entryMarkdown(entry(entryId.asset(1))!, 'zh').includes('- **推理来源**：内容由外部开发者的 Agent 生成'), '外部员工执行的资产');
 });

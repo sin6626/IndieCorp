@@ -101,6 +101,12 @@ test('四语内容字典键完全一致、没有空串，插值占位与英文�
   }
 });
 
+test('四语内容不出现内部规则版本号 v1~v5（Sweep BUG-05）', () => {
+  for (const [lang, dict] of Object.entries({ zh, en, ja, ko })) {
+    for (const [key, text] of flatten(dict)) assert.doesNotMatch(text, /\bv[1-5]/i, `${lang} ${key}`);
+  }
+});
+
 test('4 个预设的中英文与 PRD 4.2 表格逐字一致', () => {
   const prd = readFileSync(new URL('../../../../PRD.md', import.meta.url), 'utf8');
   const section = prd.slice(prd.indexOf('### 4.2 一键试玩预设'), prd.indexOf('### 4.3'));

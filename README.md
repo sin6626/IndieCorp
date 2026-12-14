@@ -48,6 +48,20 @@ node --experimental-eventsource scripts/e2e-local.ts
 
 它用网页的 `core` 层打完一局，所有请求走真实 HTTP、SSE 和本机 uAgent 往返，检查 10 份资产、0 次「发言未送达」和导出里的地址。
 
+### 本地预览生产构建
+
+`apps/web/public/_headers` 是生产 CSP，`connect-src` 只放行 Railway/Fly 上的公网编排服务。`wrangler pages dev` 会照样下发它，页面连不上本机 `127.0.0.1:8000`。日常全栈开发用上面的 `pnpm --filter web dev`：Vite 把 `/api` 代理到 `8000`，把 `/api/leaderboard` 代理到 `8788`。
+
+一定要用 `wrangler pages dev` 预览生产构建时，只改构建产物的临时副本，不改仓库里的 `public/_headers`：
+
+```bash
+VITE_API_BASE=http://127.0.0.1:8000 pnpm --filter web build
+cp -R apps/web/dist "$TMPDIR/indiecorp-preview" && rm -- "$TMPDIR/indiecorp-preview/_headers"
+cd apps/web && pnpm exec wrangler pages dev "$TMPDIR/indiecorp-preview" --port 8788 --binding INDICORP_SESSION_SECRET=<与编排服务相同的密钥>
+```
+
+编排服务启动时加上 `INDICORP_WEB_ORIGINS=http://127.0.0.1:8788`，否则跨域请求会被拒。榜单要先按 `apps/web/wrangler.toml` 的注释建好本地 D1 表。
+
 ## 检查
 
 ```bash

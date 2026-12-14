@@ -130,9 +130,19 @@ export class FakeServer {
 
   /** 按请求给出回复：文本到达或失败。 */
   reply(requestId: string, text = '回复', asset: unknown = null): void {
+    this.text(requestId, text, asset, false);
+  }
+
+  /** 外部开发者的 Agent 回复：和编排服务一样标 `external: true`，推理来源记为 `external`。 */
+  externalReply(requestId: string, text = '外部回复', asset: unknown = null): void {
+    this.text(requestId, text, asset, true);
+  }
+
+  private text(requestId: string, text: string, asset: unknown, external: boolean): void {
     const request = this.requests.find((item) => item.requestId === requestId);
-    const meta = { messageId: 'm', address: 'agent1qtest', inferenceSource: 'local-sim', latencyMs: 5, ackAt: null, requestedAt: '2026-12-14T13:00:00.000+00:00', lang: 'zh' };
-    this.sources.at(-1)?.emit('agent.text', { requestId, kind: request?.kind, agentId: request?.agentId, text, meta, asset, structureIncomplete: false }, String(this.requests.length));
+    const source = external ? { address: EXTERNAL, inferenceSource: 'external' } : { address: 'agent1qtest', inferenceSource: 'local-sim' };
+    const meta = { messageId: 'm', ...source, latencyMs: 5, ackAt: null, requestedAt: '2026-12-14T13:00:00.000+00:00', lang: 'zh' };
+    this.sources.at(-1)?.emit('agent.text', { requestId, kind: request?.kind, agentId: request?.agentId, text, meta, asset, structureIncomplete: false, ...(external ? { external } : {}) }, String(this.requests.length));
   }
 
   fail(requestId: string, statusKey = 'agent.undelivered'): void {

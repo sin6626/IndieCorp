@@ -117,7 +117,7 @@ export type { ClockSnapshot, Speed } from './game/clock.ts';
 export { INTERRUPTED_KEY, clearSave, loadFromLog, readSave } from './game/save.ts';
 export type { AiEntry, AiMeta, Idea, KeyValueStorage, RestoreFailure, RestoreResult } from './game/save.ts';
 export { useGame, useStore } from './game/useGame.ts';
-export { VAULT_TYPES, entryMarkdown, staffName, vaultEntries, vaultType } from './vault/vault.ts';
+export { VAULT_TYPES, entryMarkdown, isExternal, staffName, vaultEntries, vaultType } from './vault/vault.ts';
 export type { MarketAgents } from './vault/vault.ts';
 export { parseRichText } from './text/markdown.ts';
 export type { BlockNode, InlineNode } from './text/markdown.ts';

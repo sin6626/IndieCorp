@@ -11,7 +11,7 @@ import type { Idea } from '../api/types.ts';
 import { ROAST_ID, decisionAt, decisionBody, entryId, pastDecisions } from '../game/agentFlows.ts';
 import { teamChanges } from '../game/roast.ts';
 import type { AiEntry } from '../game/save.ts';
-import { VAULT_TYPES, entryMarkdown, staffName, vaultEntries } from '../vault/vault.ts';
+import { VAULT_TYPES, entryMarkdown, inferenceSource, isExternal, staffName, vaultEntries } from '../vault/vault.ts';
 import type { MarketAgents } from '../vault/vault.ts';
 
 /** 控制器快照满足这个接口。 */
@@ -88,7 +88,8 @@ export function exportMarkdown(game: ExportGame, lang: Lang, now: Date, market: 
   const stance = (entry: AiEntry | undefined) => {
     if (!entry || entry.status === 'pending') return `_${t('content.export.pending')}_`;
     if (entry.status === 'failed') return `_${t(`content.status.${entry.statusKey ?? 'agent.undelivered'}`)}_`;
-    return indentLines(entry.text ?? '');
+    const text = indentLines(entry.text ?? '');
+    return isExternal(entry) ? `${text}\n  _${t('content.hints.externalContent')}_` : text;
   };
   const decisions = [
     `## ${t('content.export.decisions')}`,
@@ -133,7 +134,7 @@ export function exportMarkdown(game: ExportGame, lang: Lang, now: Date, market: 
   for (const entry of texts) {
     // offline_retry 只是在线检查，不经过推理。
     if (!entry.request || entry.status === 'pending' || entry.kind === 'offline_retry') continue;
-    const source = entry.status === 'arrived' ? (entry.meta?.inferenceSource ?? NONE) : NONE;
+    const source = entry.status === 'arrived' && entry.meta ? inferenceSource(entry, entry.meta, lang) : NONE;
     const count = counts.get(source) ?? { calls: 0, failures: 0 };
     counts.set(source, { calls: count.calls + 1, failures: count.failures + (entry.status === 'failed' ? 1 : 0) });
   }

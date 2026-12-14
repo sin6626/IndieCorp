@@ -209,6 +209,7 @@ export class AgentFlows {
       status: 'arrived',
       text: answer,
       ...(chat.meta ? { meta: chat.meta } : {}),
+      ...(chat.external ? { external: true } : {}),
       asset: { question: chat.request.question, answer },
     });
   }

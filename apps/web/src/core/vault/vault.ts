@@ -74,6 +74,14 @@ function generatedAt(meta: AiMeta): string {
   return new Date(Date.parse(meta.requestedAt) + meta.latencyMs).toISOString();
 }
 
+/** 外部开发者的 Agent 写的：编排服务在回复里同时给 `external` 和推理来源 `external`（修复前存下的私聊收录只有后者）。 */
+export const isExternal = (entry: AiEntry): boolean => Boolean(entry.external || entry.meta?.inferenceSource === 'external');
+
+/** 推理来源：外部开发者的 Agent 没有推理来源，写成本地化的「内容由外部开发者的 Agent 生成」，不写裸的 `external`。 */
+export function inferenceSource(entry: AiEntry, meta: AiMeta, lang: Lang): string {
+  return isExternal(entry) ? translate(lang, 'content.hints.externalContent') : meta.inferenceSource;
+}
+
 /** 一条知识库条目的 Markdown：标题、来源信息和正文。固定标题用 `lang`，AI 内容保持生成时的语言。`market` 给外部作者的名字。 */
 export function entryMarkdown(entry: AiEntry, lang: Lang, market: MarketAgents = {}): string {
   const t: Translate = (key, params) => translate(lang, key as MessageKey, params);
@@ -92,7 +100,7 @@ export function entryMarkdown(entry: AiEntry, lang: Lang, market: MarketAgents =
     labelled(t('content.vault.author'), meta ? `${staffName(entry.agentId, market)} (${meta.address})` : staffName(entry.agentId, market)),
     labelled(t('content.vault.source'), type === 'chat_note' ? t('content.vault.privateChat') : t('content.vault.decisionDay', { day: entry.day })),
     ...(meta
-      ? [labelled(t('content.vault.inferenceSource'), meta.inferenceSource), labelled(t('content.export.language'), meta.lang), labelled(t('content.vault.generatedAt'), generatedAt(meta))]
+      ? [labelled(t('content.vault.inferenceSource'), inferenceSource(entry, meta, lang)), labelled(t('content.export.language'), meta.lang), labelled(t('content.vault.generatedAt'), generatedAt(meta))]
       : []),
   ];
   const render = RENDER[type] as (asset: AssetContent[VaultType], labels: Labels) => string[];
