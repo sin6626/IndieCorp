@@ -1,5 +1,22 @@
 # Changelog
 
+## v4
+
+异步全球盈利榜、明星 Agent 雇佣榜、`/r/:id` 社交分享卡片与零依赖原生 Canvas 2D 1200×630 战报卡导出全部落地；Cloudflare Pages + D1 线上部署等待 G3 放行。
+
+### 可演示亮点
+
+- 开放 `/leaderboard` 双 Tab 排行榜：全球盈利榜（按存活天数、最终 MRR、最终现金、提交时间四级排序前 100 名，100 行满载数据数字列右对齐零偏差）与明星 Agent 雇佣榜（内嵌浅色比例条、外部 Verified 徽章与作者域名链接，直接复用 `/api/market` 真实雇佣计数）。
+- 服务端防作弊闭环：Cloudflare Pages Functions 直接引入 `@indiecorp/engine` 对提交的种子与操作日志逐项重放，结合与编排服务共用的种子绑定 HMAC 令牌验签、64KB 逐块流式防 OOM、规范化日志去重与 429 不续期的每 IP 每小时 10 次限流，严防伪造与刷榜。
+- 真实雇佣统计：编排服务仅在员工于 `stance`/`asset`/`chat`/`resignation` 四类在职请求成功回复后按 `(agent_address, session_id)` 幂等计入 `hireCount`（面试与复盘官不计），人才卡、人才市场抽屉与明星雇佣榜实时同源展示。
+- 结局页与 `/r/:id` 分享闭环：可上榜局先在预览弹窗确认全部公开字段再提交并生成 `/r/:id` 分享页（Pages Function 服务端安全转义注入 4 语 `og:*`/`twitter:card` 元信息与对应结局静态图）；本地种子局清晰禁用上榜并说明原因。
+- 零依赖原生 Canvas 2D 战报卡导出：结局页一键导出 1200×630 PNG 战报卡（动态读取黑字账本 CSS Token 与 4 语字体栈、复用页面 `toPath` 折线、等待字体就绪、触屏优先调用 `navigator.share`），并由同一渲染管线生成落盘 7 张静态 OG 分享图 `apps/web/public/og/{S,A,B,C,F1,F2,F3}.png`。
+
+### 内容
+
+- 异步榜单与分享后端（`apps/web/functions`、`apps/web/migrations`、`services/agents`）：锁定 `wrangler@4.173.1`，落地 D1 迁移与双索引、`api_session.py` 种子绑定 HMAC、Web Crypto 常量时间验签、`@indiecorp/engine` 锁定 v3 规则与 7 正式结局重放、`hires` 雇佣统计表与 `stats.py`、`/r/[id].ts` 四语 OG 注入及本地 `wrangler pages dev`（8788）与 `8000` 联调实测。
+- 核心层与界面（`apps/web/src/core/leaderboard`、`apps/web/src/screens/{leaderboard,share,ending}`、`apps/web/public/og`）：新增 `starAgents` 与无裸令牌泄露的 `eligibility`/`preview`/`submitGame` 接口，落地 `/leaderboard`、`/r/:id`、人才卡 `hireCount`、结局页预览提交弹窗及原生 Canvas 2D 战报卡与 7 张静态 OG 图，155 项 TS 测试与 163 项 pytest 全绿。
+
 ## v3
 
 2D 可视化工作室全套 9 种状态、化学反应系统、4 类突发危机、两步协商裁员与人事摊牌戏剧系统全部落地（含可选加分项 N29，零降级）。

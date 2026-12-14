@@ -12,14 +12,14 @@ import { Dialog, DialogClose } from '../../ui/Dialog.tsx';
 import { Field } from '../../ui/Field.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
 import { toast } from '../../ui/Toast.tsx';
-import { Tooltip } from '../../ui/Tooltip.tsx';
 import { boardError, GradeBadge, useCopy } from '../leaderboard/parts.tsx';
+import { useCardExport } from './card/useCardExport.ts';
 
-// 两个按钮定宽：窄屏各占一半，宽屏 192px。「提交到排行榜 / 查看分享页」换字、战报卡从禁用变可用，都不挪位置（N33 接导出也不动坐标）。
+// 两个按钮定宽：窄屏各占一半，宽屏 192px。「提交到排行榜 / 查看分享页」「下载战报卡 / 生成中…」换字都不挪位置。
 const ACTION = 'min-w-0 flex-1 sm:w-48 sm:flex-none';
 
 /**
- * 结局页的第二行按钮（PRD 14.1、14.3）：「提交到排行榜」和「下载战报卡」，右边（窄屏是下一行）一行定高的说明：
+ * 结局页的第二行按钮（PRD 14.1、14.3）：「提交到排行榜」和「下载战报卡」（原生 Canvas 2D 1200×630 PNG），右边（窄屏是下一行）一行定高的说明：
  * 不可上榜写原因，可以提交写「提交前先预览」，已提交写名次、分享链接和复制按钮。刷新后从核心层记住的提交记录恢复。
  * 在原有按钮组下方另起一行，不推动「导出 Markdown」和「再来一局」。
  */
@@ -31,6 +31,7 @@ export function LeaderboardActions({ play, snapshot }: { play: Play; snapshot: G
   const [rank, setRank] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const statusId = useId();
+  const card = useCardExport(play, snapshot);
 
   // 对局结束后能否上榜不再变化（会话过期除外），按会话查一次。
   useEffect(() => {
@@ -55,13 +56,11 @@ export function LeaderboardActions({ play, snapshot }: { play: Play; snapshot: G
           {t('ui.ending.submit')}
         </Button>
       )}
-      {/* N33 接上 Canvas 导出前保持禁用，悬停和聚焦时说明原因；不做假下载。 */}
-      <Tooltip content={t('ui.ending.cardSoon')}>
-        <Button data-anchor="card" disabled focusableWhenDisabled className={ACTION}>
-          <ImageDown aria-hidden />
-          {t('ui.ending.card')}
-        </Button>
-      </Tooltip>
+      {/* 原生 Canvas 画 1200×630 战报卡：生成期间不可再点，按钮定宽，换字不挪位置。 */}
+      <Button data-anchor="card" disabled={card.busy} focusableWhenDisabled onClick={card.run} className={ACTION}>
+        <ImageDown aria-hidden />
+        {t(card.busy ? 'ui.ending.cardExporting' : 'ui.ending.card')}
+      </Button>
       <div id={statusId} data-anchor="rank-status" aria-live="polite" className="flex min-h-10 min-w-0 basis-full items-center gap-2 text-small text-ink-2 sm:flex-1 sm:basis-64">
         {submitted ? (
           <SubmittedLink url={submitted.url} rank={rank} />

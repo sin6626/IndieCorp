@@ -609,7 +609,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
   - 自查：按 0.3 执行。
   - 验收：100 行数据下数字列对齐；新增按钮不推动已有按钮。
 
-- [ ] **N33** `[UI]` Canvas 战报卡 PNG 与 7 张静态分享图
+- [x] **N33** `[UI]` Canvas 战报卡 PNG 与 7 张静态分享图
   - 合并自：T51。
   - 范围：`apps/web/src/screens/ending/card/**`、`apps/web/src/ui/chart/**`、`apps/web/public/og/*.png`。
   - 设计依据：UI 1.10「落地步骤」、3.10「战报卡版式」、3.11 兜底方案。

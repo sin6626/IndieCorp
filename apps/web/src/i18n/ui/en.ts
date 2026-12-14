@@ -170,7 +170,9 @@ export const en = {
     submit: 'Submit score',
     viewShare: 'View share page',
     card: 'Download card',
-    cardSoon: 'Result card export is coming soon.',
+    cardExporting: 'Rendering…',
+    cardSaved: 'Saved {filename}',
+    cardFailed: 'Couldn’t create the result card. Try again.',
     rankHint: 'You’ll preview everything that becomes public before submitting.',
     submitTitle: 'Submit to the global profit leaderboard',
     submitDescription: 'Everything below becomes public on the leaderboard and your share page. It can’t be edited after you submit.',
@@ -291,6 +293,9 @@ export const en = {
     copied: 'Link copied',
     leaderboard: 'View leaderboard',
     notFoundHint: 'Check that the whole link was copied.',
+  },
+  card: {
+    builtWith: 'Built with Fetch.ai uAgents',
   },
   studio: {
     title: 'Studio',

@@ -173,7 +173,9 @@ export const zh = {
     submit: '提交到排行榜',
     viewShare: '查看分享页',
     card: '下载战报卡',
-    cardSoon: '战报卡导出即将开放。',
+    cardExporting: '生成中…',
+    cardSaved: '已保存 {filename}',
+    cardFailed: '战报卡生成失败，请重试。',
     rankHint: '提交前会先预览全部公开内容。',
     submitTitle: '提交到全球盈利榜',
     submitDescription: '下面的内容会公开显示在榜单和分享页上，提交后不能修改。',
@@ -294,6 +296,9 @@ export const zh = {
     copied: '已复制链接',
     leaderboard: '查看排行榜',
     notFoundHint: '请确认链接是否完整复制。',
+  },
+  card: {
+    builtWith: 'Built with Fetch.ai uAgents',
   },
   studio: {
     title: '工作室',

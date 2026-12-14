@@ -172,7 +172,9 @@ export const ja = {
     submit: 'ランキングに登録',
     viewShare: '共有ページを見る',
     card: '戦績カードを保存',
-    cardSoon: '戦績カードの書き出しはまもなく公開します。',
+    cardExporting: '生成中…',
+    cardSaved: '{filename} を保存しました',
+    cardFailed: '戦績カードを作成できませんでした。もう一度お試しください。',
     rankHint: '登録する前に、公開される内容をすべて確認できます。',
     submitTitle: '世界収益ランキングに登録',
     submitDescription: '以下の内容がランキングと共有ページで公開されます。登録後は変更できません。',
@@ -293,6 +295,9 @@ export const ja = {
     copied: 'リンクをコピーしました',
     leaderboard: 'ランキングを見る',
     notFoundHint: 'リンクが最後までコピーされているか確認してください。',
+  },
+  card: {
+    builtWith: 'Built with Fetch.ai uAgents',
   },
   studio: {
     title: 'スタジオ',

@@ -172,7 +172,9 @@ export const ko = {
     submit: '순위표에 제출',
     viewShare: '공유 페이지 보기',
     card: '전적 카드 저장',
-    cardSoon: '전적 카드 내보내기는 곧 열립니다.',
+    cardExporting: '생성 중…',
+    cardSaved: '{filename} 저장 완료',
+    cardFailed: '전적 카드를 만들지 못했습니다. 다시 시도해 주세요.',
     rankHint: '제출하기 전에 공개될 내용을 모두 미리 봅니다.',
     submitTitle: '글로벌 수익 순위표에 제출',
     submitDescription: '아래 내용이 순위표와 공유 페이지에 공개되며, 제출한 뒤에는 바꿀 수 없습니다.',
@@ -293,6 +295,9 @@ export const ko = {
     copied: '링크를 복사했습니다',
     leaderboard: '순위표 보기',
     notFoundHint: '링크가 끝까지 복사되었는지 확인해 주세요.',
+  },
+  card: {
+    builtWith: 'Built with Fetch.ai uAgents',
   },
   studio: {
     title: '스튜디오',
