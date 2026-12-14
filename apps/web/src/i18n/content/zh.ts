@@ -392,7 +392,14 @@ export const zh = {
       tooManyRequests: '请求太频繁，请稍后再试',
       tooManyListings: '挂牌太频繁了，请一小时后再试',
       listingNotFound: '找不到这次挂牌记录',
+      scoreMismatch: '成绩校验失败',
+      alreadySubmitted: '这局已经提交过榜单',
+      tooManySubmissions: '提交太频繁了，请一小时后再试',
+      entryNotFound: '找不到这条榜单记录',
     },
+  },
+  leaderboard: {
+    anonymous: '匿名创始人',
   },
   privacy: {
     footer:

@@ -399,7 +399,14 @@ export const en = {
       tooManyRequests: 'Too many requests. Please try again shortly.',
       tooManyListings: 'Too many listings from your network. Please try again in an hour.',
       listingNotFound: 'This listing could not be found.',
+      scoreMismatch: 'Score verification failed.',
+      alreadySubmitted: 'This game was already submitted to the leaderboard.',
+      tooManySubmissions: 'Too many submissions. Please try again in an hour.',
+      entryNotFound: 'This leaderboard entry was not found.',
     },
+  },
+  leaderboard: {
+    anonymous: 'Anonymous founder',
   },
   privacy: {
     footer:

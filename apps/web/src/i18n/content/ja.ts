@@ -392,7 +392,14 @@ export const ja = {
       tooManyRequests: 'リクエストが多すぎます。少し待ってからお試しください',
       tooManyListings: '掲載の申請が多すぎます。1 時間後にもう一度お試しください',
       listingNotFound: 'この掲載申請は見つかりません',
+      scoreMismatch: '成績の検証に失敗しました',
+      alreadySubmitted: 'この局はすでにランキングに提出済みです',
+      tooManySubmissions: '提出が多すぎます。1 時間後にもう一度お試しください',
+      entryNotFound: 'このランキング記録が見つかりません',
     },
+  },
+  leaderboard: {
+    anonymous: '匿名の創業者',
   },
   privacy: {
     footer:

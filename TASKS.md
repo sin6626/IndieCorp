@@ -580,7 +580,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
 
 时间窗口：`2026-12-18 18:00` 到 `2026-12-19 14:00`。顺序：Main N30~N31，UI N32~N33。
 
-- [ ] **N30** `[Main]` Pages Functions 榜单：令牌验签、服务端重放、去重与限流
+- [x] **N30** `[Main]` Pages Functions 榜单：令牌验签、服务端重放、去重与限流
   - 合并自：T48。落实 R18 迁移目录、R22。
   - 范围：`apps/web/functions/api/leaderboard/**`、`apps/web/functions/_lib/**`、`apps/web/wrangler.toml`、`apps/web/migrations/*.sql`、`apps/web/public/_routes.json`、`apps/web/src/core/leaderboard/**`。
   - 依据：PRD 14.1、14.4；TS 4「异步榜单与分享页」。

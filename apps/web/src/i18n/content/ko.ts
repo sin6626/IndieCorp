@@ -392,7 +392,14 @@ export const ko = {
       tooManyRequests: '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요',
       tooManyListings: '등록 신청이 너무 많습니다. 한 시간 후 다시 시도해 주세요',
       listingNotFound: '이 등록 신청을 찾을 수 없습니다',
+      scoreMismatch: '성적 검증에 실패했습니다',
+      alreadySubmitted: '이 판은 이미 순위표에 제출했습니다',
+      tooManySubmissions: '제출이 너무 잦습니다. 1시간 뒤에 다시 시도하세요',
+      entryNotFound: '이 순위 기록을 찾을 수 없습니다',
     },
+  },
+  leaderboard: {
+    anonymous: '익명 창업자',
   },
   privacy: {
     footer:

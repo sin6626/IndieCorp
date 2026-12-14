@@ -36,7 +36,7 @@
 
 样例在 `contracts/fixtures/`：每类请求体 `request.<kind>.json`、每类事件 `event.<事件名>.json`、会话响应 `response.session.json`、人才市场响应 `response.market.json`、错误响应 `response.error.json`。`services/agents/tests/test_requests.py` 用服务端模型逐个校验这些样例。
 
-- `POST /api/session`：无请求体。响应含 `sessionId`、`seed`（32 位无符号整数）、`token`、`expiresAt`（签发后 3 小时）和 `limits`（`requestsPerSession`、`ipRequestsPerHour`、`ipSessionsPerHour`）。网页在「首次面试」或「点击开局」两者较早的那一刻请求一次，之后整局复用。
+- `POST /api/session`：无请求体。响应含 `sessionId`、`seed`（32 位无符号整数）、`token`、`expiresAt`（签发后 3 小时）和 `limits`（`requestsPerSession`、`ipRequestsPerHour`、`ipSessionsPerHour`）。`token` 是「过期时间戳.HMAC」，HMAC-SHA256 签的是「会话 ID.种子.过期时间戳」（十六进制小写），榜单服务用同一个 `INDICORP_SESSION_SECRET` 验签，见「全球盈利排行榜」。网页在「首次面试」或「点击开局」两者较早的那一刻请求一次，之后整局复用。
 - `GET /api/market`：人才市场唯一读接口。
   - 先列 10 个官方 uAgent 的 `{id, address, official, hireable}`（复盘官 `roast` 不可雇佣）。网页据此显示人才卡地址、Agentverse 资料页 `https://agentverse.ai/agents/details/<address>/profile`，以及导出里未发言员工的地址。
   - v2 起，后面接已上架的外部 Agent。外部条目的 `id` 就是 `address`，`official` 为 false，另有 `name`、`role`、`persona`、`author`、`authorLink`、`verifiedAt`、`ackCapable`、`status`、`lastReplyAt`。
@@ -120,6 +120,35 @@
 | `protocol_incompatible` | 第 4、5 步端点用 4xx 拒收 Chat Protocol 信封 |
 
 第 4 步 Ping 是只含 `StartSessionContent` 的 `ChatMessage`，等 10 秒回执；没有回执不算失败，`ackCapable=false`。第 5 步发岗位对应的固定英文试面试题，25 秒内收到非空 `TextContent` 才通过。
+
+## 全球盈利排行榜（v4，Cloudflare Pages Functions）
+
+榜单服务和网页同源（`apps/web/functions/`，D1 表见 `apps/web/migrations/`），网页用相对路径 `/api/leaderboard`，不拼 `VITE_API_BASE`。开发期 Vite 把 `/api/leaderboard` 代理到 `wrangler pages dev`（`http://127.0.0.1:8788`），这条规则写在 `/api` 前面。样例在 `contracts/fixtures/leaderboard/`。
+
+- `POST /api/leaderboard`：提交一局。请求体不超过 64 KB（没有 `Content-Length` 的流式请求体边读边数，超过就停止读取），不允许多余字段：
+  - `sessionId`、`token`：编排服务签发的对局会话和令牌。令牌里签了种子，`seed` 不是这个会话签发的就是 `session_token`。
+  - `seed`、`rules`、`log`：引擎操作日志，每条只能有该类操作的字段。榜单只收当前正式规则 `v3`（与网页新开对局的规则相同）；`v1`、`v2` 关掉了危机、化学反应和人事摊牌，提交返回 `score_mismatch`。
+  - `result`：客户端看到的终局指标 `{ending, survivedDays, mrr, cash}`，`ending` 只能是 PRD 14.3 的 7 种（`S`、`A`、`B`、`C`、`F1`、`F2`、`F3`）。服务端用 `@indiecorp/engine` 按种子和日志重放（含两条不变量：私聊每阶段不超过 3 次、失联只出现在外部员工身上），对局没打完、日志被拒、任何一项不完全相等，都是 `score_mismatch`。
+  - `product`：产品名称 1~40 个字符；`signature`：署名 1~24 个字符，可以为 `null` 或空白（显示「匿名创始人」）。两者都去掉首尾空白、合并连续空白，含尖括号、控制字符或格式字符（零宽连接符除外）的拒收。
+  - 成功：新记录 HTTP 201 `{"id", "rank", "duplicate": false}`；同一局（`SHA-256(种子 + 规则 + 规范化日志)` 相同）再交，HTTP 200 返回原来那条 `{"id", "rank", "duplicate": true}`，只记 1 次。
+  - 每个会话最多 1 条：同一会话交另一局是 `session_submitted`。每 IP 每小时 10 次提交（进入校验的都算，包括被拒的），第 11 次起 `ip_submit_rate`；被 429 拒绝的请求不计数，所以限流期间重试不会延长等待，最早那次满 1 小时就空出名额。IP 只取 `CF-Connecting-IP`，只存带密钥的哈希。
+  - 令牌 3 小时过期，过期后不能提交。
+- `GET /api/leaderboard`：`{"entries": [...]}`，前 100 名。排序：存活天数从多到少 → 终局 MRR 从高到低 → 终局现金从高到低 → 提交时间从早到晚。
+- `GET /api/leaderboard/:id`：`{"entry": {...}}`，分享页 `/r/:id` 读同一条；找不到是 `not_found`。
+- 每一条只有公开内容：`id`（22 个字符，不可猜）、`rank`、`signature`（可为 `null`）、`product`、`ending`、`survivedDays`、`mrr`、`cash`、`submittedAt`（ISO 8601 UTC）。
+- 响应都带 `cache-control: no-store`、`x-content-type-options: nosniff`、`x-frame-options: DENY`、`referrer-policy: no-referrer`。
+
+| 错误码 | HTTP | 状态键 |
+| --- | --- | --- |
+| `bad_request` | 400 | `error.badRequest` |
+| `payload_too_large` | 413 | `error.badRequest` |
+| `session_token` | 401 | `error.sessionInvalid` |
+| `session_expired` | 401 | `error.sessionExpired` |
+| `score_mismatch` | 422 | `error.scoreMismatch`（「成绩校验失败」） |
+| `session_submitted` | 409 | `error.alreadySubmitted` |
+| `ip_submit_rate` | 429 | `error.tooManySubmissions` |
+| `not_found` | 404 | `error.entryNotFound` |
+| `leaderboard_unconfigured` | 503 | `service.unavailable`（没配 D1 或不少于 32 个字符的 `INDICORP_SESSION_SECRET`） |
 
 ## 错误码与状态键
 

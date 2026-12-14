@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import secrets
+from pathlib import Path
 
 import httpx
 import pytest
@@ -11,7 +12,7 @@ from starlette.requests import Request
 from uagents_core.identity import Identity
 
 from indiecorp import IDENTITIES, OFFICIAL_AGENTS, seed_env_key
-from indiecorp.api_session import SessionError, verify_session
+from indiecorp.api_session import SessionError, sign_token, verify_session
 from indiecorp.bureau import official_addresses
 from indiecorp.config import load_settings
 from indiecorp.db import AuditHandler, Database
@@ -199,3 +200,10 @@ def test_health_reports_agents_last_reply_and_degrade_state(app):
     assert len(by_id) == 10 and by_id['blaze']['lastReplyAt'] is not None and by_id['mira']['lastReplyAt'] is None
     assert body['inference']['degraded'] is False
     assert body['inference']['budget'] == {'asi1': {'used': 0, 'limit': 4000}, 'cloudflare': {'used': 0, 'limit': 2000}}
+
+
+def test_token_matches_the_shared_leaderboard_vector():
+    """榜单服务（Pages Functions）用同一个向量验签：两边对「会话 ID.种子.过期时间」的 HMAC 必须逐字节一致。"""
+    vector = json.loads((Path(__file__).resolve().parents[3] / 'contracts' / 'fixtures' / 'leaderboard' / 'token.vector.json').read_text())
+    assert sign_token(vector['secret'], vector['sessionId'], vector['seed'], vector['expiresAt']) == vector['token']
+    assert sign_token(vector['secret'], vector['sessionId'], vector['seed'] + 1, vector['expiresAt']) != vector['token'], '种子签进了令牌'

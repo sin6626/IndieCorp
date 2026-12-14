@@ -1,0 +1,14 @@
+# Cloudflare Pages + Pages Functions + D1：只放榜单（TechStack 4「异步榜单与分享页」）。
+# 本地：pnpm --filter web exec wrangler d1 migrations apply indiecorp-leaderboard --local
+#       pnpm --filter web exec wrangler pages dev dist --port 8788 --binding INDICORP_SESSION_SECRET=<与编排服务相同的密钥>
+# G3 部署时由 Sin 在 Cloudflare 后台创建 D1，把下面的 database_id 换成真实值，并在 Pages 环境变量里设置 INDICORP_SESSION_SECRET。
+name = "indiecorp"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "indiecorp-leaderboard"
+# 占位值，不是任何真实账号的数据库
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"

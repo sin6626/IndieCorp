@@ -1,0 +1,286 @@
+{
+ "sessionId": "xJ3kQp7rL2mN9sTb",
+ "token": "1797181948.886d3fa7ed4d0701e446b58b7ac4acb44aaf7b6fb6c8fed30a8719be76ec8a68",
+ "seed": 3213665317,
+ "rules": "v3",
+ "log": [
+  {
+   "type": "hire",
+   "staffId": "mira",
+   "seq": 0,
+   "day": 1
+  },
+  {
+   "type": "hire",
+   "staffId": "blaze",
+   "seq": 1,
+   "day": 1
+  },
+  {
+   "type": "decide",
+   "option": "A",
+   "seq": 2,
+   "day": 1
+  },
+  {
+   "type": "endDay",
+   "seq": 3,
+   "day": 1
+  },
+  {
+   "type": "endDay",
+   "seq": 4,
+   "day": 2
+  },
+  {
+   "type": "endDay",
+   "seq": 5,
+   "day": 3
+  },
+  {
+   "type": "decide",
+   "option": "A",
+   "seq": 6,
+   "day": 4
+  },
+  {
+   "type": "endDay",
+   "seq": 7,
+   "day": 4
+  },
+  {
+   "type": "endDay",
+   "seq": 8,
+   "day": 5
+  },
+  {
+   "type": "endDay",
+   "seq": 9,
+   "day": 6
+  },
+  {
+   "type": "decide",
+   "option": "A",
+   "seq": 10,
+   "day": 7
+  },
+  {
+   "type": "endDay",
+   "seq": 11,
+   "day": 7
+  },
+  {
+   "type": "endDay",
+   "seq": 12,
+   "day": 8
+  },
+  {
+   "type": "endDay",
+   "seq": 13,
+   "day": 9
+  },
+  {
+   "type": "decide",
+   "option": "B",
+   "seq": 14,
+   "day": 10
+  },
+  {
+   "type": "hire",
+   "staffId": "pip",
+   "seq": 15,
+   "day": 10
+  },
+  {
+   "type": "hire",
+   "staffId": "juno",
+   "seq": 16,
+   "day": 10
+  },
+  {
+   "type": "endDay",
+   "seq": 17,
+   "day": 10
+  },
+  {
+   "type": "endDay",
+   "seq": 18,
+   "day": 11
+  },
+  {
+   "type": "endDay",
+   "seq": 19,
+   "day": 12
+  },
+  {
+   "type": "decide",
+   "option": "A",
+   "seq": 20,
+   "day": 13
+  },
+  {
+   "type": "endDay",
+   "seq": 21,
+   "day": 13
+  },
+  {
+   "type": "endDay",
+   "seq": 22,
+   "day": 14
+  },
+  {
+   "type": "endDay",
+   "seq": 23,
+   "day": 15
+  },
+  {
+   "type": "decide",
+   "option": "B",
+   "seq": 24,
+   "day": 16
+  },
+  {
+   "type": "endDay",
+   "seq": 25,
+   "day": 16
+  },
+  {
+   "type": "endDay",
+   "seq": 26,
+   "day": 17
+  },
+  {
+   "type": "endDay",
+   "seq": 27,
+   "day": 18
+  },
+  {
+   "type": "decide",
+   "option": "A",
+   "seq": 28,
+   "day": 19
+  },
+  {
+   "type": "hire",
+   "staffId": "rex",
+   "seq": 29,
+   "day": 19
+  },
+  {
+   "type": "hire",
+   "staffId": "atlas",
+   "seq": 30,
+   "day": 19
+  },
+  {
+   "type": "endDay",
+   "seq": 31,
+   "day": 19
+  },
+  {
+   "type": "endDay",
+   "seq": 32,
+   "day": 20
+  },
+  {
+   "type": "endDay",
+   "seq": 33,
+   "day": 21
+  },
+  {
+   "type": "decide",
+   "option": "B",
+   "seq": 34,
+   "day": 22
+  },
+  {
+   "type": "endDay",
+   "seq": 35,
+   "day": 22
+  },
+  {
+   "type": "endDay",
+   "seq": 36,
+   "day": 23
+  },
+  {
+   "type": "endDay",
+   "seq": 37,
+   "day": 24
+  },
+  {
+   "type": "decide",
+   "option": "A",
+   "seq": 38,
+   "day": 25
+  },
+  {
+   "type": "endDay",
+   "seq": 39,
+   "day": 25
+  },
+  {
+   "type": "endDay",
+   "seq": 40,
+   "day": 26
+  },
+  {
+   "type": "hire",
+   "staffId": "nova",
+   "seq": 41,
+   "day": 27
+  },
+  {
+   "type": "hire",
+   "staffId": "forge",
+   "seq": 42,
+   "day": 27
+  },
+  {
+   "type": "endDay",
+   "seq": 43,
+   "day": 27
+  },
+  {
+   "type": "decide",
+   "option": "C",
+   "seq": 44,
+   "day": 28
+  },
+  {
+   "type": "endDay",
+   "seq": 45,
+   "day": 28
+  },
+  {
+   "type": "decideCrisis",
+   "option": "C",
+   "seq": 46,
+   "day": 29
+  },
+  {
+   "type": "endDay",
+   "seq": 47,
+   "day": 29
+  },
+  {
+   "type": "chatAnswered",
+   "staffId": "rex",
+   "seq": 48,
+   "day": 30
+  },
+  {
+   "type": "endDay",
+   "seq": 49,
+   "day": 30
+  }
+ ],
+ "result": {
+  "ending": "C",
+  "survivedDays": 30,
+  "mrr": 8944.279160761103,
+  "cash": 3385.3893335133903
+ },
+ "product": "RelayPost",
+ "signature": "Sin"
+}

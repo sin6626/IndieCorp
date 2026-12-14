@@ -1,0 +1,8 @@
+{
+  "note": "榜单验签的跨端测试向量：services/agents 的 sign_token 签出、apps/web/functions 的 verifySessionToken 验签。密钥只用于测试。",
+  "secret": "indiecorp-test-only-secret-0123456789abcdef",
+  "sessionId": "xJ3kQp7rL2mN9sTb",
+  "seed": 3213665317,
+  "expiresAt": 1797181948,
+  "token": "1797181948.886d3fa7ed4d0701e446b58b7ac4acb44aaf7b6fb6c8fed30a8719be76ec8a68"
+}

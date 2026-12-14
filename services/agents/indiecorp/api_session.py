@@ -1,4 +1,9 @@
-"""POST /api/session：签发对局会话（TS 3.6）。令牌是「过期时间戳.HMAC」，签发后 3 小时过期。"""
+"""POST /api/session：签发对局会话（TS 3.6）。令牌是「过期时间戳.HMAC」，签发后 3 小时过期。
+
+HMAC-SHA256 的内容是「会话 ID.种子.过期时间戳」，十六进制小写。种子也签进去：榜单服务（Cloudflare Pages Functions，
+见 apps/web/functions/_lib/token.ts）不读本服务的数据库，只用同一个 INDICORP_SESSION_SECRET 验签，就能确认提交的种子
+确实是这个会话签发的（contracts/fixtures/leaderboard/token.vector.json 是两边共用的测试向量）。
+"""
 
 import hashlib
 import hmac
@@ -19,21 +24,19 @@ class SessionError(Exception):
         self.code = code
 
 
-def sign_token(secret: str, session_id: str, expires_at: int) -> str:
-    mac = hmac.new(secret.encode(), f'{session_id}.{expires_at}'.encode(), hashlib.sha256).hexdigest()
+def sign_token(secret: str, session_id: str, seed: int, expires_at: int) -> str:
+    mac = hmac.new(secret.encode(), f'{session_id}.{seed}.{expires_at}'.encode(), hashlib.sha256).hexdigest()
     return f'{expires_at}.{mac}'
 
 
 def verify_session(ctx: AppContext, session_id: str, token: str) -> int:
     """校验会话令牌并返回本局种子；N09 的 /api/requests 和事件流用它。"""
+    row = ctx.db.conn.execute('SELECT seed FROM sessions WHERE id = ?', (session_id,)).fetchone()
     expires, _, _ = token.partition('.')
-    if not expires.isdigit() or not hmac.compare_digest(sign_token(ctx.settings.session_secret, session_id, int(expires)), token):
+    if row is None or not expires.isdigit() or not hmac.compare_digest(sign_token(ctx.settings.session_secret, session_id, row[0], int(expires)), token):
         raise SessionError('session_token')
     if int(expires) <= ctx.limits.clock():
         raise SessionError('session_expired')
-    row = ctx.db.conn.execute('SELECT seed FROM sessions WHERE id = ?', (session_id,)).fetchone()
-    if row is None:
-        raise SessionError('session_token')
     return row[0]
 
 
@@ -55,7 +58,7 @@ def router(ctx: AppContext) -> APIRouter:
         return {
             'sessionId': session_id,
             'seed': seed,
-            'token': sign_token(ctx.settings.session_secret, session_id, expires_at),
+            'token': sign_token(ctx.settings.session_secret, session_id, seed, expires_at),
             'expiresAt': datetime.fromtimestamp(expires_at, timezone.utc).isoformat(),
             'limits': {
                 'requestsPerSession': ctx.limits.requests_per_session,
