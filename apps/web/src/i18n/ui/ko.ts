@@ -94,6 +94,8 @@ export const ko = {
     retryOnce: '한 번 재시도',
     skip: '건너뛰기',
     skipped: '건너뜀. 이 선택지는 원래 지지자와 계수를 유지합니다.',
+    confirmLayoff: '감원 확정',
+    layoffPicked: '감원 대상: {name}',
   },
   market: {
     title: '인재 마켓',
@@ -221,6 +223,23 @@ export const ko = {
     paid: '퇴직금 {amount} 지급.',
     replaced: '{name} 충원 입사, 계약금 없음.',
     locked: '핵심 결정 중에는 해고할 수 없습니다. 먼저 결정하세요.',
+  },
+  ultimatum: {
+    mood: '기분 {mood}',
+    lastEmployee: '마지막 직원: {name}. 내보내면 스튜디오가 해산되고 F2로 끝납니다.',
+  },
+  crisis: {
+    label: '돌발 위기',
+    cashCrunch: '런웨이 {days}일 남음',
+    outage: '유료 사용자가 서비스 용량의 1.3배 초과',
+    reviewStorm: '평판 {nps}, 30 미만',
+    bigDeal: 'Rex 재직 중, MRR {mrr}',
+  },
+  chemistry: {
+    conflictWith: '충돌: {name}',
+    synergyWith: '시너지: {name}',
+    willConflict: '충돌 예상: {name}',
+    willSynergize: '시너지 예상: {name}',
   },
   studio: {
     title: '스튜디오',

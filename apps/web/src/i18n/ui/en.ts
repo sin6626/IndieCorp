@@ -92,6 +92,8 @@ export const en = {
     retryOnce: 'Retry once',
     skip: 'Skip',
     skipped: 'Skipped. The option keeps its advocate and gain.',
+    confirmLayoff: 'Confirm layoff',
+    layoffPicked: 'Layoff: {name}',
   },
   market: {
     title: 'Talent market',
@@ -219,6 +221,23 @@ export const en = {
     paid: 'Severance {amount} paid.',
     replaced: '{name} joined as the replacement with no signing fee.',
     locked: 'Firing pauses while a key decision is open. Make the call first.',
+  },
+  ultimatum: {
+    mood: 'Mood {mood}',
+    lastEmployee: '{name} is your last employee. Letting go dissolves the studio and ends the game with F2.',
+  },
+  crisis: {
+    label: 'Crisis',
+    cashCrunch: 'Runway is down to {days} days',
+    outage: 'Paid users exceed 1.3× service capacity',
+    reviewStorm: 'Reputation {nps} is below 30',
+    bigDeal: 'Rex is on the team and MRR is {mrr}',
+  },
+  chemistry: {
+    conflictWith: 'Clashes with {name}',
+    synergyWith: 'Clicks with {name}',
+    willConflict: 'Would clash with {name}',
+    willSynergize: 'Would click with {name}',
   },
   studio: {
     title: 'Studio',

@@ -1,5 +1,5 @@
-import { STAFFING } from '@indiecorp/engine';
-import { Info, Lock, LockOpen, Store, WifiOff } from 'lucide-react';
+import { MOOD, STAFFING } from '@indiecorp/engine';
+import { Info, Lock, LockOpen, Store, TriangleAlert, WifiOff } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useI18n, useStaffLabels } from '../../../app/runtime.tsx';
@@ -13,6 +13,7 @@ import { spring } from '../../../ui/motion.ts';
 import { toast } from '../../../ui/Toast.tsx';
 import { Tooltip } from '../../../ui/Tooltip.tsx';
 import { OfflineNote } from '../drawers/External.tsx';
+import { activeChemistry, ChemistryTags } from './Chemistry.tsx';
 
 /** 私聊、员工详情、人才市场三个抽屉的入口。 */
 export type TeamActions = {
@@ -95,9 +96,22 @@ export function TeamPanel({ snapshot, actions = {} }: { snapshot: GameSnapshot; 
                 <IconButton icon={Info} label={t('ui.play.detail', { name })} onClick={() => actions.onDetail?.(id)} />
               </div>
               {/* 失联时这一行换成「{姓名} 的 uAgent 未响应 · Ns」，行高不变，岗位在员工详情里仍可看到。 */}
+              {/* 岗位那一行按优先级换成失联提示或离职警告（PRD 6.8：心情低于 35），行高不变。 */}
               <p title={role} className="col-span-2 flex min-w-0 truncate text-small text-ink-2">
-                {employee.offline ? <OfflineNote snapshot={snapshot} staffId={id} name={name} /> : role}
+                {employee.offline ? (
+                  <OfflineNote snapshot={snapshot} staffId={id} name={name} />
+                ) : employee.mood < MOOD.warningBelow ? (
+                  <span data-low-mood className="inline-flex min-w-0 items-center gap-1 text-warn">
+                    <TriangleAlert aria-hidden size={14} className="shrink-0 text-warn-mark" />
+                    <span className="truncate">{t('content.hints.lowMood', { name })}</span>
+                  </span>
+                ) : (
+                  role
+                )}
               </p>
+              <div className="col-span-2 empty:hidden">
+                <ChemistryTags items={activeChemistry(snapshot.studio.chemistry, id)} />
+              </div>
               <div className="col-span-2">
                 <MoodMeter label={t('ui.play.mood')} value={employee.mood} lowLabel={t('ui.play.moodLow')} />
               </div>

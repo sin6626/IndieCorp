@@ -94,6 +94,8 @@ export const ja = {
     retryOnce: '1回だけ再試行',
     skip: 'スキップ',
     skipped: 'スキップしました。この選択肢は元の推薦者と係数のままです。',
+    confirmLayoff: '人員削減を確定',
+    layoffPicked: '削減対象：{name}',
   },
   market: {
     title: '人材マーケット',
@@ -221,6 +223,23 @@ export const ja = {
     paid: '退職金 {amount} を支払いました。',
     replaced: '{name} が補充で入社しました（契約金なし）。',
     locked: '重要な決断の最中は解雇できません。先に決めてください。',
+  },
+  ultimatum: {
+    mood: '気分 {mood}',
+    lastEmployee: '{name} は最後の 1 人です。手放すとスタジオは解散し、F2 で終了します。',
+  },
+  crisis: {
+    label: '突発危機',
+    cashCrunch: 'ランウェイ残り {days} 日',
+    outage: '有料ユーザーがサービス容量の 1.3 倍を超過',
+    reviewStorm: '評判 {nps}、30 未満',
+    bigDeal: 'Rex が在籍、MRR {mrr}',
+  },
+  chemistry: {
+    conflictWith: '{name} と対立',
+    synergyWith: '{name} と相性が良い',
+    willConflict: '{name} と対立しそう',
+    willSynergize: '{name} と相性が良さそう',
   },
   studio: {
     title: 'スタジオ',

@@ -28,9 +28,16 @@ export function TodayPanel({ play, controller, snapshot }: { play: Play; control
     return () => clearTimeout(timer);
   }, [closing]);
   const card = decision ?? closing?.view ?? null;
+  // 先记下收起状态再拍板：引擎了结决策的同一次渲染里卡片还在，盖章、1 秒后收起。
   const decide = (view: DecisionView, option: OptionId) => {
     setClosing({ view, option });
     controller.act({ type: view.source.kind === 'fixed' ? 'decide' : 'decideCrisis', option });
+    // 现金告急 C「协商裁员 1 人」：决策还没了结，等选裁员对象（卡片进入第 2 步），这时不盖章、不收起。
+    if (controller.getSnapshot().decision?.awaitingLayoffTarget) setClosing(null);
+  };
+  const layoff = (view: DecisionView, option: OptionId, staffId: string) => {
+    setClosing({ view: { ...view, awaitingLayoffTarget: false }, option });
+    controller.act({ type: 'layoff', staffId });
   };
   return (
     <section aria-labelledby="today-title" className="relative flex flex-col gap-4">
@@ -54,7 +61,14 @@ export function TodayPanel({ play, controller, snapshot }: { play: Play; control
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }}
             transition={spring.enter}
           >
-            <DecisionCard play={play} snapshot={snapshot} view={card} decided={closing?.option ?? null} onDecide={(option) => decide(card, option)} />
+            <DecisionCard
+              play={play}
+              snapshot={snapshot}
+              view={card}
+              decided={closing?.option ?? null}
+              onDecide={(option) => decide(card, option)}
+              onLayoff={(option, staffId) => layoff(card, option, staffId)}
+            />
           </motion.div>
         ) : (
           <motion.p key="running" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-body text-ink-2">

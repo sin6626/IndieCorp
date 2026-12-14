@@ -95,6 +95,8 @@ export const zh = {
     retryOnce: '重试一次',
     skip: '跳过',
     skipped: '已跳过：该选项保留原倡议者和倡议系数。',
+    confirmLayoff: '确认裁员',
+    layoffPicked: '协商裁员：{name}',
   },
   market: {
     title: '人才市场',
@@ -222,6 +224,23 @@ export const zh = {
     paid: '已付遣散费 {amount}。',
     replaced: '{name} 补招入职，免签约费。',
     locked: '决策卡打开期间不能解雇，先拍板。',
+  },
+  ultimatum: {
+    mood: '心情 {mood}',
+    lastEmployee: '{name} 是最后 1 名员工：放手后工作室解散，对局以 F2 结束。',
+  },
+  crisis: {
+    label: '突发危机',
+    cashCrunch: '跑道只剩 {days} 天',
+    outage: '付费用户超过服务容量的 1.3 倍',
+    reviewStorm: '口碑 {nps}，低于 30',
+    bigDeal: 'Rex 在职，MRR {mrr}',
+  },
+  chemistry: {
+    conflictWith: '与 {name} 冲突',
+    synergyWith: '与 {name} 协同',
+    willConflict: '会与 {name} 冲突',
+    willSynergize: '会与 {name} 协同',
   },
   studio: {
     title: '工作室',

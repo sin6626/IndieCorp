@@ -8,6 +8,7 @@ import type { GameController, MessageKey } from '../../../core/index.ts';
 import { cx } from '../../../ui/cx.ts';
 import { IconButton } from '../../../ui/IconButton.tsx';
 import { SegmentedToggle } from '../../../ui/SegmentedToggle.tsx';
+import { UltimatumDialog } from '../decision/UltimatumDialog.tsx';
 import { Drawers, usePanels } from '../drawers/Drawers.tsx';
 import { LedgerPanel } from '../ledger/LedgerPanel.tsx';
 import { Studio } from '../studio/Studio.tsx';
@@ -156,6 +157,7 @@ export function PlayShell({ play, controller }: { play: Play; controller: GameCo
         </div>
       </main>
       <Drawers play={play} controller={controller} snapshot={snapshot} panels={panels} />
+      <UltimatumDialog play={play} controller={controller} snapshot={snapshot} />
     </>
   );
 }

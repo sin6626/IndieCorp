@@ -10,6 +10,7 @@ import { Tooltip } from '../../../ui/Tooltip.tsx';
 import { AgentLink } from './AgentLink.tsx';
 import { ExternalMeta, externalListings, OfflineNote, VerifiedBadge } from './External.tsx';
 import { FireDialog } from './FireDialog.tsx';
+import { activeChemistry, ChemistryTags } from '../team/Chemistry.tsx';
 
 const ATTRS: readonly Attr[] = ['ENG', 'UX', 'GRO', 'RES'];
 const ATTR_MAX = 10;
@@ -49,6 +50,7 @@ export function StaffDrawer({ snapshot, controller, staffId, onChat, onFired }: 
           <span className={employee.offline ? 'text-warn' : undefined}>{t(employee.offline ? 'ui.play.offline' : 'ui.play.onDuty')}</span>
         </p>
         <OfflineNote snapshot={snapshot} staffId={staffId} name={name} />
+        <ChemistryTags items={activeChemistry(snapshot.studio.chemistry, staffId)} />
       </div>
       <MoodMeter label={t('ui.play.mood')} value={employee.mood} lowLabel={t('ui.play.moodLow')} />
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">

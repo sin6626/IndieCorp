@@ -12,6 +12,7 @@ import { toast } from '../../../ui/Toast.tsx';
 import { AgentLink } from './AgentLink.tsx';
 import { ExternalHireDialog, externalListings, ExternalMeta, externalProfile, VerifiedBadge } from './External.tsx';
 import type { ExternalListing } from './External.tsx';
+import { ChemistryTags, prospectiveChemistry } from '../team/Chemistry.tsx';
 
 const ATTRS: readonly Attr[] = ['ENG', 'UX', 'GRO', 'RES'];
 const INTERVIEW_LABEL = {
@@ -117,6 +118,7 @@ export function MarketDrawer({ play, controller, snapshot, onInterview }: { play
                 </div>
                 <AgentLink address={listing?.address ?? labels.market[profile.id]?.address} name={name} />
                 {listing && <ExternalMeta listing={listing} />}
+                <ChemistryTags items={prospectiveChemistry(state, profile.role)} prospective />
                 <dl className="grid grid-cols-4 gap-2">
                   {ATTRS.map((attr) => (
                     <div key={attr} className="flex min-w-0 flex-col">
