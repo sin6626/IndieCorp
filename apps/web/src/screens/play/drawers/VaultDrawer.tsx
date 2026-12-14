@@ -8,6 +8,8 @@ import { cx } from '../../../ui/cx.ts';
 import { Receipt, Thinking } from '../../../ui/Receipt.tsx';
 import { RichText } from '../../../ui/RichText.tsx';
 import { toast } from '../../../ui/Toast.tsx';
+import { ASSET_STATUS_LABEL, assetStatus } from '../assetStatus.ts';
+import type { AssetStatus } from '../assetStatus.ts';
 
 type Filter = VaultType | 'all';
 
@@ -60,21 +62,21 @@ export function VaultDrawer({ play, snapshot }: { play: Play; snapshot: GameSnap
   );
 }
 
+const TAG_TONE: Record<AssetStatus, string> = {
+  pending: 'border-rule-strong text-ink-2',
+  failed: 'border-loss text-loss',
+  incomplete: 'border-warn-mark text-warn',
+  saved: 'border-rule-strong text-ink-2',
+};
+
 function VaultEntry({ entry, onRetry }: { entry: AiEntry; onRetry: () => void }) {
   const { t, lang } = useI18n();
   // 外部员工的作者署名与地址按人才市场写进 Markdown（与导出同一份 market）。
   const labels = useStaffLabels();
   const market = useStore(useRuntime().market);
   const type = vaultType(entry) ?? 'chat_note';
-  const incomplete = entry.status === 'arrived' && entry.structureIncomplete;
-  const tag =
-    entry.status === 'pending'
-      ? { text: t('ui.play.assetPending'), tone: 'border-rule-strong text-ink-2' }
-      : entry.status === 'failed'
-        ? { text: t('content.status.agent.interrupted'), tone: 'border-loss text-loss' }
-        : incomplete
-          ? { text: t('content.status.agent.structureIncomplete'), tone: 'border-warn-mark text-warn' }
-          : { text: t('ui.play.assetSaved'), tone: 'border-rule-strong text-ink-2' };
+  const status = assetStatus(entry);
+  const incomplete = status === 'incomplete';
   // 正文与「复制为 Markdown」同源：去掉标题和来源字段两段，来源由回执行展示。
   const body = entryMarkdown(entry, lang, labels.market).split('\n\n').slice(2).join('\n\n');
 
@@ -97,7 +99,7 @@ function VaultEntry({ entry, onRetry }: { entry: AiEntry; onRetry: () => void })
             · D{entry.day} · {labels.name(entry.agentId)}
           </span>
         </p>
-        <span className={cx('shrink-0 rounded-tag border px-1 text-meta', tag.tone)}>{tag.text}</span>
+        <span className={cx('shrink-0 rounded-tag border px-1 text-meta', TAG_TONE[status])}>{t(ASSET_STATUS_LABEL[status])}</span>
       </div>
       {entry.status === 'pending' ? (
         <p className="text-body text-ink-2">

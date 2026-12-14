@@ -1,5 +1,6 @@
 import { Info } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { useI18n, useRuntime } from '../../app/runtime.tsx';
@@ -26,6 +27,8 @@ export function ListAgentScreen() {
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   // 失败原因里的「该 Agent 已上架」链接指向提交时的地址，不随之后的编辑变化。
   const [submitted, setSubmitted] = useState({ address: '', name: '' });
+  const reduced = useReducedMotion();
+  const result = useRef<HTMLDivElement>(null);
 
   const errors = draftErrors(draft);
   const busy = snapshot.phase === 'submitting' || snapshot.phase === 'verifying';
@@ -38,6 +41,11 @@ export function ListAgentScreen() {
     const form = toListingForm({ ...draft, role: draft.role });
     setSubmitted({ address: form.address, name: form.name });
     void flow.submit(form);
+    // 填到表单底部才点提交的人看不见右栏：把预览卡（盖章处）和握手 5 步滚到顶栏下面。右栏顶已在屏幕上半截时不动。
+    const column = result.current;
+    if (!column) return;
+    const { top } = column.getBoundingClientRect();
+    if (top < parseFloat(getComputedStyle(column).scrollMarginTop) || top > innerHeight / 2) column.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
   };
 
   return (
@@ -60,7 +68,7 @@ export function ListAgentScreen() {
               <ListingFields draft={draft} errors={errors} disabled={locked} onChange={setDraft} />
             </form>
           </section>
-          <div className="flex flex-col gap-8">
+          <div ref={result} className="flex scroll-mt-20 flex-col gap-8">
             <PreviewCard draft={draft} snapshot={snapshot} />
             <HandshakeSteps snapshot={snapshot} agent={submitted} />
           </div>

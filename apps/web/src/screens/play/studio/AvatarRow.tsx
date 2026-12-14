@@ -143,10 +143,13 @@ function Slot({ view, actions, hireOpen, nowSeconds, crisis }: { view: SeatView;
   );
 }
 
-/** 16px 角标：贴在令牌右下角，不改变令牌尺寸。 */
+/** 16px 角标：居中贴在令牌底边，不改变令牌尺寸。最宽的「⚔ B」「12s」也落在 40px 工位以内，不压到相邻工位（窄屏工位间只有 4~6px）。 */
 function Badge({ className, children }: { className: string; children: ReactNode }) {
   return (
-    <span aria-hidden className={cx('absolute -right-1 -bottom-0.5 flex h-4 min-w-4 items-center justify-center rounded-full text-meta leading-4 font-semibold', className)}>
+    <span
+      aria-hidden
+      className={cx('absolute -bottom-0.5 left-1/2 flex h-4 min-w-4 -translate-x-1/2 items-center justify-center rounded-full text-meta leading-4 font-semibold whitespace-nowrap', className)}
+    >
       {children}
     </span>
   );

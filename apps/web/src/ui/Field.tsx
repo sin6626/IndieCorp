@@ -15,6 +15,7 @@ export type FieldProps = {
 };
 
 // 说明和错误共用标签下方同一行位置：出错时替换说明，不新增一行把下面的控件推走（护栏 11）。
+// 计数不算首尾空白，与各表单提交前 trim 后的校验一致：只敲空格时显示 0，不会显示「10/200」却提交不了。
 export function Field({ label, value, onValueChange, description, error, maxLength, multiline, disabled }: FieldProps) {
   return (
     <BaseField.Root invalid={Boolean(error)} disabled={disabled} className="flex flex-col gap-1">
@@ -22,7 +23,7 @@ export function Field({ label, value, onValueChange, description, error, maxLeng
         <BaseField.Label className="text-small font-medium text-ink-1">{label}</BaseField.Label>
         {maxLength !== undefined && (
           <span aria-hidden className="min-w-[5ch] text-right text-meta text-ink-3">
-            {value.length}/{maxLength}
+            {value.trim().length}/{maxLength}
           </span>
         )}
       </div>

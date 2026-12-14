@@ -2,6 +2,7 @@ import { Radio } from '@base-ui/react/radio';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import type { CrisisId, DecisionOptionView, DecisionView, EffectDirections, OptionId } from '@indiecorp/engine';
 import { CornerDownLeft, Siren, TriangleAlert, UserMinus } from 'lucide-react';
+import { useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { productName, useI18n, useRuntime, useStaffLabels } from '../../../app/runtime.tsx';
 import type { Play } from '../../../app/runtime.tsx';
@@ -16,6 +17,8 @@ import { Stance } from './Stance.tsx';
 
 const DIRECTIONS: readonly (keyof EffectDirections)[] = ['nps', 'acquisition', 'churn', 'mood'];
 const ARROW = { up: '▲', down: '▼' } as const;
+// 滚进视口时让开经营页的粘性顶栏（顶栏 + 指标条，桌面约 160px）和底部确认栏（桌面 64、移动 56 + 安全区）。
+const SCROLL_MARGIN = 'scroll-mt-48 scroll-mb-24';
 
 export type DecisionCardProps = {
   play: Play;
@@ -49,11 +52,16 @@ export function DecisionCard({ play, snapshot, view, decided, onDecide, onLayoff
   const titleOf = (option: OptionId) => t(`${base}.${option}` as MessageKey);
   const selected = view.options.find((option) => option.id === choice);
   const negative = decided === null && selected !== undefined && snapshot.state.cash - selected.cashCost < 0;
+  const reduced = useReducedMotion();
+  // 键盘走到的选项、第 2 步的裁员名单滚进粘性顶栏和确认栏之间；已经露全的不动。
+  const reveal = (element: Element | null | undefined) => element?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
 
+  // 卡片出现时焦点进入第一个可选项。等一帧：单选组登记完各项之前聚焦，第 1 次方向键会落回这一项本身、什么也选不中。
   useEffect(() => {
-    group.current?.querySelector<HTMLElement>('[role=radio]:not([data-disabled])')?.focus({ preventScroll: true });
+    const frame = requestAnimationFrame(() => group.current?.querySelector<HTMLElement>('[role=radio]:not([data-disabled])')?.focus({ preventScroll: true }));
     // 「继续上局」不经过阵容页，地址表可能还没拉过；立场未到达时回执行用它显示倡议者的地址。
     void runtime.market.load();
+    return () => cancelAnimationFrame(frame);
   }, [runtime.market]);
 
   const confirm = () => {
@@ -67,13 +75,17 @@ export function DecisionCard({ play, snapshot, view, decided, onDecide, onLayoff
     event.preventDefault();
     confirm();
   };
-  // 进入裁员第二步：原选项都不可用了，焦点移到名单第一个人，同样方向键选人、Enter 确认裁员。
-  // 等一帧再聚焦：名单的单选组要先登记完各项，方向键才知道从哪一项开始走。
-  const layoff = useRef<HTMLDivElement>(null);
+  // 进入裁员第二步：原选项都不可用了，整份名单滚进视口，焦点移到第一个人，同样方向键选人、Enter 确认裁员。
+  const layoff = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!awaiting) return;
-    const frame = requestAnimationFrame(() => layoff.current?.querySelector<HTMLElement>('[role=radio]:not([data-disabled])')?.focus({ preventScroll: true }));
+    const frame = requestAnimationFrame(() => {
+      layoff.current?.querySelector<HTMLElement>('[role=radio]:not([data-disabled])')?.focus({ preventScroll: true });
+      // 聚焦会先把第 1 个人滚进来；随后滚整份名单，后一次平滑滚动接替前一次。
+      reveal(layoff.current);
+    });
     return () => cancelAnimationFrame(frame);
+    // reveal 每次渲染都是新函数：只在进入第 2 步时滚一次。
   }, [awaiting]);
 
   return (
@@ -86,7 +98,7 @@ export function DecisionCard({ play, snapshot, view, decided, onDecide, onLayoff
         <p className="text-body text-ink-2">{t(background as MessageKey, { product: productName(play.idea, t) })}</p>
       </header>
       {/* Enter 在外层接：直接传给 RadioGroup 的 onKeyDown 会顶掉它自己的方向键处理。 */}
-      <div ref={group} onKeyDown={onKeyDown}>
+      <div ref={group} onKeyDown={onKeyDown} onFocus={(event) => reveal((event.target as HTMLElement).closest('[data-option]'))}>
         <RadioGroup<OptionId | null>
           aria-labelledby={titleId}
           value={choice}
@@ -118,12 +130,16 @@ export function DecisionCard({ play, snapshot, view, decided, onDecide, onLayoff
         </RadioGroup>
       </div>
       {awaiting && (
-        <section data-layoff aria-label={t('content.hints.pickLayoff')} className="flex flex-col gap-2 border-t border-rule pt-4">
+        <section ref={layoff} data-layoff aria-label={t('content.hints.pickLayoff')} className={cx('flex flex-col gap-2 border-t border-rule pt-4', SCROLL_MARGIN)}>
           <p className="flex items-center gap-2 px-4 text-small font-medium text-ink-1 sm:px-6">
             <UserMinus aria-hidden size={16} className="shrink-0 text-loss" />
             {t('content.hints.pickLayoff')}
           </p>
-          <div ref={layoff} onKeyDown={onKeyDown} className="border-t border-rule sm:[&_label]:px-6">
+          <div
+            onKeyDown={onKeyDown}
+            onFocus={(event) => reveal((event.target as HTMLElement).closest('label'))}
+            className="border-t border-rule [&_label]:scroll-mt-48 [&_label]:scroll-mb-24 sm:[&_label]:px-6"
+          >
             <OptionRadioGroup label={t('content.hints.pickLayoff')} value={target} onValueChange={setTarget}>
               {snapshot.state.staff.map((employee) => {
                 const id = employee.profile.id;
@@ -206,6 +222,7 @@ function OptionRow({ day, option, title, checked, decided, frozen, entry, name, 
       }}
       className={cx(
         'relative grid grid-cols-[16px_minmax(0,1fr)] gap-x-3 px-4 py-4 transition-[background-color,opacity] duration-120 ease-ledger sm:px-6',
+        SCROLL_MARGIN,
         checked ? 'bg-accent-soft' : !locked && 'hover:bg-paper-2',
         locked ? 'cursor-default' : 'cursor-pointer',
         ((decided !== null && decided !== option.id) || (frozen && !checked)) && 'opacity-60',

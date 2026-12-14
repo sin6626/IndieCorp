@@ -643,6 +643,9 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
 - [x] **Sweep R1 修复（Main）** `[Main]` 修复 BUG-01（外部私聊入库丢 external）、BUG-05（四语去 Rex v3 泄漏与防复发守卫）与 BUG-12（本地预览 CSP 说明）
   - 依据：`.workflow/sweep/round-1/report.md`，已通过 Reviewer v5 第 1/5 轮审查。
 
+- [x] **Sweep R1 修复（UI）** `[UI]` 清零 7 条 P1（BUG-02/03/04/06/07/08/09）+ 4 条 P2（BUG-10/11/13/14）+ Receipt 旧存档兜底
+  - 依据：`.workflow/sweep/round-1/report.md`，已通过 Reviewer v5 第 1/5 轮审查（含 18 张实机截图肉眼复验）。
+
 **v5 版本清单**（总控执行，含人工放行）：
 
 1. 编排服务在 G2 放行时已上线；网页在 G3 放行后尽早部署，不等到 v5。配置外部监控每 5 分钟请求一次 `/api/health`，挂掉自动重启（PRD 17.5）。

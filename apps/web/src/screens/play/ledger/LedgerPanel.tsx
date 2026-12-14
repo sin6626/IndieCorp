@@ -10,6 +10,8 @@ import { LineChart } from '../../../ui/chart/LineChart.tsx';
 import type { DayValue, LineChartProps } from '../../../ui/chart/LineChart.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { spring } from '../../../ui/motion.ts';
+import { ASSET_STATUS_LABEL, assetStatus } from '../assetStatus.ts';
+import type { AssetStatus } from '../assetStatus.ts';
 import { deltaTone, signedMoney } from '../shell/format.ts';
 
 export type Metric = 'cash' | 'mrr' | 'reputation' | 'morale';
@@ -137,6 +139,8 @@ function Flow({ history }: { history: readonly DailySnapshot[] }) {
   );
 }
 
+const STATUS_TONE: Record<AssetStatus, string> = { pending: 'text-ink-2', failed: 'text-loss', incomplete: 'text-warn', saved: 'text-ink-2' };
+
 function Assets({ snapshot }: { snapshot: GameSnapshot }) {
   const { t } = useI18n();
   const labels = useStaffLabels();
@@ -146,21 +150,18 @@ function Assets({ snapshot }: { snapshot: GameSnapshot }) {
       <h3 className="text-small font-medium text-ink-1">{t('ui.play.assets')}</h3>
       <ul className="flex h-21 flex-col border-t border-rule">
         {latest.length === 0 && <li className="py-2 text-small text-ink-2">{t('ui.play.assetsEmpty')}</li>}
-        {latest.map((entry) => (
-          <li key={entry.id} className="grid h-7 shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 border-b border-rule text-small">
-            <span className="truncate text-ink-1">{t(`content.assets.${vaultType(entry) ?? 'chat_note'}`)}</span>
-            <span className="text-meta text-ink-3">
-              D{entry.day} · {labels.name(entry.agentId)}
-            </span>
-            <span className={cx('text-meta', entry.status === 'failed' ? 'text-loss' : 'text-ink-2')}>
-              {entry.status === 'arrived'
-                ? t('ui.play.assetSaved')
-                : entry.status === 'pending'
-                  ? t('ui.play.assetPending')
-                  : t('content.status.agent.interrupted')}
-            </span>
-          </li>
-        ))}
+        {latest.map((entry) => {
+          const status = assetStatus(entry);
+          return (
+            <li key={entry.id} className="grid h-7 shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 border-b border-rule text-small">
+              <span className="truncate text-ink-1">{t(`content.assets.${vaultType(entry) ?? 'chat_note'}`)}</span>
+              <span className="text-meta text-ink-3">
+                D{entry.day} · {labels.name(entry.agentId)}
+              </span>
+              <span className={cx('text-meta', STATUS_TONE[status])}>{t(ASSET_STATUS_LABEL[status])}</span>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

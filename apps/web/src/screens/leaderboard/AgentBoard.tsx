@@ -7,7 +7,7 @@ import { ExternalMeta, VerifiedBadge } from '../play/drawers/External.tsx';
 import { BoardNotice } from './parts.tsx';
 
 // 宽屏 5 列一行；窄屏 3 列（名次 / Agent / 次数），岗位和地址落到 Agent 列下方两行。
-const COLS = 'grid grid-cols-[1.5rem_minmax(0,1fr)_3.5rem] gap-x-2 gap-y-1 px-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_12rem_9.5rem_4rem] sm:gap-x-4 sm:px-3';
+const COLS = 'grid grid-cols-[2rem_minmax(0,1fr)_3.5rem] gap-x-2 gap-y-1 px-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_12rem_9.5rem_4rem] sm:gap-x-4 sm:px-3';
 const UNDER_AGENT = 'col-start-2 sm:col-start-auto';
 const NUM = 'text-right whitespace-nowrap tabular-nums';
 
@@ -33,7 +33,7 @@ export function AgentBoard() {
   return (
     <div data-board="agents">
       <div aria-hidden className={cx(COLS, 'border-b border-rule-strong pb-2 text-meta text-ink-3')}>
-        <span className="text-right">{t('ui.leaderboard.rank')}</span>
+        <span className="text-right whitespace-nowrap">{t('ui.leaderboard.rank')}</span>
         <span className="truncate px-2">{t('ui.leaderboard.agent')}</span>
         <span className="hidden truncate sm:block">{t('ui.leaderboard.role')}</span>
         <span className="hidden truncate sm:block">{t('ui.leaderboard.address')}</span>

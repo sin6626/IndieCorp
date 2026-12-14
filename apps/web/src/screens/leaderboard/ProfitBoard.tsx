@@ -8,7 +8,7 @@ import { BoardNotice, GradeBadge } from './parts.tsx';
 import type { Remote } from './parts.tsx';
 
 // 表头和每一行共用同一组定宽列：数字列宽度固定、右对齐，100 行的右边缘逐像素对齐。产品列吃掉剩余宽度。
-const COLS = 'grid grid-cols-[1.5rem_minmax(0,1fr)_2rem_4rem_4.5rem] gap-x-2 px-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_4rem_7rem_7rem] sm:gap-x-4 sm:px-3';
+const COLS = 'grid grid-cols-[2rem_minmax(0,1fr)_2rem_4rem_4.5rem] gap-x-2 px-2 sm:grid-cols-[2.5rem_minmax(0,1fr)_4rem_7rem_7rem] sm:gap-x-4 sm:px-3';
 const NUM = 'text-right whitespace-nowrap tabular-nums';
 
 /**
@@ -32,7 +32,7 @@ export function ProfitBoard({ remote, onRetry }: { remote: Remote<LeaderboardEnt
   return (
     <div data-board="profit">
       <div aria-hidden className={cx(COLS, 'border-b border-rule-strong pb-2 text-meta text-ink-3')}>
-        <span className="text-right">{t('ui.leaderboard.rank')}</span>
+        <span className="text-right whitespace-nowrap">{t('ui.leaderboard.rank')}</span>
         <span className="truncate">{t('ui.leaderboard.product')}</span>
         <span className="truncate text-right">{t('ui.leaderboard.days')}</span>
         <span className="text-right">{t('ui.leaderboard.mrr')}</span>

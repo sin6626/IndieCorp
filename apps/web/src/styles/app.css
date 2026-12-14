@@ -3,6 +3,8 @@
 
 @layer base {
   :root {
+    /* 常驻滚动条槽位：内容长短不同的页面或 Tab 之间切换，滚动条出现、消失不再把整页横推 15px。 */
+    scrollbar-gutter: stable;
     color-scheme: light;
     font-variant-numeric: tabular-nums;
     -webkit-text-size-adjust: 100%;

@@ -21,6 +21,8 @@ export function TodayPanel({ play, controller, snapshot }: { play: Play; control
   const reduced = useReducedMotion();
   const { state, derived, decision, ending } = snapshot;
   const next = FIXED_DECISIONS.find((item) => item.day > state.day);
+  // 与顶栏「暂停 / 继续日历」按钮同源：只看手动暂停，抽屉打开和拍板后 1 秒的自动停顿不改这句话。
+  const paused = snapshot.clock.manualPause;
   const [closing, setClosing] = useState<{ view: DecisionView; option: OptionId } | null>(null);
   useEffect(() => {
     if (!closing) return;
@@ -72,7 +74,9 @@ export function TodayPanel({ play, controller, snapshot }: { play: Play; control
           </motion.div>
         ) : (
           <motion.p key="running" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-body text-ink-2">
-            {next ? t('ui.play.running', { day: next.day, title: t(`content.events.${next.event}.title`) }) : t('ui.play.noMoreDecisions')}
+            {next
+              ? t(paused ? 'ui.play.paused' : 'ui.play.running', { day: next.day, title: t(`content.events.${next.event}.title`) })
+              : t(paused ? 'ui.play.pausedNoMore' : 'ui.play.noMoreDecisions')}
           </motion.p>
         )}
       </AnimatePresence>

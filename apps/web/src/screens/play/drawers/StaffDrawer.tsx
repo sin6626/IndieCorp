@@ -112,7 +112,7 @@ export function StaffDrawer({ snapshot, controller, staffId, onChat, onFired }: 
           ))}
         </dl>
         <ul className="flex flex-col text-small text-ink-2">
-          {assets.length === 0 && <li>{t('ui.staff.none')}</li>}
+          {assets.length === 0 && <li>{t('ui.staff.noAssets')}</li>}
           {assets.map((entry) => (
             <li key={entry.id} className="flex justify-between gap-3 py-1">
               <span className="min-w-0 truncate text-ink-1">{t(`content.assets.${vaultType(entry) ?? 'chat_note'}`)}</span>

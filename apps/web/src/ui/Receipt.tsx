@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useI18n } from '../app/runtime.tsx';
-import { profileUrl } from '../core/index.ts';
+import { isExternal, profileUrl } from '../core/index.ts';
 import type { AiEntry } from '../core/index.ts';
 
 /** PRD 7.1：uAgent 地址显示前 10 位和后 4 位。 */
@@ -18,7 +18,8 @@ export function Receipt({ entry, address }: { entry: AiEntry; address?: string |
   const { lang, t } = useI18n();
   const { meta } = entry;
   const where = meta?.address ?? address;
-  const external = Boolean(meta && entry.external);
+  // 认来源时也看推理来源：修复前存下的私聊收录没有 `external` 标记，只有 `inferenceSource: 'external'`。
+  const external = Boolean(meta) && isExternal(entry);
   const delivery =
     entry.status === 'failed'
       ? t('ui.receipt.undelivered')

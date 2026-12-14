@@ -126,10 +126,11 @@ function stamp(ctx: Ctx, label: string, grade: EndingCode, cx: number, cy: numbe
   const inner = size - size / 5;
   const letter = fitSize(label, inner, (s) => measurer(ctx, font(p.sans, 600, s)), [0.72, 0.64, 0.56, 0.48].map((k) => Math.round(size * k)));
   ctx.font = font(p.sans, 600, letter);
+  // 先定基线再量：上下沿是相对基线量的，沿用 `line()` 留下的 middle 会把字母整体抬到框顶。
+  ctx.textBaseline = 'alphabetic';
   const box = ctx.measureText(label);
   ctx.fillStyle = color;
   ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
   // 按字形实际上下沿居中，大写字母不会偏上。
   ctx.fillText(label, 0, (box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2);
   ctx.restore();
