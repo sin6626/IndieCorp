@@ -87,7 +87,7 @@ def test_market_lists_officials_then_listed_externals_only():
         {
             'id': EXTERNAL, 'address': EXTERNAL, 'official': False, 'hireable': True, 'status': 'available',
             'lastReplyAt': agents[10]['verifiedAt'], 'name': 'Scout', 'role': 'growth', 'persona': 'A growth scout who tests every channel.',
-            'author': 'Ada', 'authorLink': 'https://example.dev', 'verifiedAt': agents[10]['verifiedAt'], 'ackCapable': True,
+            'author': 'Ada', 'authorLink': 'https://example.dev', 'verifiedAt': agents[10]['verifiedAt'], 'ackCapable': True, 'hireCount': 0,
         }
     ]  # fmt: skip
 

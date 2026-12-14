@@ -400,6 +400,16 @@ export const ko = {
   },
   leaderboard: {
     anonymous: '익명 창업자',
+    blocked: {
+      notOver: '아직 판이 끝나지 않았습니다',
+      oldRules: '이전 규칙으로 진행한 판이라 순위표에 올릴 수 없습니다',
+      localSeed: '서버가 발급한 게임 세션이 없어 순위표에 올릴 수 없습니다',
+      sessionExpired: '게임 세션 발급 후 3시간이 지나 더 이상 제출할 수 없습니다',
+    },
+  },
+  share: {
+    title: '{product}, {grade} 엔딩: {ending} · Indie Corp',
+    description: '{founder}의 30일 AI 창업: {days}일 생존, 최종 MRR {mrr}, 현금 {cash}, 글로벌 순위 {rank}위.',
   },
   privacy: {
     footer:

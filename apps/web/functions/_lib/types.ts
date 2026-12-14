@@ -20,6 +20,8 @@ export interface D1Database {
 
 export interface Env {
   DB?: D1Database;
+  /** Pages 的静态资源：分享页从这里取 SPA 的 index.html */
+  ASSETS?: { fetch(request: Request | URL | string): Promise<Response> };
   /** 与编排服务相同的会话密钥：验签会话令牌、给 IP 做带密钥哈希。不少于 32 个字符，没配时拒绝提交。 */
   INDICORP_SESSION_SECRET?: string;
 }

@@ -43,6 +43,7 @@
     - `status`：`available`（可雇佣）、`offline`（离线）、`unknown`（在线状态未知，`ackCapable=false`）。
     - `hireable` 等于 `status != offline`。
     - `authorLink` 是作者填的完整链接，网页只显示域名，并带 `rel="noopener nofollow"`。
+  - v4 起每一条都带 `hireCount`（非负整数，没有记录时为 0）：累计雇佣次数，即该 uAgent 作为在职员工在多少个对局会话里至少成功回复过 1 条（PRD 14.2）。只算 `stance`、`asset`、`chat`、`resignation`；面试、复盘官、失联重试和挂牌握手不算，失败或超时的请求不算，同一会话只算 1 次。官方和外部 uAgent 都按地址统计。明星 Agent 雇佣榜读同一个接口，按 `hireCount` 从高到低排（复盘官不上榜）。
   - 在线状态全服共享，缓存 10 分钟。打开人才市场时，会发回执且状态过期的外部 Agent 在后台 Ping 一次（只含 `StartSessionContent`，10 秒内回执为 `available`，否则 `offline`）；这次请求先返回上次的状态。
   - 整个响应最多缓存 5 秒，下架后立即作废。
 - `POST /api/admin/agents/:address/delist`：运维用。
@@ -135,6 +136,10 @@
   - 令牌 3 小时过期，过期后不能提交。
 - `GET /api/leaderboard`：`{"entries": [...]}`，前 100 名。排序：存活天数从多到少 → 终局 MRR 从高到低 → 终局现金从高到低 → 提交时间从早到晚。
 - `GET /api/leaderboard/:id`：`{"entry": {...}}`，分享页 `/r/:id` 读同一条；找不到是 `not_found`。
+- `GET /r/:id`（分享页，PRD 14.3）：返回 SPA 的 `index.html`，页面由前端渲染。找到记录时在 `<head>` 里注入社交卡片，HTTP 200；找不到时原样返回 SPA，HTTP 404（前端显示「记录不存在」）。静态资源的响应头（含 `_headers` 里的 CSP）原样保留，另加 `cache-control: no-store`、`vary: Accept-Language`。
+  - 语言：`?lang=zh|en|ja|ko` 优先，其次 `Accept-Language` 的第一个语言标签，其余用英文。文案在 `content.share.title`、`content.share.description`。
+  - 标签：`og:type=website`、`og:url`、`og:title`、`og:description`、`og:image`（绝对地址）、`og:image:width=1200`、`og:image:height=630`、`twitter:card=summary_large_image`、`twitter:title`、`twitter:description`、`twitter:image`。属性值一律转义 `& < > " '`。
+  - 分享图：`apps/web/public/og/` 下 7 张 1200×630 PNG，文件名就是结局代号：`S.png`、`A.png`、`B.png`、`C.png`、`F1.png`、`F2.png`、`F3.png`（`og:image` 为 `<站点>/og/<结局>.png`）。
 - 每一条只有公开内容：`id`（22 个字符，不可猜）、`rank`、`signature`（可为 `null`）、`product`、`ending`、`survivedDays`、`mrr`、`cash`、`submittedAt`（ISO 8601 UTC）。
 - 响应都带 `cache-control: no-store`、`x-content-type-options: nosniff`、`x-frame-options: DENY`、`referrer-policy: no-referrer`。
 

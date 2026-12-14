@@ -4,8 +4,8 @@ import { fireRule, hireSpec } from './staffing.ts';
 import { EXTERNAL, newGame } from './testing.ts';
 
 test('人才市场的一条换成雇佣参数：官方员工只给 id，外部员工给地址加岗位', () => {
-  assert.deepEqual(hireSpec({ id: 'blaze', address: 'agent1qblaze', official: true, hireable: true }), { staffId: 'blaze' });
-  const external = { id: EXTERNAL, address: EXTERNAL, official: false, hireable: true, status: 'available', lastReplyAt: null, name: 'Scout', role: 'growth', persona: 'A growth scout.', author: null, authorLink: null, verifiedAt: '2026-12-14T07:00:00Z', ackCapable: true } as const;
+  assert.deepEqual(hireSpec({ id: 'blaze', address: 'agent1qblaze', official: true, hireable: true, hireCount: 0 }), { staffId: 'blaze' });
+  const external = { id: EXTERNAL, address: EXTERNAL, official: false, hireable: true, status: 'available', lastReplyAt: null, name: 'Scout', role: 'growth', persona: 'A growth scout.', author: null, authorLink: null, verifiedAt: '2026-12-14T07:00:00Z', ackCapable: true, hireCount: 0 } as const;
   assert.deepEqual(hireSpec(external), { staffId: EXTERNAL, role: 'growth' });
 });
 

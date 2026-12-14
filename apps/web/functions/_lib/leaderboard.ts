@@ -9,6 +9,7 @@
 import { Store } from './store.ts';
 import type { LeaderboardEntry } from './store.ts';
 import { MAX_BODY_BYTES, gameHash, parseSubmission, verifyGame } from './submission.ts';
+import { injectHead, metaTags, shareCard, shareLang } from './share.ts';
 import { hmacHex, verifySessionToken } from './token.ts';
 import type { Env } from './types.ts';
 
@@ -155,8 +156,32 @@ export async function top(env: Env): Promise<Response> {
   return json({ entries });
 }
 
+/** 按 id 查一条；id 格式不对或数据库没配置时为 null。 */
+export async function findEntry(env: Env, id: string): Promise<LeaderboardEntry | null> {
+  return env.DB && ENTRY_ID.test(id) ? new Store(env.DB).entry(id) : null;
+}
+
 export async function entry(env: Env, id: string): Promise<Response> {
   if (!env.DB) return fail('leaderboard_unconfigured');
-  const found = ENTRY_ID.test(id) ? await new Store(env.DB).entry(id) : null;
+  const found = await findEntry(env, id);
   return found ? json({ entry: found }) : fail('not_found');
+}
+
+/**
+ * 分享页 /r/:id：返回 SPA 的 index.html，找到记录时在 <head> 里注入本地化的社交卡片。找不到时返回 404 和原样的 SPA，
+ * 由前端显示「记录不存在」。静态资源响应自带的头（含 _headers 里的 CSP）原样保留。
+ */
+export async function sharePage(request: Request, env: Env, id: string): Promise<Response> {
+  if (!env.ASSETS) return fail('leaderboard_unconfigured');
+  const shell = await env.ASSETS.fetch(new URL('/', request.url));
+  const found = shell.ok ? await findEntry(env, id).catch(() => null) : null;
+  const html = await shell.text();
+  const headers = new Headers(shell.headers);
+  headers.delete('content-length');
+  headers.delete('etag');
+  headers.set('content-type', 'text/html; charset=utf-8');
+  headers.set('cache-control', 'no-store');
+  headers.set('vary', 'Accept-Language');
+  const body = found ? injectHead(html, metaTags(shareCard(found, shareLang(request), request))) : html;
+  return new Response(body, { status: found ? 200 : 404, headers });
 }

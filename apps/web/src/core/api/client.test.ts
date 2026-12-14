@@ -50,7 +50,7 @@ test('客户端每次调用都交给日志钩子，错误码映射成状态键',
 
 test('人才市场：GET /api/market 经同一个日志钩子，结构不合契约时按服务不可用处理', async () => {
   const calls: ApiCall[] = [];
-  const agents = [{ id: 'blaze', address: 'agent1q26uuhpagehpw52nvu5wjalhlapewu9tfpmrrh3qeumly8nd90ppkcna55p', official: true, hireable: true }];
+  const agents = [{ id: 'blaze', address: 'agent1q26uuhpagehpw52nvu5wjalhlapewu9tfpmrrh3qeumly8nd90ppkcna55p', official: true, hireable: true, hireCount: 12 }];
   const responses = [Response.json({ agents }), Response.json({ agents: [{ id: 'blaze' }] })];
   const requests: [string, RequestInit | undefined][] = [];
   const api = new Api({

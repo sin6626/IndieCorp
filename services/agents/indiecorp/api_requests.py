@@ -25,6 +25,7 @@ from indiecorp.http import AppContext, client_ip, hash_ip
 from indiecorp.listings import ExternalAgent
 from indiecorp.personas import ROAST
 from indiecorp.prompts import STATUS_QUESTION, build_prompt, external_prompt
+from indiecorp.stats import record_reply
 
 Title = Annotated[str, Field(min_length=1, max_length=80)]
 OptionId = Literal['A', 'B', 'C']
@@ -254,6 +255,7 @@ async def run_request(ctx: AppContext, body: AgentRequest, request_id: str, requ
         requestId=request_id, kind=body.kind, agentId=body.agentId, text=text, meta=meta, asset=asset, structureIncomplete=incomplete, external=external is not None
     )
     ctx.events.publish(session, 'agent.text', event)
+    record_reply(ctx.db, address, session, body.kind)
 
 
 async def recover(

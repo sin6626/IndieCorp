@@ -7,8 +7,14 @@
  */
 
 import type { EndingCode, GameState, Rules } from '@indiecorp/engine';
+import { translate } from '../../i18n/runtime.ts';
+import type { Lang } from '../../i18n/runtime.ts';
 import type { ApiCall } from '../api/client.ts';
 import { isRecord } from '../api/types.ts';
+import type { Idea } from '../api/types.ts';
+import type { MarketListing } from '../game/market.ts';
+import type { KeyValueStorage } from '../game/save.ts';
+import type { GameSession } from '../game/session.ts';
 
 /** 榜单上的一条：只有公开内容。署名为 null 时界面显示 `content.leaderboard.anonymous`。 */
 export interface LeaderboardEntry {
@@ -54,6 +60,14 @@ export const LEADERBOARD_STATUS = {
   leaderboard_unconfigured: 'service.unavailable',
 } as const;
 export type LeaderboardStatus = (typeof LEADERBOARD_STATUS)[keyof typeof LEADERBOARD_STATUS] | 'service.unavailable';
+
+/** 不可提交时 submitGame 抛出的状态键 */
+const BLOCK_STATUS: Record<SubmitBlock, LeaderboardStatus> = {
+  notOver: 'error.badRequest',
+  oldRules: 'error.scoreMismatch',
+  localSeed: 'error.sessionInvalid',
+  sessionExpired: 'error.sessionExpired',
+};
 
 export class LeaderboardError extends Error {
   readonly statusKey: LeaderboardStatus;
@@ -104,11 +118,60 @@ export function leaderboardSubmission(state: GameState, credentials: { sessionId
   };
 }
 
+/** 结局页「提交到排行榜」不可用的原因：`content.leaderboard.blocked.<原因>`。 */
+export type SubmitBlock = 'notOver' | 'oldRules' | 'localSeed' | 'sessionExpired';
+
+/** 控制器快照满足它。 */
+export interface SubmitGame {
+  state: GameState;
+  idea: Idea;
+  sessionId: string | null;
+}
+
+/** 提交框里预览的全部公开内容（PRD 14.1）；提交时间由服务端记。署名为 null 时显示 `content.leaderboard.anonymous`。 */
+export interface LeaderboardPreview {
+  product: string;
+  signature: string | null;
+  ending: EndingCode;
+  survivedDays: number;
+  mrr: number;
+  cash: number;
+}
+
+export interface Submitted {
+  id: string;
+  /** 分享页的站内路径 /r/<id>，界面拼上 location.origin 就是分享链接 */
+  url: string;
+}
+
+export interface Eligibility {
+  submittable: boolean;
+  reason: SubmitBlock | null;
+  /** 本局已经提交过：直接显示分享链接 */
+  submitted: Submitted | null;
+}
+
+export const SUBMITTED_KEY = 'indiecorp.leaderboard.submitted';
+export const shareUrl = (id: string): string => `/r/${encodeURIComponent(id)}`;
+
+/** 会话令牌是「过期时间戳.HMAC」（contracts/README.md）：过期了就不用再发请求。 */
+const tokenExpired = (token: string, nowMs: number) => Number(token.split('.')[0]) * 1000 <= nowMs;
+
+/** 明星 Agent 雇佣榜（PRD 14.2）：人才市场里官方和外部 uAgent 按累计雇佣次数从高到低；复盘官不可雇佣，不上榜。次数相同时保持市场顺序。 */
+export function starAgents(agents: Readonly<Record<string, MarketListing>>): MarketListing[] {
+  return Object.values(agents)
+    .filter((agent) => !agent.official || agent.hireable)
+    .sort((a, b) => b.hireCount - a.hireCount);
+}
+
 export interface LeaderboardDeps {
   /** 测试里给绝对地址；浏览器里为空，用同源相对路径 */
   base?: string;
   fetch: typeof fetch;
   log?: (call: ApiCall) => void;
+  /** 记住本局已提交的记录（只留最近 1 局），刷新后结局页仍显示分享链接 */
+  storage?: KeyValueStorage;
+  now?: () => number;
 }
 
 export class Leaderboard {
@@ -116,6 +179,54 @@ export class Leaderboard {
 
   constructor(deps: LeaderboardDeps) {
     this.deps = deps;
+  }
+
+  /** 结局页「提交到排行榜」能不能点。会话令牌只在核心层里用，界面不用碰。 */
+  async eligibility(session: GameSession, game: SubmitGame): Promise<Eligibility> {
+    const submitted = this.submitted(game.sessionId);
+    if (submitted) return { submittable: false, reason: null, submitted };
+    const blocked = (reason: SubmitBlock): Eligibility => ({ submittable: false, reason, submitted: null });
+    if (!game.state.ending) return blocked('notOver');
+    if (game.state.rules !== LEADERBOARD_RULES) return blocked('oldRules');
+    const credentials = game.sessionId === null ? null : await session.ensure();
+    if (!credentials || credentials.sessionId !== game.sessionId) return blocked('localSeed');
+    if (tokenExpired(credentials.token, (this.deps.now ?? Date.now)())) return blocked('sessionExpired');
+    return { submittable: true, reason: null, submitted: null };
+  }
+
+  /** 提交框的预览：和真正提交的公开内容一字不差。产品名为空时用当前语言的默认产品名。 */
+  preview(game: SubmitGame, signature: string, lang: Lang): LeaderboardPreview {
+    const ending = game.state.ending;
+    if (!ending) throw new Error('对局还没结束，没有可预览的成绩');
+    return {
+      product: game.idea.name.trim() || translate(lang, 'content.defaults.productName'),
+      signature: signature.trim() || null,
+      ending: ending.code,
+      survivedDays: ending.day,
+      mrr: game.state.mrr,
+      cash: game.state.cash,
+    };
+  }
+
+  /** 提交本局：同一局再点返回原来那条；不可提交时抛 LeaderboardError。成功后记住，刷新也不会重复提交。 */
+  async submitGame(session: GameSession, game: SubmitGame, signature: string, lang: Lang): Promise<Submitted & { rank: number | null }> {
+    const { submittable, reason, submitted } = await this.eligibility(session, game);
+    if (submitted) return { ...submitted, rank: null };
+    if (!submittable) throw new LeaderboardError(BLOCK_STATUS[reason ?? 'notOver']);
+    const credentials = (await session.ensure())!;
+    const preview = this.preview(game, signature, lang);
+    const result = await this.submit(leaderboardSubmission(game.state, credentials, preview.product, signature));
+    this.deps.storage?.setItem(SUBMITTED_KEY, JSON.stringify({ sessionId: game.sessionId, id: result.id }));
+    return { id: result.id, url: shareUrl(result.id), rank: result.rank };
+  }
+
+  private submitted(sessionId: string | null): Submitted | null {
+    try {
+      const saved: unknown = JSON.parse(this.deps.storage?.getItem(SUBMITTED_KEY) ?? 'null');
+      return sessionId !== null && isRecord(saved) && saved.sessionId === sessionId && typeof saved.id === 'string' ? { id: saved.id, url: shareUrl(saved.id) } : null;
+    } catch {
+      return null;
+    }
   }
 
   async submit(body: LeaderboardSubmission): Promise<SubmitResult> {

@@ -54,7 +54,7 @@ export function bootstrap(): CoreRuntime {
     api,
     openEvents: closeOnPageHide((url) => new EventSource(url), page),
     market: new Market(api),
-    leaderboard: new Leaderboard({ fetch: (input, init) => fetch(input, init), log: import.meta.env.DEV ? logCall : undefined }),
+    leaderboard: new Leaderboard({ fetch: (input, init) => fetch(input, init), log: import.meta.env.DEV ? logCall : undefined, storage: window.localStorage }),
     scheduler: {
       now: () => Date.now(),
       setInterval: (callback, ms) => window.setInterval(callback, ms),
@@ -125,5 +125,16 @@ export { exportMarkdown, productSlug } from './export/markdown.ts';
 export type { ExportGame } from './export/markdown.ts';
 export { I18n, LANGS, formatMoney, matchLanguage, translate } from '../i18n/runtime.ts';
 export type { Lang, MessageKey } from '../i18n/runtime.ts';
-export { LEADERBOARD_STATUS, Leaderboard, LeaderboardError, isLeaderboardEntry, leaderboardSubmission } from './leaderboard/leaderboard.ts';
-export type { LeaderboardDeps, LeaderboardEntry, LeaderboardStatus, LeaderboardSubmission, SubmitResult } from './leaderboard/leaderboard.ts';
+export { LEADERBOARD_RULES, LEADERBOARD_STATUS, Leaderboard, LeaderboardError, isLeaderboardEntry, leaderboardSubmission, shareUrl, starAgents } from './leaderboard/leaderboard.ts';
+export type {
+  Eligibility,
+  LeaderboardDeps,
+  LeaderboardEntry,
+  LeaderboardPreview,
+  LeaderboardStatus,
+  LeaderboardSubmission,
+  SubmitBlock,
+  SubmitGame,
+  SubmitResult,
+  Submitted,
+} from './leaderboard/leaderboard.ts';

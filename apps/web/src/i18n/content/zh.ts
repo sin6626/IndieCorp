@@ -400,6 +400,16 @@ export const zh = {
   },
   leaderboard: {
     anonymous: '匿名创始人',
+    blocked: {
+      notOver: '对局还没结束',
+      oldRules: '这局用的是旧版规则，不能上榜',
+      localSeed: '这局没有服务端签发的对局会话，不能上榜',
+      sessionExpired: '对局会话签发已超过 3 小时，不能再提交',
+    },
+  },
+  share: {
+    title: '{product} 拿下 {grade} 结局：{ending} · Indie Corp',
+    description: '{founder}的 30 天 AI 创业：存活 {days} 天，终局 MRR {mrr}，现金 {cash}，全球盈利榜第 {rank} 名。',
   },
   privacy: {
     footer:

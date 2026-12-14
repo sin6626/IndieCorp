@@ -102,6 +102,8 @@ export interface OfficialMarketAgent {
   address: string;
   official: true;
   hireable: boolean;
+  /** 累计雇佣次数（PRD 14.2）：作为在职员工在多少个对局会话里成功回复过；明星 Agent 雇佣榜按它排序 */
+  hireCount: number;
 }
 /** 外部 Agent：id 就是地址；作者填的文字一律按纯文本显示，作者链接只显示域名（PRD 11.1）。 */
 export interface ExternalMarketAgent {
@@ -119,6 +121,7 @@ export interface ExternalMarketAgent {
   authorLink: string | null;
   verifiedAt: string;
   ackCapable: boolean;
+  hireCount: number;
 }
 export type MarketAgent = OfficialMarketAgent | ExternalMarketAgent;
 export interface MarketResponse {
@@ -338,7 +341,8 @@ export const isSessionResponse = shape({
   limits: shape({ requestsPerSession: num, ipRequestsPerHour: num, ipSessionsPerHour: num }),
 }) as (value: unknown) => value is SessionResponse;
 
-const isOfficialMarketAgent = shape({ id: str, address: str, official: oneOf(true), hireable: oneOf(true, false) });
+const count: Check = (value) => Number.isInteger(value) && (value as number) >= 0;
+const isOfficialMarketAgent = shape({ id: str, address: str, official: oneOf(true), hireable: oneOf(true, false), hireCount: count });
 const isExternalMarketAgent = shape({
   id: str,
   address: str,
@@ -353,6 +357,7 @@ const isExternalMarketAgent = shape({
   authorLink: nullable(str),
   verifiedAt: str,
   ackCapable: oneOf(true, false),
+  hireCount: count,
 });
 export const isMarketResponse = shape({
   agents: list((agent) => isOfficialMarketAgent(agent) || isExternalMarketAgent(agent)),

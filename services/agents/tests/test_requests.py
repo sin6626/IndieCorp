@@ -67,7 +67,7 @@ def test_every_contract_fixture_parses():
         elif path.name.startswith('handshake.'):
             HANDSHAKE_EVENTS[fixture['event']].model_validate(fixture['data'])
         elif path.name == 'response.market.json':
-            official = {'id', 'address', 'official', 'hireable'}
+            official = {'id', 'address', 'official', 'hireable', 'hireCount'}
             external = official | {'status', 'lastReplyAt', 'name', 'role', 'persona', 'author', 'authorLink', 'verifiedAt', 'ackCapable'}
             assert [set(agent) for agent in fixture['agents']] == [official if agent['official'] else external for agent in fixture['agents']]
         else:

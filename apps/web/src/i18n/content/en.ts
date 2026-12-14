@@ -407,6 +407,16 @@ export const en = {
   },
   leaderboard: {
     anonymous: 'Anonymous founder',
+    blocked: {
+      notOver: 'The game is not over yet.',
+      oldRules: 'This game used older rules and cannot join the leaderboard.',
+      localSeed: 'This game has no server-issued session, so it cannot be ranked.',
+      sessionExpired: 'The game session expired 3 hours after it was issued, so it can no longer be submitted.',
+    },
+  },
+  share: {
+    title: '{product} scored {grade}: {ending} · Indie Corp',
+    description: '{founder}\'s 30-day AI startup run: survived {days} days, final MRR {mrr}, cash {cash}, #{rank} on the global leaderboard.',
   },
   privacy: {
     footer:

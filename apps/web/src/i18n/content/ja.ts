@@ -400,6 +400,16 @@ export const ja = {
   },
   leaderboard: {
     anonymous: '匿名の創業者',
+    blocked: {
+      notOver: '対局はまだ終わっていません',
+      oldRules: 'この対局は旧ルールのため、ランキングに載せられません',
+      localSeed: 'サーバーが発行した対局セッションがないため、ランキングに載せられません',
+      sessionExpired: '対局セッションの発行から 3 時間が過ぎたため、提出できません',
+    },
+  },
+  share: {
+    title: '{product} は {grade} エンド：{ending} · Indie Corp',
+    description: '{founder} の 30 日間 AI 起業：{days} 日存続、最終 MRR {mrr}、現金 {cash}、世界ランキング {rank} 位。',
   },
   privacy: {
     footer:

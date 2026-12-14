@@ -4,7 +4,7 @@ import { Api } from '../api/client.ts';
 import { Market } from './market.ts';
 import { flush } from './testing.ts';
 
-const BLAZE = { id: 'blaze', address: 'agent1q26uuhpagehpw52nvu5wjalhlapewu9tfpmrrh3qeumly8nd90ppkcna55p', official: true, hireable: true };
+const BLAZE = { id: 'blaze', address: 'agent1q26uuhpagehpw52nvu5wjalhlapewu9tfpmrrh3qeumly8nd90ppkcna55p', official: true, hireable: true, hireCount: 12 };
 const EXTERNAL_ADDRESS = 'agent1qdl7rutl3dc62r55494qkp0353hxnx60fna30hs5qun0ah0ue8z9cwvtd7u';
 const EXTERNAL = {
   id: EXTERNAL_ADDRESS,
@@ -20,6 +20,7 @@ const EXTERNAL = {
   authorLink: 'https://example.dev/about',
   verifiedAt: '2026-12-14T07:00:00Z',
   ackCapable: true,
+  hireCount: 3,
 };
 
 test('人才市场地址表：只拉一次并缓存；不可达时为空且不抛错，再调 load() 重试', async () => {

@@ -14,8 +14,11 @@
 import { replay } from '@indiecorp/engine';
 import type { EndingCode, LogEntry, Rules } from '@indiecorp/engine';
 
+/** 榜单的 7 种结局（PRD 14.3，每种 1 张分享图）；v3 规则下不会出现「存活未达标」 */
+export type LeaderboardEnding = Exclude<EndingCode, 'survived'>;
+
 export interface GameResult {
-  ending: EndingCode;
+  ending: LeaderboardEnding;
   /** 结局那天，D30 定级为 30 */
   survivedDays: number;
   mrr: number;
@@ -115,7 +118,7 @@ export function verifyGame(submission: Submission): GameResult | null {
   } catch {
     return null;
   }
-  if (state.phase !== 'over' || !state.ending) return null;
+  if (state.phase !== 'over' || !state.ending || state.ending.code === 'survived') return null;
   const result: GameResult = { ending: state.ending.code, survivedDays: state.ending.day, mrr: state.mrr, cash: state.cash };
   const claimed = submission.result;
   const same = result.ending === claimed.ending && result.survivedDays === claimed.survivedDays && result.mrr === claimed.mrr && result.cash === claimed.cash;

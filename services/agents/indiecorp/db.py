@@ -1,4 +1,4 @@
-"""SQLite（WAL）持久化（TS 3.7）：对局会话、单局与每 IP 计数、每日预算计数、消息审计、外部 Agent 挂牌。
+"""SQLite（WAL）持久化（TS 3.7）：对局会话、单局与每 IP 计数、每日预算计数、消息审计、外部 Agent 挂牌、雇佣次数。
 
 只存 IP 的哈希值，任何表都没有原始 IP 列。调用都很短，直接在事件循环里同步执行。
 """
@@ -60,6 +60,12 @@ CREATE TABLE IF NOT EXISTS external_listings (
     delisted_at TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS external_listings_listed ON external_listings (address) WHERE status = 'listed';
+-- PRD 14.2：每个 uAgent（按地址）在哪些对局会话里作为在职员工成功回复过，同一会话只记 1 行
+CREATE TABLE IF NOT EXISTS hires (
+    address TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    PRIMARY KEY (address, session_id)
+) WITHOUT ROWID;
 """
 
 

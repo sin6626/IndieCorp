@@ -591,7 +591,7 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
     2. 排序单测覆盖存活天数、MRR、现金、提交时间四级比较。
   - 人工放行：G3 之前只在本地验证。
 
-- [ ] **N31** `[Main]` 雇佣次数并入 `/api/market`、分享页元信息与核心层榜单读取
+- [x] **N31** `[Main]` 雇佣次数并入 `/api/market`、分享页元信息与核心层榜单读取
   - 合并自：T47、T49。落实裁决 (2)。
   - 范围：`services/agents/indiecorp/stats.py`、`services/agents/indiecorp/api_market.py`、`services/agents/tests/test_stats.py`、`apps/web/functions/r/[id].ts`、`apps/web/src/core/leaderboard/**`。
   - 依据：PRD 14.2、14.3。
