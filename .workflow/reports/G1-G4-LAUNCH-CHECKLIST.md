@@ -3,6 +3,28 @@
 > 生成时间：2026-12-14 · 代码基线：`d205d1a`（本地全量 v1~v5 封箱、345 条全绿测试、Sweep Round 2 0 P0/0 P1/0 P2、Advisor (d) 终审 A1 已清零）
 > 截稿时间：**2026-12-20 15:59 CST**（建议 12-19 冻结提交，12-20 留作缓冲）
 > 2026-12-14 v5.1 同步：`indie-corp` 槽位、Builder MCP、本机强密钥、远端 D1 已完成并在下方勾选；仓库公开前的 README 英文版与 `AGENTS.md` 清理已完成。
+> 2026-12-15 上线收口：G1~G3 已上线，第 0 节的时间线已过时，以下面「当前状态」为准。
+
+## 当前状态（2026-12-15）
+
+已完成：
+
+- [x] **G1**：`indie-corp` 槽位已加入 `fetch-hired`；ASI:One、Cloudflare、Agentverse 三个免费密钥和两个强密钥都已到位；`/u.js` 已接入首页（`data-project="indie-corp"`）。
+- [x] **G2**：
+  - 在 VPS 上跑通真实链路 spike：ASI:One 20/20，Cloudflare 兜底 20/20。
+  - 编排服务常驻 VPS，经 Cloudflare HTTPS 反代为 `https://indiecorp-api.sin6626.me`。
+  - 按 Agentverse 免费档 8 个槽位上限，用 `INDICORP_MAILBOX_IDENTITIES=orchestrator,blaze,mira,atlas,juno,lex,pip` 开了 7 个 Mailbox。
+  - Blaze 已认领 `@indiecorp-blaze`，并在 ASI:One 上实机对话验证通过。
+- [x] **G3**：远端 D1 `indiecorp-leaderboard` 已建表；Cloudflare Pages `https://indiecorp.pages.dev` 已上线，真机烟测通过。
+- [x] **Merry Shipmas**：`v1` 已发布，Fetch.ai Sponsor Proof 草稿已保存。
+- [x] **首页社交卡片**：`og:url`、`og:image`、`twitter:image` 已改为 `https://indiecorp.pages.dev` 的绝对地址；README 已加 Live links。
+
+仅剩：
+
+- [ ] 在 `https://app.merryshipmas.com/ms/build` 取回 `MS_PROJECT_ID` 和 `MS_INGEST_KEY`，填进 VPS 的服务端变量（服务端用户统计）。
+- [ ] 2/2/1 互评：收满 2 条真实反馈，按反馈发布 `v2`。
+- [ ] 把 11 行 `AGENT_SEED_*` 备份进密码管理器。
+- [ ] G4：由 Sin 在 Merry Shipmas 正式提交。
 
 ---
 
@@ -18,13 +40,11 @@
 ## 1. G1 · 真实密钥与第 2 参赛项目槽位
 
 - [x] **独立项目槽位**：已通过 Merry Shipmas Builder MCP 建好项目槽位 `indie-corp`，并加入 `fetch-hired`（Get your agent hired）主赛道。
-- [ ] **在 `https://app.merryshipmas.com/ms/build` 取回统计接入信息**：
-  - `MS_PROJECT_ID`
-  - `MS_INGEST_KEY`
-  - `/u.js` 统计加载脚本片段（贴进 `apps/web/index.html` 的 `<!-- /u.js -->` 处）
+- [x] **`/u.js` 统计脚本已接入**：`apps/web/index.html` 里是 `<script defer src="https://app.merryshipmas.com/u.js" data-project="indie-corp"></script>`，`_headers` 的 `script-src` 和 `connect-src` 已放行 `*.merryshipmas.com`。
+- [ ] **在 `https://app.merryshipmas.com/ms/build` 取回服务端统计密钥**：`MS_PROJECT_ID`、`MS_INGEST_KEY`。
 - [x] **Builder MCP 已授权并连通**（用于记录 Move 迭代版本，事后无法补录；仓库还没有任何 git tag，下面的版本 tag 可以照常打）。
 - [x] **`CF_ACCOUNT_ID` 已写进本机 `services/agents/.env`**。
-- [ ] **其余真实平台密钥**：
+- [x] **其余真实平台密钥已到位**（三个都是免费档）：
   - `ASI1_API_KEY`（已批准 `$10~$20` 额度）
   - `AGENTVERSE_API_TOKEN`
   - `CF_API_TOKEN`（Cloudflare Workers AI 兜底 + Pages/D1 部署）
@@ -40,11 +60,18 @@
 详细逐行命令见 `services/agents/G2.md`，以下是 **Advisor (d) 终审提炼的 6 个线上必防大坑**：
 
 ### 阶段 A：今晚先抢跑 Blaze 存根（15 分钟，避开 8~24h 索引延迟）
-- [ ] 按 `services/agents/G2.md` 第 1~7 步，在仓外临时目录用官方 starter + `services/agents/.env` 中已锁定的 Blaze 种子启动存根、通过 Inspector 连上 Mailbox、在 Agentverse 认领 `@handle`；
+- [x] Blaze 已认领 `@indiecorp-blaze`，并在 ASI:One 上实机对话验证通过（正式服务直接上线，没有再走存根）；
 - [ ] 把 `services/agents/.env` 中的 **11 个官方种子**同步备份进你的密码管理器（严禁丢种，丢种会导致 Agentverse 地址全变）。
 
-### 阶段 B：正式部署 `services/agents` 到 Railway（N18）
-- [ ] **先停掉 `blaze-stub`**（存根与正式服务共用同一 Blaze 种子会抢 Mailbox 冲突！且上线期间本机严禁起同一套种子开 Mailbox）；
+### 阶段 B：正式部署 `services/agents`（N18）
+
+- [x] **已改走个人 Ubuntu VPS 常驻**：经 Cloudflare HTTPS 反代为 `https://indiecorp-api.sin6626.me`，7 路 Mailbox 已上线（`INDICORP_MAILBOX_IDENTITIES=orchestrator,blaze,mira,atlas,juno,lex,pip`），真实链路 spike 已通过。下面 Railway 专属的几条（配置文件路径、持久卷、休眠）不再适用。
+- [ ] **VPS 自检：客户端真实 IP 头**。编排服务在 Cloudflare 后面，确认 `INDICORP_CLIENT_IP_HEADER` 取到的是访客 IP，而不是 Cloudflare 边缘或本机反代的地址。按下面第 2 条做跨网 IP 桶验证，第 7 次 429、换网络后 200 才算对；不对就改成 `cf-connecting-ip`，前提是源站只接受 Cloudflare 的流量。
+- [ ] **VPS 自检：SQLite 路径在持久目录上**，重启后 `/api/market` 的 `hireCount` 仍在。
+
+以下是原先针对 Railway 的清单，保留作参考：
+
+- [ ] **先停掉 `blaze-stub`**（存根与正式服务共用同一 Blaze 种子会抢 Mailbox 冲突！且上线期间本机严禁起同一套种子开 Mailbox）；这次没有起存根，不适用，但上线期间本机仍不能用同一组种子开 Mailbox；
 - [ ] **在 Railway 确认 4 个“配错不报错但会让全站挂掉”的设置**：
   1. **配置文件路径**：服务 Root Directory 设为 `services/agents` 后，必须在 Railway Settings 显式指定 Config File Path 为 `/services/agents/railway.toml`，否则 `healthcheckPath=/api/health` 与 `healthcheckTimeout=120` 不生效；
   2. **客户端真实 IP 头**：环境变量务必加 `INDICORP_CLIENT_IP_HEADER=x-real-ip`（否则 Railway 代理转发头不一致时，全球所有访客会共用“每小时 6 局”桶！）；
@@ -73,20 +100,19 @@ Advisor (d) 指出 Cloudflare Pages Git 自动构建默认 Node/pnpm 版本容�
   ```bash
   pnpm --filter web exec wrangler d1 migrations apply indiecorp-leaderboard --remote
   ```
-- [ ] **写入 Cloudflare Pages 加密 Secret（必须与 Railway 后端完全一致）**：
+- [ ] **写入 Cloudflare Pages 加密 Secret（必须与 VPS 上编排服务的值完全一致）**：真机烟测里提交全球榜成功就说明已写入，Sin 核对后勾选。
   ```bash
   cd apps/web   # 从仓库根目录进入
   pnpm exec wrangler pages secret put INDICORP_SESSION_SECRET --project-name indiecorp
   ```
-- [ ] **贴入 `/u.js` 并定域名后升级首页 `og:image`**：
-  - 将 G1 拿到的 `/u.js` 片段贴入 `apps/web/index.html`；
-  - 确定最终线上域名后，将 `apps/web/index.html` 的 `og:image` 从 `/og/S.png` 改为完整绝对地址 `https://<你的正式域名>/og/S.png`（X 与社交爬虫要求绝对 URL）；
-  - 若后端使用自定义域名而非 `*.up.railway.app` / `*.fly.dev`，同步把该域名加入 `apps/web/public/_headers` 的 `connect-src`；
+- [x] **`/u.js` 已接入，首页社交卡片已改为绝对地址**：
+  - `og:url` 为 `https://indiecorp.pages.dev/`，`og:image` 和 `twitter:image` 为 `https://indiecorp.pages.dev/og/S.png`。分享页 `/r/:id` 会先去掉这些首页标签再注入本条记录的，有单测保证每个标签只出现 1 次；
+  - 编排服务的自定义域名 `https://indiecorp-api.sin6626.me` 已加进 `apps/web/public/_headers` 的 `connect-src`；
   - 若主办方展示页用 iframe 嵌入作品，核对 `_headers` 中的 `frame-ancestors` / `X-Frame-Options` 是否需对主办方域名放行。
-- [ ] **本机构建 + 密钥扫描 + 直接部署 Pages**：
+- [x] **Cloudflare Pages 已上线 `https://indiecorp.pages.dev`，真机烟测通过**。以后重新部署：
   ```bash
-  # 在仓库根目录执行；Blaze 认领 handle 后再加 VITE_BLAZE_ASI1_HANDLE=<handle> 点亮 ASI:One 直达入口
-  VITE_API_BASE=https://<编排域名无尾斜杠> pnpm --filter web build
+  # 在仓库根目录执行
+  VITE_API_BASE=https://indiecorp-api.sin6626.me VITE_BLAZE_ASI1_HANDLE=indiecorp-blaze pnpm --filter web build
   bash scripts/check-secrets.sh
   cd apps/web && pnpm exec wrangler pages deploy dist --project-name indiecorp --branch main
   ```
@@ -106,7 +132,7 @@ Advisor (d) 指出 Cloudflare Pages Git 自动构建默认 Node/pnpm 版本容�
 
 - [ ] **公开推送到 `https://github.com/sin6626/IndieCorp` 前确认**：
   - 注意本仓历史提交邮箱为你的 QQ 邮箱（不改写历史，公开前确认是否可接受）。
-  - [x] 根目录 `README.md` 已改为英文为主的双语版：项目介绍、Mermaid 架构图、10 个官方 uAgent 地址表、`/list-agent` 挂牌说明、本地开发与生产预览命令；线上网址和 Blaze 的 ASI:One handle 定下来后再补进去。
+  - [x] 根目录 `README.md` 已改为英文为主的双语版：项目介绍、Mermaid 架构图、10 个官方 uAgent 地址表、`/list-agent` 挂牌说明、本地开发与生产预览命令；顶部已加 Live links（线上网址、Blaze 的 ASI:One 链接和 1 行示例 Prompt），地址表下注明了 Agentverse 免费档只开 7 个 Mailbox。
   - [x] `AGENTS.md` 里本机其他项目名和浏览器空间编号已清理。
 - [ ] **真实里程碑 Git Tag 映射（在确认是否接 Builder MCP 之后再打）**：
   - `v1` → `b18216f`（核心循环 + 10 官方 uAgent + 黑字账本 + 知识库）
@@ -114,10 +140,11 @@ Advisor (d) 指出 Cloudflare Pages Git 自动构建默认 Node/pnpm 版本容�
   - `v3` → `fb0af2c`（2D 工作室 9 种全状态 + 化学反应 + 4 危机 + 摊牌与 F2）
   - `v4` → `13e6d41`（D1 防作弊异步榜单 + 明星雇佣榜 + `/r/:id` OG + Canvas 战报卡）
   - `v5` → `d205d1a`（性能基准 + PRD 8.2 预取 + 四语无障碍与键盘通关 + Sweep 0 P0/P1/P2 + Advisor (d) 安全加固）
-- [ ] **上线后高杠杆冲奖小迭代（v5.1，建议每天发 1 次真实更新拉 Move 分）**：
-  - 认领完 Blaze `@handle` 后，在首页 / 员工详情抽屉 / 结局页加上 `https://asi1.ai/ai/<handle>` 直达入口（直接把游戏玩家导流进 Fetch.ai ASI:One 赛道计数！）。核心层已就绪：构建时设 `VITE_BLAZE_ASI1_HANDLE=<handle>`，`CoreRuntime.blazeAsi1Url` 就是直达链接，不设时为 `null`；界面入口待 UI 补；
-  - 首页加一行真实在线指标（直读 `/api/market`：`10 个 uAgent 在线 · 累计被雇佣 N 次 · M 个外部 Agent`）。
-- [ ] **2/2/1 Feedback Gate（建议 12-18 前完成）**：
+- [x] **上线后冲奖小迭代（v5.1）**：
+  - 首页、员工详情抽屉、结局页的 ASI:One 直达入口已实现（读 `CoreRuntime.blazeAsi1Url`），构建时设 `VITE_BLAZE_ASI1_HANDLE=indiecorp-blaze` 就会显示；
+  - 首页已加一行实时在线指标（直读 `/api/market`）。
+- [x] **Merry Shipmas `v1` 已发布，Fetch.ai Sponsor Proof 草稿已保存**。
+- [ ] **2/2/1 Feedback Gate（建议 12-18 前完成；还要收满 2 条反馈并发布 `v2`）**：
   - 实测 2 个他人参赛项目并给具体建议；
   - 收集 2 条真实用户反馈（优先找 Fetch.ai 赛道队伍边邀他们挂牌边互测！）；
   - 按反馈发 1 次真实版本更新并记进 `CHANGELOG.md`。

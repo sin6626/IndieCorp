@@ -77,7 +77,7 @@ test('分享页：按 ?lang= 或 Accept-Language 给 4 种语言的社交卡片�
 test('首页 index.html 自带的 description、og:*、twitter:* 在分享页里换成这条记录的，每个标签只出现 1 次', async () => {
   const template = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   const social = (html: string) => [...html.matchAll(/<meta (?:name|property)="(description|og:[^"]+|twitter:[^"]+)"/g)].map((match) => match[1]!);
-  assert.deepEqual(social(template), ['description', 'og:type', 'og:title', 'og:description', 'og:image', 'twitter:card'], '首页的静态社交卡片');
+  assert.deepEqual(social(template), ['description', 'og:type', 'og:url', 'og:title', 'og:description', 'og:image', 'twitter:card', 'twitter:image'], '首页的静态社交卡片');
 
   const { env } = withAssets(template);
   const id = await submitted(env, 'A');
@@ -91,7 +91,8 @@ test('首页 index.html 自带的 description、og:*、twitter:* 在分享页里
   assert.equal(meta(html, 'og:image'), 'https://indiecorp.example/og/A.png', '不是首页的 S.png');
   assert.equal(meta(html, 'description'), meta(html, 'og:description'));
   assert.ok(!html.includes('Grow one idea into a profitable company'), '首页的标题和描述都不在了');
-  for (const kept of ['<meta charset="UTF-8" />', '<meta name="color-scheme" content="light" />', '<title>Indie Corp</title>', '<!-- /u.js -->', '<div id="root"></div>']) assert.ok(html.includes(kept), kept);
+  assert.ok(!html.includes('https://indiecorp.pages.dev/'), '首页的 og:url、og:image、twitter:image 都不在了');
+  for (const kept of ['<meta charset="UTF-8" />', '<meta name="color-scheme" content="light" />', '<title>Indie Corp</title>', '<script defer src="https://app.merryshipmas.com/u.js" data-project="indie-corp"></script>', '<div id="root"></div>']) assert.ok(html.includes(kept), kept);
 
   const missing = await page(env, 'AAAAAAAAAAAAAAAAAAAAAA');
   assert.equal(await missing.text(), template, '找不到记录时原样返回首页，社交卡片也是首页的');
