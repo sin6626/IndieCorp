@@ -11,7 +11,7 @@ import pytest
 from starlette.requests import Request
 from uagents_core.identity import Identity
 
-from indiecorp import IDENTITIES, OFFICIAL_AGENTS, seed_env_key
+from indiecorp import IDENTITIES, OFFICIAL_AGENTS, config, seed_env_key
 from indiecorp.api_session import SessionError, sign_token, verify_session
 from indiecorp.bureau import official_addresses
 from indiecorp.config import load_settings
@@ -207,3 +207,63 @@ def test_token_matches_the_shared_leaderboard_vector():
     vector = json.loads((Path(__file__).resolve().parents[3] / 'contracts' / 'fixtures' / 'leaderboard' / 'token.vector.json').read_text())
     assert sign_token(vector['secret'], vector['sessionId'], vector['seed'], vector['expiresAt']) == vector['token']
     assert sign_token(vector['secret'], vector['sessionId'], vector['seed'] + 1, vector['expiresAt']) != vector['token'], '种子签进了令牌'
+
+
+LIMIT = config.API_BODY_MAX_BYTES
+
+
+def chunked(total: int, consumed: list[int], size: int = 16 * 1024):
+    """分块上传、不带 Content-Length；记下应用实际拉走了多少字节。"""
+
+    async def body():
+        sent = 0
+        while sent < total:
+            piece = b'a' * min(size, total - sent)
+            sent += len(piece)
+            consumed.append(len(piece))
+            yield piece
+
+    return body()
+
+
+def with_echo(app):
+    """在应用上挂一个回显正文长度的路由，证明没超限的正文原样到了路由手里。"""
+
+    async def echo(request: Request) -> dict:
+        return {'size': len(await request.body())}
+
+    app.app.add_api_route('/api/echo', echo, methods=['POST'])
+    return app
+
+
+def test_declared_body_over_the_limit_is_refused_without_reading_it(app):
+    consumed: list[int] = []
+    response = app.post(
+        '/api/listings', content=chunked(LIMIT + 1, consumed), headers={'content-length': str(LIMIT + 1), 'content-type': 'application/json', 'Origin': ALLOWED}
+    )
+    assert (response.status_code, response.json()) == (413, {'error': 'payload_too_large'})
+    assert consumed == [], '按声明长度直接拒收，正文一个字节也没读'
+    assert response.headers['access-control-allow-origin'] == ALLOWED, '413 也带 CORS 头，网页能读到原因'
+
+
+def test_chunked_body_over_the_limit_stops_reading_at_the_limit(app):
+    consumed: list[int] = []
+    response = app.post('/api/requests', content=chunked(40 * 2**20, consumed), headers={'content-type': 'application/json'})
+    assert (response.status_code, response.json()) == (413, {'error': 'payload_too_large'})
+    assert sum(consumed) <= LIMIT + 2 * 16 * 1024, f'40 MB 只读了 {sum(consumed)} 字节就停'
+
+
+@pytest.mark.parametrize('declared', ['abc', '-1', '1e3', ''])
+def test_malformed_content_length_is_a_bad_request(app, declared):
+    response = with_echo(app).post('/api/echo', content=b'{}', headers={'content-length': declared})
+    assert (response.status_code, response.json()) == (400, {'error': 'bad_request'})
+
+
+def test_bodies_up_to_the_limit_reach_the_route_intact(app):
+    echo = with_echo(app)
+    assert echo.post('/api/echo', content=b'a' * LIMIT).json() == {'size': LIMIT}, '带 Content-Length'
+    assert echo.post('/api/echo', content=chunked(LIMIT, [])).json() == {'size': LIMIT}, '分块上传'
+    assert echo.post('/api/echo').json() == {'size': 0}
+    assert issue(app, IP_A).status_code == 200
+    assert app.get('/api/health').status_code == 200 and app.get('/api/market').status_code == 200
+

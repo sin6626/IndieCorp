@@ -1,0 +1,14 @@
+# 构建上下文只需要 Dockerfile 用到的 pyproject.toml、uv.lock 和 indiecorp/。
+# 种子和密钥（.env）、本机虚拟环境、SQLite 数据和测试都不进上下文，Fly.io 或本机 docker build 也不会把它们传给构建器。
+.env
+.env.*
+!.env.example
+.venv
+data/
+*.sqlite3
+*.sqlite3-*
+tests/
+.pytest_cache
+**/__pycache__
+**/*.pyc
+**/.DS_Store

@@ -23,7 +23,7 @@ from indiecorp.api_session import SessionError
 from indiecorp.bureau import build_services, official_addresses
 from indiecorp.config import ConfigError, Settings, load_settings
 from indiecorp.db import AuditHandler, Database, SqliteCounterStore
-from indiecorp.http import AccessLog, AppContext
+from indiecorp.http import AccessLog, AppContext, BodyLimit
 from indiecorp.limits import LimitExceeded, Limits
 from indiecorp.local_isolation import isolate_if_local
 
@@ -50,8 +50,10 @@ def install_noop_signal_handlers() -> None:
 
 
 def create_app(ctx: AppContext) -> FastAPI:
-    """公网唯一端口：CORS 白名单、稳定错误码和全部 /api 路由。"""
+    """公网唯一端口：CORS 白名单、请求体上限、稳定错误码和全部 /api 路由。"""
     app = FastAPI(title='Indie Corp orchestrator', docs_url=None, redoc_url=None, openapi_url=None)
+    # 后加的在外层：访问日志 → CORS → 请求体上限 → 路由。413 也带 CORS 头、也记访问日志。
+    app.add_middleware(BodyLimit)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(ctx.settings.web_origins),

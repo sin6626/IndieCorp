@@ -1,4 +1,4 @@
-"""HTTP 横切规则（TS 3.6）：路由依赖、真实客户端 IP、IP 哈希、访问日志。应用在 main.create_app 里组装。"""
+"""HTTP 横切规则（TS 3.6）：路由依赖、真实客户端 IP、IP 哈希、访问日志、请求体上限。应用在 main.create_app 里组装。"""
 
 import hashlib
 import hmac
@@ -10,7 +10,9 @@ from dataclasses import dataclass, field
 from functools import cached_property
 
 from fastapi import Request
+from fastapi.responses import JSONResponse
 
+from indiecorp import config
 from indiecorp.config import Settings
 from indiecorp.db import Database
 from indiecorp.events import EventHub
@@ -103,3 +105,45 @@ class AccessLog:
         finally:
             path = loggable_path(scope['path'], scope.get('query_string', b''))
             ACCESS.info('%s %s %d %dms', scope['method'], path, status, (time.perf_counter() - started) * 1000)
+
+
+class BodyLimit:
+    """公网请求体上限 `API_BODY_MAX_BYTES`：超过就 413，不把不可信的字节读进内存。
+
+    带 `Content-Length` 的先看声明值，不是非负整数就 400，超限直接 413、正文一个字节也不读；
+    分块上传没有这个头，就边读边数，超限立刻停。没超限的正文读完后原样交给应用，之后的 receive（断开通知）照常转发。
+    在应用里抛异常行不通：FastAPI 会把读正文时的任何异常改成 400。
+    """
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] != 'http':
+            return await self.app(scope, receive, send)
+        declared = {value for name, value in scope['headers'] if name == b'content-length'}
+        if len(declared) > 1 or any(not value.isdigit() for value in declared):
+            return await JSONResponse({'error': 'bad_request'}, status_code=400)(scope, receive, send)
+        if declared and int(declared.pop()) > config.API_BODY_MAX_BYTES:
+            return await JSONResponse({'error': 'payload_too_large'}, status_code=413)(scope, receive, send)
+        chunks, size = [], 0
+        while True:
+            message = await receive()
+            if message['type'] != 'http.request':  # 客户端在传完正文前断开
+                return
+            chunks.append(message.get('body', b''))
+            size += len(chunks[-1])
+            if size > config.API_BODY_MAX_BYTES:
+                return await JSONResponse({'error': 'payload_too_large'}, status_code=413)(scope, receive, send)
+            if not message.get('more_body', False):
+                break
+        buffered = {'type': 'http.request', 'body': b''.join(chunks), 'more_body': False}
+
+        async def replay():
+            nonlocal buffered
+            if buffered is None:
+                return await receive()
+            message, buffered = buffered, None
+            return message
+
+        await self.app(scope, replay, send)

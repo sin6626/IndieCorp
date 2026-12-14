@@ -35,6 +35,8 @@ CLOUDFLARE_DAILY_LIMIT = 2000  # Cloudflare 全局每日请求上限（8.2）
 INFERENCE_CONCURRENCY = 8  # 全局推理并发（8.2）
 DIRECT_USER_MESSAGES_PER_HOUR = 20  # 每个 ASI:One 直连用户的请求速率（8.1）
 INBOUND_MAX_BYTES = 16 * 1024  # 入站消息字节上限（8.5）
+OUTBOUND_TOTAL_SECONDS = 10.0  # 投递一个外部端点的总时限：DNS 解析、连接、发送、等响应头合计；响应体不读
+API_BODY_MAX_BYTES = 64 * 1024  # 公网 HTTP 请求体上限；最大的合法请求是复盘摘要，不到 16 KB
 EXTERNAL_DISTINGUISHES_CONCURRENT: bool | None = None  # 外部 Agent 能否区分并发请求（8.5），待测；不能区分时编排服务串行排队
 # 第 21 章另两项不是数字：多个 uAgent 共用进程时的 Mailbox 注册方式记在 services/agents/README.md，
 # asi1-mini 的日韩质量由 Sin 抽看后记进 PRD 第 13 章。

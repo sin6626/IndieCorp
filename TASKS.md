@@ -649,6 +649,9 @@ Sin 提供 G1 密钥后，Main 在当前任务的下一个提交边界暂停，�
 - [x] **Sweep R1 补修（UI）** `[UI]` 续玩非决策日挂载自动加载人才市场 + 外部短地址回退与账本防横向溢出
   - 依据：`SELFCHECK §5.1`，已通过 Reviewer v5 第 1/5 轮审查。
 
+- [x] **Advisor (d) 终审安全加固（Main）** `[Main]` 修复 A1（`outbound.py` 流式仅取状态码与 10s 总时限、`http.py`/`main.py` 纯 ASGI 64KB 入站限流）、新增 `.dockerignore`、同步 `README`/`G2.md` 生产端口与上线防踩坑注记、补齐首页静态 OG 并确保 `/r/:id` 去重
+  - 依据：阶段 5 全新只读 Advisor (d) 终审报告，已通过 Reviewer v5 第 1/5 轮审查（166 TS + 179 pytest 全绿）。
+
 **v5 版本清单**（总控执行，含人工放行）：
 
 1. 编排服务在 G2 放行时已上线；网页在 G3 放行后尽早部署，不等到 v5。配置外部监控每 5 分钟请求一次 `/api/health`，挂掉自动重启（PRD 17.5）。

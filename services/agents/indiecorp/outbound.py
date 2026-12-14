@@ -3,6 +3,7 @@
 - 只连公网 https：解析一次 DNS，所有地址都是公网地址才放行；连接直接用校验过的 IP（Host 头和 TLS SNI 仍是原主机名），
   不会在校验和连接之间被 DNS 重绑定到内网。
 - 不跟随重定向：3xx 视为不安全。
+- 只看状态码，响应体一个字节也不读；整次投递有总时限，无限长的响应体或挂着不回的端点都不会占住内存和握手。
 - 本地开发（INDICORP_ALLOW_PRIVATE_ENDPOINTS=1，只在 development 生效）连本机测试 Agent 时不做这两项检查。
 """
 
@@ -13,6 +14,8 @@ from enum import StrEnum
 from urllib.parse import urlsplit, urlunsplit
 
 import httpx
+
+from indiecorp import config
 
 
 class Outcome(StrEnum):
@@ -66,19 +69,27 @@ def _bracket(host: str) -> str:
 
 
 async def post(http: httpx.AsyncClient, url: str, body: str, *, allow_private: bool) -> Outcome:
-    """把一个已签名的信封投递到端点。`http` 必须 follow_redirects=False。"""
+    """把一个已签名的信封投递到端点。`http` 必须 follow_redirects=False。
+
+    httpx 的超时只管单次读写的间隔，对端每隔几秒滴一个字节就永远不会超时，所以整次投递另有 `OUTBOUND_TOTAL_SECONDS` 总时限，
+    超时按连不上处理。拿到响应头就离开 `stream`，连接随即断开，响应体不读。
+    """
     try:
-        target, headers, extensions = await pinned(url, allow_private=allow_private)
-    except (UnsafeEndpoint, OSError):
-        return Outcome.UNSAFE
-    try:
-        response = await http.post(target, content=body, headers={'content-type': 'application/json', **headers}, extensions=extensions)
+        async with asyncio.timeout(config.OUTBOUND_TOTAL_SECONDS):
+            try:
+                target, headers, extensions = await pinned(url, allow_private=allow_private)
+            except (UnsafeEndpoint, OSError):
+                return Outcome.UNSAFE
+            async with http.stream('POST', target, content=body, headers={'content-type': 'application/json', **headers}, extensions=extensions) as response:
+                status = response.status_code
+    except TimeoutError:
+        return Outcome.UNREACHABLE
     except (httpx.InvalidURL, httpx.UnsupportedProtocol):
         return Outcome.UNSAFE
     except (httpx.HTTPError, OSError):
         return Outcome.UNREACHABLE
-    if 300 <= response.status_code < 400:
+    if 300 <= status < 400:
         return Outcome.UNSAFE
-    if 400 <= response.status_code < 500:
+    if 400 <= status < 500:
         return Outcome.REJECTED
-    return Outcome.DELIVERED if response.is_success else Outcome.UNREACHABLE
+    return Outcome.DELIVERED if 200 <= status < 300 else Outcome.UNREACHABLE

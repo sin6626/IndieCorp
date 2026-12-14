@@ -1,5 +1,6 @@
 /**
- * 分享页 /r/:id 的社交卡片（PRD 14.3）：在 SPA 的 index.html 的 <head> 里注入本地化的 og:/twitter: 元信息，页面本身仍由前端渲染。
+ * 分享页 /r/:id 的社交卡片（PRD 14.3）：在 SPA 的 index.html 的 <head> 里注入本地化的 description、og:、twitter: 元信息，页面本身仍由前端渲染。
+ * index.html 自带首页的同类标签，注入前先去掉，每个标签只出现 1 次。
  *
  * - 语言：`?lang=` 优先，其次 Accept-Language 的第一个语言标签，都不认识时用英文。
  * - og:image 指向 public/og/ 里对应结局的静态图（绝对地址），7 张图的文件名见 OG_IMAGES，N33 按这个命名提交。
@@ -60,6 +61,7 @@ export function shareCard(entry: LeaderboardEntry, lang: Lang, request: Request)
 /** 社交卡片的 <meta> 标签，属性值都已转义。 */
 export function metaTags(card: ShareCard): string {
   const tags: [string, string, string][] = [
+    ['name', 'description', card.description],
     ['property', 'og:type', 'website'],
     ['property', 'og:url', card.url],
     ['property', 'og:title', card.title],
@@ -75,8 +77,13 @@ export function metaTags(card: ShareCard): string {
   return tags.map(([attribute, name, content]) => `<meta ${attribute}="${name}" content="${escapeAttribute(content)}" />`).join('\n    ');
 }
 
-/** 插在 </head> 前面；没有 </head> 的 HTML 原样返回。 */
+/** index.html 里首页的 description、og:*、twitter:* 标签（连同所在行的缩进和换行） */
+const SOCIAL_META = /[ \t]*<meta\b[^>]*\b(?:name|property)=["'](?:description|og:[^"']*|twitter:[^"']*)["'][^>]*>\r?\n?/gi;
+
+/** 去掉首页的社交标签，再把分享页的插在 </head> 前面；没有 </head> 的 HTML 原样返回。 */
 export function injectHead(html: string, tags: string): string {
   const at = html.indexOf('</head>');
-  return at < 0 ? html : `${html.slice(0, at)}    ${tags}\n  ${html.slice(at)}`;
+  if (at < 0) return html;
+  const head = html.slice(0, at).replace(SOCIAL_META, '');
+  return `${head}    ${tags}\n  ${html.slice(at)}`;
 }

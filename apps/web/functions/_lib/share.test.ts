@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { sharePage, submit } from './leaderboard.ts';
 import { OG_IMAGES, escapeAttribute } from './share.ts';
@@ -9,7 +10,7 @@ const SHELL = '<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="U
 const CSP = "default-src 'self'; frame-ancestors 'none'";
 
 /** 假的 Pages 静态资源：只认首页，带 _headers 里的安全头。 */
-function withAssets() {
+function withAssets(shell = SHELL) {
   const env = testEnv();
   const fetched: string[] = [];
   return {
@@ -18,7 +19,7 @@ function withAssets() {
       ASSETS: {
         fetch: async (input: Request | URL | string) => {
           fetched.push(new URL(String(input instanceof Request ? input.url : input)).pathname);
-          return new Response(SHELL, { headers: { 'content-type': 'text/html', 'content-security-policy': CSP, 'x-frame-options': 'DENY', 'content-length': String(SHELL.length) } });
+          return new Response(shell, { headers: { 'content-type': 'text/html', 'content-security-policy': CSP, 'x-frame-options': 'DENY', 'content-length': String(shell.length) } });
         },
       },
     },
@@ -71,6 +72,29 @@ test('分享页：按 ?lang= 或 Accept-Language 给 4 种语言的社交卡片�
     [CSP, 'DENY', 'text/html; charset=utf-8', null],
   );
   assert.ok(fetched.every((path) => path === '/'));
+});
+
+test('首页 index.html 自带的 description、og:*、twitter:* 在分享页里换成这条记录的，每个标签只出现 1 次', async () => {
+  const template = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+  const social = (html: string) => [...html.matchAll(/<meta (?:name|property)="(description|og:[^"]+|twitter:[^"]+)"/g)].map((match) => match[1]!);
+  assert.deepEqual(social(template), ['description', 'og:type', 'og:title', 'og:description', 'og:image', 'twitter:card'], '首页的静态社交卡片');
+
+  const { env } = withAssets(template);
+  const id = await submitted(env, 'A');
+  const html = await (await page(env, id, {}, '?lang=en')).text();
+  const tags = social(html);
+  assert.deepEqual(
+    [...tags].sort(),
+    ['description', 'og:description', 'og:image', 'og:image:height', 'og:image:width', 'og:title', 'og:type', 'og:url', 'twitter:card', 'twitter:description', 'twitter:image', 'twitter:title'],
+    '每个标签恰好 1 次',
+  );
+  assert.equal(meta(html, 'og:image'), 'https://indiecorp.example/og/A.png', '不是首页的 S.png');
+  assert.equal(meta(html, 'description'), meta(html, 'og:description'));
+  assert.ok(!html.includes('Grow one idea into a profitable company'), '首页的标题和描述都不在了');
+  for (const kept of ['<meta charset="UTF-8" />', '<meta name="color-scheme" content="light" />', '<title>Indie Corp</title>', '<!-- /u.js -->', '<div id="root"></div>']) assert.ok(html.includes(kept), kept);
+
+  const missing = await page(env, 'AAAAAAAAAAAAAAAAAAAAAA');
+  assert.equal(await missing.text(), template, '找不到记录时原样返回首页，社交卡片也是首页的');
 });
 
 test('分享图：7 种结局各对应 public/og/<结局>.png', async () => {

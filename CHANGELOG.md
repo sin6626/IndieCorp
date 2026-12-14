@@ -11,11 +11,13 @@
 - **日韩双语深度润色与四语 404**：界面与游戏内容双命名空间统一日文（`日給` / `採用` / `エージェント` / `ゲーム`）与韩文（`일급` / `인재 마켓` / `에이전트` / `게임` 及固定敬称 `님` 助词）全站术语，新增四语 `NotFoundScreen` 并落锁 `v1~v5` 版本号防泄漏守卫测试。
 - **纯键盘通关与无障碍达标**：25 页面/弹层 × 双视口 × 四语（200/200 格）DOM 无障碍与 CDP AXTree 审计 0 违规；1440 与 390 全程纯键盘通关（决策卡首次方向键即选中并自动滚入视口、两步协商裁员自动滚出全员名单、行内按钮 Enter 不误拍板、失联位操作回焦、离线外部卡改高对比灰底虚线框）。
 - **独立双轮 Sweep 扫雷 15/15 清零**：Round 1 检出 9 P1 + 5 P2（外部私聊入库丢 `external`、战报卡印章字母贴顶、决策卡键盘首次空按与滚出视口、挂牌页错写 5 项必填、Rex 文案带 `v3`、390 榜单名次竖排、账本漏判 `structureIncomplete`、榜单切换缺 `scrollbar-gutter` 横跳 15px、暂停主舞台文案矛盾等）外加 1 项续玩非决策日外部地址防溢出补修，全部过审后经全新 Sweep Round 2 实机录屏拆帧 15/15 复验清零（0 P0 / 0 P1 / 0 P2，0 白屏帧、0 console/pageerror、0 横向溢出）。
+- **Advisor (d) 终审安全加固**：修复编排服务出站响应体与入站 POST 请求体无限字节/慢滴流 DoS 风险（`outbound.py` 流式仅取状态码加 10 秒总时限 + 纯 ASGI 64KB 请求体上限），补齐 `.dockerignore` 与首页静态 OG 卡片（`/r/:id` 自动剥离去重，12 项标签零重复）。
 
 ### 内容
 
 - 性能、预取与内容对齐（`services/agents/scripts/bench_stances.py`、`services/agents/G2.md`、`apps/web/src/core/game/{prefetch,agentFlows}.ts`、`apps/web/src/core/{vault,export}`、`apps/web/src/i18n/content/{zh,en,ja,ko}.ts`）：落地 30 轮立场基准脚本、PRD 8.2 预取状态机与 7 条隔离单测、外部私聊与旧存档外部声明全链路兜底及四语版本号防泄漏守卫。
-- 界面打磨与 Sweep 修复（`apps/web/src/screens/**`、`apps/web/src/ui/**`、`apps/web/src/styles/app.css`、`apps/web/src/i18n/ui/**`）：新增 `NotFoundScreen` 与 `assetStatus.ts`、修复 Canvas 战报卡 `textBaseline` 时序（印章竖直偏差 `dy = 0.0px`）、补齐 `scrollbar-gutter: stable`（切 Tab 横移 `0.0px`）、续玩非决策日自动拉取 `/api/market` 并统一前 10 后 4 短地址兜底，165 项 TS 测试与 165 项 pytest 全绿。
+- 安全加固与部署准备（`services/agents/indiecorp/{outbound,config,http,main}.py`、`services/agents/.dockerignore`、`apps/web/index.html`、`apps/web/functions/_lib/share.ts`）：落地出站 `http.stream` + `asyncio.timeout(10)`、入站 `BodyLimit` 64KB 拦截、清理 HTML 内部注释与首页/分享页 OG 去重，补齐 14 条安全回归测试。
+- 界面打磨与 Sweep 修复（`apps/web/src/screens/**`、`apps/web/src/ui/**`、`apps/web/src/styles/app.css`、`apps/web/src/i18n/ui/**`）：新增 `NotFoundScreen` 与 `assetStatus.ts`、修复 Canvas 战报卡 `textBaseline` 时序（印章竖直偏差 `dy = 0.0px`）、补齐 `scrollbar-gutter: stable`（切 Tab 横移 `0.0px`）、续玩非决策日自动拉取 `/api/market` 并统一前 10 后 4 短地址兜底，166 项 TS 测试与 179 项 pytest 全绿。
 
 ## v4
 
