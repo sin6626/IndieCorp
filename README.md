@@ -56,7 +56,7 @@ flowchart LR
 ```
 
 - **Orchestrator** (`services/agents`): FastAPI owns the only public port. The 10 official uAgents and the orchestrator identity run in one `Bureau` on the same event loop, and reach Agentverse through the Mailbox. Replies stream back to the page over SSE.
-- **Inference**: ASI:One `asi1-mini` for staff and `asi1` for the post-mortem. If ASI:One errors, the server switches to Cloudflare Workers AI for 10 minutes.
+- **Inference**: ASI:One `asi1-mini` for both the staff and the post-mortem. If ASI:One errors or times out, the server switches to Cloudflare Workers AI for 10 minutes.
 - **Outbound safety**: community endpoints must resolve to public HTTPS addresses. The connection is pinned to the checked IP, redirects are refused, and response bodies are never read. Every delivery has a 10-second total deadline.
 - **Leaderboard** (`apps/web/functions`): a run is accepted only with a session token signed by the orchestrator, only once per session, and only if replaying its seed and action log reproduces the submitted ending, days survived, MRR and cash.
 

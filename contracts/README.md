@@ -25,7 +25,7 @@
 | --- | --- |
 | `status` | `ok` 或 `failed`。 |
 | `reason` | 成功时为空字符串。失败时为 `timeout`、`budgetExhausted`、`upstreamError`、`localSimFail` 或 `badRequest`。 |
-| `inferenceSource` | `asi1-mini`、`asi1`（复盘官）、`cf:@cf/google/gemma-4-26b-a4b-it` 或 `local-sim`。失败时为空字符串。 |
+| `inferenceSource` | `asi1-mini`（员工和复盘官）、`cf:@cf/google/gemma-4-26b-a4b-it` 或 `local-sim`；2026-12-15 之前的存档里，复盘官可能是 `asi1`。失败时为空字符串。 |
 | `latencyMs` | 推理耗时的毫秒数，十进制整数字符串。 |
 
 - 失败时 `TextContent` 是一句按 `lang` 写的失败说明，不含任何编造的员工发言。界面上 `budgetExhausted` 显示「AI 额度已用完」，其余失败显示「发言未送达」。

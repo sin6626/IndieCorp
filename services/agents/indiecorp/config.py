@@ -56,7 +56,9 @@ SESSION_TOKEN_TTL_SECONDS = 3 * 3600  # 会话令牌签发后 3 小时过期
 DEGRADE_SECONDS = 10 * 60  # ASI:One 出错后按 API key 全局走 Cloudflare 的时长（8.4）
 ASI1_URL = 'https://api.asi1.ai/v1/chat/completions'
 ASI1_STAFF_MODEL = 'asi1-mini'
-ASI1_ROAST_MODEL = 'asi1'
+# 复盘官也用 asi1-mini：生产上 asi1 写 800 token 的复盘会超过 12 秒推理时限，超时还会让全站降级到 Cloudflare 10 分钟。
+# asi1-mini 实测 165~347 tok/s，整篇复盘 2~5 秒。
+ASI1_ROAST_MODEL = 'asi1-mini'
 CLOUDFLARE_URL = 'https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions'
 CLOUDFLARE_MODEL = '@cf/google/gemma-4-26b-a4b-it'
 

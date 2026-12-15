@@ -155,8 +155,8 @@ def test_inference_source_is_truthful():
     async def run():
         inference = client(upstream)
         assert (await inference.complete('stance', MESSAGES)).source == 'asi1-mini'
-        assert (await inference.complete('roast', MESSAGES)).source == 'asi1'
-        assert upstream.models == ['asi1-mini', 'asi1']
+        assert (await inference.complete('roast', MESSAGES)).source == 'asi1-mini'
+        assert upstream.models == ['asi1-mini', 'asi1-mini']
 
         local = InferenceClient(load_settings({'INDICORP_LOCAL_SIM_INFERENCE': '1'}))
         result = await local.complete('stance', MESSAGES, lang='zh', speaker='Blaze')
@@ -164,6 +164,25 @@ def test_inference_source_is_truthful():
         assert len(upstream.calls) == 2, '本地模拟不调用外部推理接口'
 
     asyncio.run(run())
+
+
+def test_roast_uses_the_fast_staff_model_and_never_degrades_the_site():
+    """生产事故回归：复盘官曾用 asi1，800 token 的复盘超过 12 秒时限，4 次全部未送达，还把全站降级到 Cloudflare 10 分钟。"""
+    assert config.ASI1_ROAST_MODEL == config.ASI1_STAFF_MODEL == 'asi1-mini'
+    bodies: list[dict] = []
+
+    async def asi1(request: httpx.Request) -> httpx.Response:
+        bodies.append(json.loads(request.content))
+        return ok('这家公司 30 天烧掉了……')
+
+    async def run():
+        inference = InferenceClient(SETTINGS, http=httpx.AsyncClient(transport=httpx.MockTransport(asi1)))
+        result = await inference.complete('roast', MESSAGES, lang='zh')
+        assert (result.ok, result.source, result.reason, result.text) == (True, 'asi1-mini', '', '这家公司 30 天烧掉了……')
+        assert not inference.degraded()
+
+    asyncio.run(run())
+    assert [(body['model'], body['max_tokens']) for body in bodies] == [('asi1-mini', config.MAX_OUTPUT_TOKENS['roast'])]
 
 
 def test_unusable_reply_counts_as_upstream_error():

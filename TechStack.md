@@ -71,7 +71,7 @@
 
 ### 3.4 推理、预算与降级（`indiecorp/inference.py`）
 
-- 主推理：`httpx` 调用 ASI:One OpenAI 兼容接口 `https://api.asi1.ai/v1/chat/completions`。员工用 `asi1-mini`，复盘官用 `asi1`。
+- 主推理：`httpx` 调用 ASI:One OpenAI 兼容接口 `https://api.asi1.ai/v1/chat/completions`。员工和复盘官都用 `asi1-mini`（2026-12-15 起：生产上 `asi1` 写 800 token 的复盘超过 12 秒推理时限，并触发全站降级）。
 - 兜底推理：Cloudflare Workers AI OpenAI 兼容接口 `https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions`，**主兜底模型锁定为 `@cf/google/gemma-4-26b-a4b-it`**，推理来源标为 `cf:@cf/google/gemma-4-26b-a4b-it`。
   - 选择依据（2026-12-13 核对 Cloudflare 模型目录）：未标弃用；MoE 每次只激活约 4B 参数，延迟低；上下文 256K；单价为输入每百万 token `$0.10`、输出 `$0.30`；Gemma 系列面向多语言。
   - 已排除：`@cf/meta/llama-3.1-8b-instruct-fast` 与 `@cf/qwen/qwen2.5-7b-instruct-fast` 不在当前目录；`@cf/qwen/qwen3-30b-a3b-fp8` 已于 2026-11-20 标记弃用；`@cf/meta/llama-3.3-70b-instruct-fp8-fast` 输出单价 `$2.253`，约为主选的 7.5 倍。
