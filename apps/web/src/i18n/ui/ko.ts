@@ -106,6 +106,18 @@ export const ko = {
     confirmLayoff: '감원 확정',
     layoffPicked: '감원 대상: {name}',
   },
+  outcome: {
+    decided: '{option} 결정 · {title}',
+    generating: '자산 생성 중…',
+    dismiss: '결정 결과 닫기',
+    now: '즉시',
+    laidOff: '감원',
+    more: '외 {count}명',
+    lasting: '지속',
+    npsTarget: '평판 목표',
+    until: 'D{day}까지',
+    none: '즉시 바뀐 수치도 지속 효과도 없습니다.',
+  },
   market: {
     title: '인재 마켓',
     description: '새 직원은 일급 1일치를 계약금으로 냅니다.',

@@ -107,6 +107,18 @@ export const zh = {
     confirmLayoff: '确认裁员',
     layoffPicked: '协商裁员：{name}',
   },
+  outcome: {
+    decided: '已拍板 {option} · {title}',
+    generating: '正在生成资产…',
+    dismiss: '关闭拍板回执',
+    now: '即时',
+    laidOff: '裁员',
+    more: '另 {count} 人',
+    lasting: '持续',
+    npsTarget: '口碑目标',
+    until: '至 D{day}',
+    none: '没有即时数值变化，也没有持续效果。',
+  },
   market: {
     title: '人才市场',
     description: '新员工入职要付 1 天日费率作为签约费。',

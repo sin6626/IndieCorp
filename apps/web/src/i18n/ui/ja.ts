@@ -106,6 +106,18 @@ export const ja = {
     confirmLayoff: '人員削減を確定',
     layoffPicked: '削減対象：{name}',
   },
+  outcome: {
+    decided: '決断済み {option} · {title}',
+    generating: '資産を生成中…',
+    dismiss: '決断の結果を閉じる',
+    now: '即時',
+    laidOff: '人員削減',
+    more: 'ほか {count} 人',
+    lasting: '持続',
+    npsTarget: '評判の目標',
+    until: 'D{day} まで',
+    none: '数値の即時変化も持続効果もありません。',
+  },
   market: {
     title: '人材マーケット',
     description: '新しく雇うと、日給 1 日分を契約金として支払います。',

@@ -8,18 +8,20 @@ import { DECISION_RESUME_DELAY_MS } from '../../../core/index.ts';
 import type { GameController, GameSnapshot, MessageKey } from '../../../core/index.ts';
 import { spring } from '../../../ui/motion.ts';
 import { DecisionCard } from '../decision/DecisionCard.tsx';
+import { OutcomeReceipt } from '../decision/OutcomeReceipt.tsx';
 
 /** 阶段横幅显示 2 秒，日历不暂停（UI 3.8）。 */
 const BANNER_MS = 2000;
 
 /**
  * 主舞台「今日」：顶部是阶段横幅，下面是决策卡（决策日）或今日概况。
- * 拍板后引擎里的决策立刻了结，这里留住那张卡 1 秒盖章（与控制器拍板后的 1 秒停顿同步），然后收起。
+ * 拍板后引擎里的决策立刻了结，这里留住那张卡 1 秒盖章（与控制器拍板后的 1 秒停顿同步），然后收起，原位接上拍板回执：
+ * 盖章那 1 秒里不往卡片上方插东西，选项和确认拍板条不被挤动（护栏 10）。
  */
 export function TodayPanel({ play, controller, snapshot }: { play: Play; controller: GameController; snapshot: GameSnapshot }) {
   const { t } = useI18n();
   const reduced = useReducedMotion();
-  const { state, derived, decision, ending } = snapshot;
+  const { state, derived, decision, ending, lastDecisionOutcome: outcome } = snapshot;
   const next = FIXED_DECISIONS.find((item) => item.day > state.day);
   // 与顶栏「暂停 / 继续日历」按钮同源：只看手动暂停，抽屉打开和拍板后 1 秒的自动停顿不改这句话。
   const paused = snapshot.clock.manualPause;
@@ -73,11 +75,16 @@ export function TodayPanel({ play, controller, snapshot }: { play: Play; control
             />
           </motion.div>
         ) : (
-          <motion.p key="running" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-body text-ink-2">
-            {next
-              ? t(paused ? 'ui.play.paused' : 'ui.play.running', { day: next.day, title: t(`content.events.${next.event}.title`) })
-              : t(paused ? 'ui.play.pausedNoMore' : 'ui.play.noMoreDecisions')}
-          </motion.p>
+          <motion.div key="running" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col gap-4">
+            <AnimatePresence>
+              {outcome && <OutcomeReceipt key={outcome.day} controller={controller} snapshot={snapshot} outcome={outcome} />}
+            </AnimatePresence>
+            <p className="text-body text-ink-2">
+              {next
+                ? t(paused ? 'ui.play.paused' : 'ui.play.running', { day: next.day, title: t(`content.events.${next.event}.title`) })
+                : t(paused ? 'ui.play.pausedNoMore' : 'ui.play.noMoreDecisions')}
+            </p>
+          </motion.div>
         )}
       </AnimatePresence>
     </section>

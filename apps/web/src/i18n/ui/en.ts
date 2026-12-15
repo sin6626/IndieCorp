@@ -104,6 +104,18 @@ export const en = {
     confirmLayoff: 'Confirm layoff',
     layoffPicked: 'Layoff: {name}',
   },
+  outcome: {
+    decided: 'Decided {option}: {title}',
+    generating: 'Generating asset…',
+    dismiss: 'Dismiss decision receipt',
+    now: 'Now',
+    laidOff: 'Laid off',
+    more: '{count} more',
+    lasting: 'Ongoing',
+    npsTarget: 'Reputation target',
+    until: 'through D{day}',
+    none: 'No immediate change to the numbers and no ongoing effect.',
+  },
   market: {
     title: 'Talent market',
     description: 'A new hire pays one day of their rate as a signing fee.',
