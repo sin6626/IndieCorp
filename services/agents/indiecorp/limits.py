@@ -1,4 +1,4 @@
-"""编排服务这一层的限额（R10）：每 IP 每小时签发 6 局、每局 120 次请求、每 IP 每小时 300 次请求、每 IP 每小时 3 次挂牌。
+"""编排服务这一层的限额（R10）：每 IP 每小时签发 6 局、每局 120 次请求、每 IP 每小时 300 次请求、每 IP 每小时 3 次挂牌、20 次网站抓取。
 
 每日推理预算和推理并发在 inference.py。计数都在 SQLite 里，窗口是严格的滑动 1 小时。
 """
@@ -30,6 +30,7 @@ class Limits:
         requests_per_session: int = config.SESSION_REQUEST_LIMIT,
         requests_per_hour: int = config.IP_REQUESTS_PER_HOUR,
         listings_per_hour: int = config.IP_LISTINGS_PER_HOUR,
+        inspects_per_hour: int = config.IP_INSPECTS_PER_HOUR,
     ):
         self.db = db
         self.clock = clock
@@ -37,6 +38,7 @@ class Limits:
         self.requests_per_session = requests_per_session
         self.requests_per_hour = requests_per_hour
         self.listings_per_hour = listings_per_hour
+        self.inspects_per_hour = inspects_per_hour
 
     def _ip_used(self, ip_hash: str, kind: str, now: float) -> int:
         conn = self.db.conn
@@ -58,6 +60,14 @@ class Limits:
             if self._ip_used(ip_hash, 'listing', now) >= self.listings_per_hour:
                 raise LimitExceeded('ip_listing_rate')
             conn.execute("INSERT INTO ip_events (ip_hash, kind, at) VALUES (?, 'listing', ?)", (ip_hash, now))
+
+    def take_inspect(self, ip_hash: str) -> None:
+        """POST /api/inspect-url 抓取前调用；本小时已抓 20 次则抛 ip_inspect_rate。失败的抓取也算一次。"""
+        now = self.clock()
+        with self.db.transaction() as conn:
+            if self._ip_used(ip_hash, 'inspect', now) >= self.inspects_per_hour:
+                raise LimitExceeded('ip_inspect_rate')
+            conn.execute("INSERT INTO ip_events (ip_hash, kind, at) VALUES (?, 'inspect', ?)", (ip_hash, now))
 
     def take_request(self, session_id: str, ip_hash: str) -> None:
         """每次 uAgent 请求前调用（N09）。两项都有余量才同时扣减，任一超限都不扣。"""

@@ -27,6 +27,7 @@ MAX_OUTPUT_TOKENS = {  # 最大输出 token（8.3）
     'resignation': 200,
     'asset': 600,
     'roast': 800,
+    'audit': 500,  # ASI:One 直连用户贴网址时的转化率体检：3 个漏洞加 3 个实验（v3-M1）
 }
 SESSION_REQUEST_LIMIT = 120  # 单局请求上限（8.2）
 IP_REQUESTS_PER_HOUR = 300  # 每 IP uAgent 请求速率（8.2）
@@ -45,6 +46,15 @@ EXTERNAL_DISTINGUISHES_CONCURRENT: bool | None = None  # 外部 Agent 能否区�
 
 IP_SESSIONS_PER_HOUR = 6  # 每个 IP 每小时最多签发的对局会话数
 IP_LISTINGS_PER_HOUR = 3  # 每个 IP 每小时最多提交的外部 Agent 挂牌数（TS 3.6）
+IP_INSPECTS_PER_HOUR = 20  # 每个 IP 每小时最多调用的 POST /api/inspect-url 次数（v3-M1）
+
+# --- 网站抓取（v3-M1，site_inspect.py） ---
+
+SITE_INSPECT_TIMEOUT_SECONDS = 5.0  # 一次抓取的总时限：DNS、连接、跳转和读取合计
+SITE_INSPECT_MAX_BYTES = 128 * 1024  # 正文最多读这么多就断开
+SITE_INSPECT_MAX_REDIRECTS = 2
+DIRECT_AUDIT_FETCH_SECONDS = 4.5  # ASI:One 直连回复里的抓取时限：15 秒 SLA 里给 asi1-mini 留 10 秒以上
+SANDBOX_URL = 'https://indiecorp.pages.dev/'  # Blaze 直连回复末尾的一键沙盘入口
 HANDSHAKE_RESOLVE_SECONDS = 10.0  # 挂牌握手第 3 步解析地址的时限
 EXTERNAL_STATUS_TTL_SECONDS = 10 * 60  # 人才市场里外部 Agent 在线状态的全服缓存时长（11.3）
 MARKET_CACHE_SECONDS = 5.0  # 人才市场响应缓存，下架后不超过这么久就看不到（8.7）

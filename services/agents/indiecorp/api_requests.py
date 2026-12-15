@@ -39,6 +39,8 @@ class Idea(Model):
     name: Annotated[str, Field(max_length=40)] = ''
     oneLiner: Annotated[str, Field(min_length=10, max_length=200)]
     targetUsers: Annotated[str, Field(max_length=80)] = ''
+    #: 可选（v3-M1）：POST /api/inspect-url 返回的官网摘要，员工据此点评玩家真实官网的 H1、行动按钮和定价
+    siteBrief: Annotated[str, Field(max_length=450)] = ''
 
 
 class Option(Model):

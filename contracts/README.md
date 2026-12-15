@@ -50,7 +50,7 @@
   - 请求头 `Authorization: Bearer <INDICORP_ADMIN_TOKEN>`；令牌不对或服务没有配置令牌时返回 401 `admin_token`，该地址没有上架时返回 404 `agent_not_listed`，成功返回 `{"address": ..., "delisted": true}`。
   - 下架后人才市场立即不再返回该 Agent。已经雇了它的对局，下一次请求推送 `request.failed`（`reason=delisted`）。
   - 已下架的地址不能重新挂牌（握手第 2 步 `duplicate`）。
-- `POST /api/requests`：返回 HTTP 202 和 `{"requestId": ...}`，结果经事件流推送。公共字段：`sessionId`、`token`、`agentId`（官方 uAgent 的 id，如 `blaze`）、`kind`、`lang`（`zh`、`en`、`ja`、`ko`）、`idea`（`name` 不超过 40 个字符可空，`oneLiner` 10~200 个字符，`targetUsers` 不超过 80 个字符可空）。不允许多余字段。v1 的 `kind` 与专有字段：
+- `POST /api/requests`：返回 HTTP 202 和 `{"requestId": ...}`，结果经事件流推送。公共字段：`sessionId`、`token`、`agentId`（官方 uAgent 的 id，如 `blaze`）、`kind`、`lang`（`zh`、`en`、`ja`、`ko`）、`idea`（`name` 不超过 40 个字符可空，`oneLiner` 10~200 个字符，`targetUsers` 不超过 80 个字符可空；v3 起可选 `siteBrief`，不超过 450 个字符，取 `POST /api/inspect-url` 返回的 `siteBrief`，员工据此点评玩家真实官网）。不允许多余字段。v1 的 `kind` 与专有字段：
 
 | `kind` | 专有字段 |
 | --- | --- |
@@ -155,6 +155,16 @@
 | `not_found` | 404 | `error.entryNotFound` |
 | `leaderboard_unconfigured` | 503 | `service.unavailable`（没配 D1 或不少于 32 个字符的 `INDICORP_SESSION_SECRET`） |
 
+## 官网体检（v3）
+
+- `POST /api/inspect-url`：请求体 `{"url": string}`（1~2048 个字符；裸域名补成 `https://`），不允许多余字段。每 IP 每小时 20 次，失败的也算。
+  - 编排服务真实抓取首页：只认公网 http、https，每一跳（最多 2 次跳转）重新校验公网地址并按 IP 直连；正文最多读 128 KB，合计 5 秒。只解析 HTML。
+  - 成功返回 200：`url`（规范化后的地址）、`domain`、`statusCode`、`ttfbMs`、`title`（≤120）、`h1`（≤140）、`metaDescription`（≤240）、`ctaTexts`（≤6 条）、`pricingHints`（≤5 条）、`hasOgImage`、`suggestedName`（≤40）、`suggestedOneLiner`（10~200）、`suggestedTargetUsers`（≤80，可空）、`siteBrief`（≤450 的纯文本摘要）、`simulated`。
+  - 文字都已去掉尖括号和 HTML，但仍是不可信的网页原文，网页只当文本显示。
+  - 本地模拟推理（`INDICORP_LOCAL_SIM_INFERENCE=1`）不联网，返回按域名生成的确定性假数据，`simulated: true`、`ttfbMs: 0`。
+- 错误：`invalid_url`（400，地址不合法或不是公网地址）、`fetch_failed`（422，连不上、超时、目标站返回 4xx/5xx 或跳转过多）、`not_html`（422）、`ip_inspect_rate`（429）。只给错误码，不给目标站原文或解析出的 IP。
+- ASI:One 直连用户发给官方 uAgent 的消息里有公开网址时，uAgent 用同一个抓取（4.5 秒）做体检，回复第一行是 `[Live Fetch Verified · 域名 · HTTP 状态码 · 首字节毫秒数ms]`，失败时是 `[Live Fetch Failed: 原因]`。Blaze 的直连回复最后一行是沙盘直达链接 `https://indiecorp.pages.dev/?url=…&name=…`（没贴网址时为 `?pitch=…`，点子原话前 120 个字符），参数用 `quote_plus` 编码。
+
 ## 错误码与状态键
 
 HTTP 错误响应体都是 `{"error": 错误码}`。核心层只输出状态键，文案放在 `content` 命名空间。
@@ -170,6 +180,10 @@ HTTP 错误响应体都是 `{"error": 错误码}`。核心层只输出状态键�
 | `ip_request_rate` | 429 | `error.tooManyRequests` |
 | `ip_listing_rate` | 429 | `error.tooManyListings`（N22 补文案） |
 | `listing_not_found` | 404 | `error.listingNotFound`（N22 补文案） |
+| `invalid_url` | 400 | 官网体检，网页文案待 v3 UI 补 |
+| `fetch_failed` | 422 | 同上 |
+| `not_html` | 422 | 同上 |
+| `ip_inspect_rate` | 429 | 同上 |
 | `admin_token` | 401 | 运维接口，网页不调用 |
 | `agent_not_listed` | 404 | 运维接口，网页不调用 |
 

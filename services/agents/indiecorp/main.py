@@ -17,7 +17,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from indiecorp import api_admin, api_health, api_listings, api_market, api_requests, api_session
+from indiecorp import api_admin, api_health, api_inspect, api_listings, api_market, api_requests, api_session
 from indiecorp.api_requests import BadRequest
 from indiecorp.api_session import SessionError
 from indiecorp.bureau import build_services, official_addresses
@@ -26,6 +26,7 @@ from indiecorp.db import AuditHandler, Database, SqliteCounterStore
 from indiecorp.http import AccessLog, AppContext, BodyLimit
 from indiecorp.limits import LimitExceeded, Limits
 from indiecorp.local_isolation import isolate_if_local
+from indiecorp.site_inspect import InspectError
 
 ENV_PATH = Path(__file__).resolve().parents[1] / '.env'
 
@@ -74,11 +75,15 @@ def create_app(ctx: AppContext) -> FastAPI:
     async def bad_request(_request: Request, error: BadRequest) -> JSONResponse:
         return JSONResponse({'error': error.code}, status_code=400)
 
+    @app.exception_handler(InspectError)
+    async def inspect_failed(_request: Request, error: InspectError) -> JSONResponse:
+        return JSONResponse({'error': error.code}, status_code=400 if error.code == 'invalid_url' else 422)
+
     @app.exception_handler(RequestValidationError)
     async def invalid_body(_request: Request, _error: RequestValidationError) -> JSONResponse:
         return JSONResponse({'error': 'bad_request'}, status_code=400)
 
-    for module in (api_session, api_requests, api_listings, api_health, api_market, api_admin):
+    for module in (api_session, api_requests, api_listings, api_health, api_market, api_admin, api_inspect):
         app.include_router(module.router(ctx))
     return app
 

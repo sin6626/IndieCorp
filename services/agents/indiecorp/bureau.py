@@ -13,11 +13,13 @@ from uagents.resolver import GlobalResolver, Resolver, RulesBasedResolver
 from uagents_core.identity import Identity
 
 from indiecorp import IDENTITIES, OFFICIAL_AGENTS, ORCHESTRATOR, seed_env_key
+from indiecorp import config
 from indiecorp.config import ConfigError, Settings
 from indiecorp.inference import CounterStore, InferenceClient
 from indiecorp.official_agent import OfficialResponder, build_official_agent
 from indiecorp.orchestrator import Orchestrator
 from indiecorp.personas import PERSONAS
+from indiecorp.site_inspect import site_inspector
 from indiecorp.transport import Transport
 
 #: SIGTERM 后 10 秒内退出：关停时逐个标记下线受此约束（N02 架构发现第 2 条）
@@ -82,9 +84,11 @@ def build_services(settings: Settings, *, store: CounterStore | None = None, orc
 
     inference = InferenceClient(settings, store=store)
     officials = {}
+    # ASI:One 直连用户贴网址时的真实抓取；本地模拟推理不联网。
+    inspect = site_inspector(settings.local_sim.enabled, timeout=config.DIRECT_AUDIT_FETCH_SECONDS)
     if settings.official_agents:
         for identity in OFFICIAL_AGENTS:
-            responder = OfficialResponder(PERSONAS[identity], inference, orchestrator.address)
+            responder = OfficialResponder(PERSONAS[identity], inference, orchestrator.address, inspect=inspect)
             officials[identity] = build_official_agent(responder, settings.seeds[identity], **common, **inbound(identity))
 
     bureau = Bureau(

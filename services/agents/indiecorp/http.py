@@ -20,6 +20,7 @@ from indiecorp.inference import InferenceClient
 from indiecorp.limits import Limits
 from indiecorp.listings import ExternalAgents
 from indiecorp.orchestrator import Orchestrator
+from indiecorp.site_inspect import Inspector, site_inspector
 
 SSE_PATH = re.compile(r'^/api/sessions/[^/?]+/events')
 LISTING_EVENTS_PATH = re.compile(r'^/api/listings/[^/?]+/events')
@@ -40,6 +41,11 @@ class AppContext:
     events: EventHub = field(default_factory=EventHub)
     #: 挂牌握手事件流，键是 listingId
     listing_events: EventHub = field(default_factory=EventHub)
+
+    @cached_property
+    def site_inspector(self) -> Inspector:
+        """POST /api/inspect-url 的抓取实现；本地模拟推理不联网。测试可以直接赋值换成假的。"""
+        return site_inspector(self.settings.local_sim.enabled)
 
     @cached_property
     def externals(self) -> ExternalAgents:
