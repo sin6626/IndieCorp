@@ -1,4 +1,4 @@
-import { FIXED_DECISIONS } from '@indiecorp/engine';
+import { DYNAMIC_DAYS, FIXED_DECISIONS, RULE_FEATURES } from '@indiecorp/engine';
 import type { DecisionView, OptionId } from '@indiecorp/engine';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
@@ -23,6 +23,8 @@ export function TodayPanel({ play, controller, snapshot }: { play: Play; control
   const reduced = useReducedMotion();
   const { state, derived, decision, ending, lastDecisionOutcome: outcome } = snapshot;
   const next = FIXED_DECISIONS.find((item) => item.day > state.day);
+  // v4 起 D4~D28 的 8 个决策日到当天才按阵容和经营态势抽事件：预告只写日子，不写可能抽不到的经典标题。
+  const drawn = next !== undefined && RULE_FEATURES[state.rules].dynamicEvents && DYNAMIC_DAYS.includes(next.day);
   // 与顶栏「暂停 / 继续日历」按钮同源：只看手动暂停，抽屉打开和拍板后 1 秒的自动停顿不改这句话。
   const paused = snapshot.clock.manualPause;
   const [closing, setClosing] = useState<{ view: DecisionView; option: OptionId } | null>(null);
@@ -80,9 +82,11 @@ export function TodayPanel({ play, controller, snapshot }: { play: Play; control
               {outcome && <OutcomeReceipt key={outcome.day} controller={controller} snapshot={snapshot} outcome={outcome} />}
             </AnimatePresence>
             <p className="text-body text-ink-2">
-              {next
-                ? t(paused ? 'ui.play.paused' : 'ui.play.running', { day: next.day, title: t(`content.events.${next.event}.title`) })
-                : t(paused ? 'ui.play.pausedNoMore' : 'ui.play.noMoreDecisions')}
+              {!next
+                ? t(paused ? 'ui.play.pausedNoMore' : 'ui.play.noMoreDecisions')
+                : drawn
+                  ? t(paused ? 'ui.play.pausedDrawn' : 'ui.play.runningDrawn', { day: next.day })
+                  : t(paused ? 'ui.play.paused' : 'ui.play.running', { day: next.day, title: t(`content.events.${next.event}.title`) })}
             </p>
           </motion.div>
         )}

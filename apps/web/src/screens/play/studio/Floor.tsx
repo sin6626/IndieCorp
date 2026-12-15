@@ -55,7 +55,11 @@ function SeatCell({ view, day, actions, hireOpen, crisis }: { view: SeatView; da
       // 未解锁工位不抢视觉焦点：透明底 + 虚线描边 + ink-3，层级低于空工位和有人的工位。
       <div data-seat={seat.index} data-state="locked" className={cx(base, 'items-center border border-dashed border-rule-strong text-ink-3')}>
         <Lock aria-hidden size={16} />
-        <span className="text-meta">{t('content.studio.lockedSeat', { amount: formatMoney(seat.unlockMrr ?? 0) })}</span>
+        {/* 写上工位号：相邻两格的解锁门槛相同，只写金额会像重复渲染。工位号和门槛分两行：三栏布局下工位只有约 105px 宽，一行放不下。 */}
+        <span className="flex max-w-full flex-col items-center text-meta">
+          <span className="max-w-full truncate">{t('ui.studio.seat', { seat: seat.index + 1 })}</span>
+          <span className="max-w-full truncate">{t('ui.studio.unlock', { amount: formatMoney(seat.unlockMrr ?? 0) })}</span>
+        </span>
       </div>
     );
   }

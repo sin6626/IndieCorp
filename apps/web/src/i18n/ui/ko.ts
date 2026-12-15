@@ -30,6 +30,18 @@ export const ko = {
     liveOnline: 'Fetch.ai 에이전트 {online}명 온라인',
     liveHires: '누적 채용 {hires}회',
     liveExternal: '외부 에이전트 {external}명',
+    site: {
+      label: '기존 사이트에서 가져오기(선택)',
+      inspect: '사이트 진단',
+      inspecting: '진단 중…',
+      hint: '사이트 주소를 붙여 넣으면 아래 아이디어를 자동으로 채웁니다.',
+      loading: '홈페이지를 가져오는 중…',
+      live: '실시간 확인 완료 · {domain} · HTTP {status} · {ms}ms',
+      simulated: '로컬 모의 데이터 · {domain} · HTTP {status}',
+      attached: '사이트 정보 첨부됨',
+      debate: 'AI 직원 9명이 실제 페이지 내용을 두고 토론합니다.',
+      remove: '사이트 정보 제거',
+    },
   },
   asi1: {
     chat: 'ASI:One에서 Blaze와 대화',
@@ -105,6 +117,7 @@ export const ko = {
     skipped: '건너뜀. 이 선택지는 원래 지지자와 계수를 유지합니다.',
     confirmLayoff: '감원 확정',
     layoffPicked: '감원 대상: {name}',
+    branch: { role: '{name} 전용 이벤트', roleTag: '직무 분기', state: '경영 상황 분기', stateTag: '지표로 발생' },
   },
   outcome: {
     decided: '{option} 결정 · {title}',
@@ -222,6 +235,8 @@ export const ko = {
     noMoreDecisions: '핵심 결정을 모두 마쳤습니다. D30까지 흑자를 지키세요.',
     paused: '달력 일시정지 중. 다음 핵심 결정은 D{day}: {title}.',
     pausedNoMore: '달력 일시정지 중. 핵심 결정을 모두 마쳤습니다. D30까지 흑자를 지키세요.',
+    runningDrawn: '달력 진행 중. 다음 핵심 결정은 D{day}: 당일 팀 구성과 경영 상황에 따라 정해집니다.',
+    pausedDrawn: '달력 일시정지 중. 다음 핵심 결정은 D{day}: 당일 팀 구성과 경영 상황에 따라 정해집니다.',
     over: '게임 종료',
     team: '팀',
     seats: '{used}/{cap}석',
@@ -328,6 +343,8 @@ export const ko = {
   },
   studio: {
     title: '스튜디오',
+    seat: '좌석 {seat}',
+    unlock: '{amount} MRR',
   },
   listAgent: {
     entry: 'uAgent 등록',

@@ -1,18 +1,19 @@
 import { Radio } from '@base-ui/react/radio';
 import { RadioGroup } from '@base-ui/react/radio-group';
 import type { CrisisId, DecisionOptionView, DecisionView, EffectDirections, OptionId } from '@indiecorp/engine';
-import { CornerDownLeft, Siren, TriangleAlert, UserMinus } from 'lucide-react';
+import { Activity, CornerDownLeft, Siren, TriangleAlert, UserMinus } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { productName, useI18n, useStaffLabels } from '../../../app/runtime.tsx';
 import type { Play } from '../../../app/runtime.tsx';
-import { entryId, formatMoney } from '../../../core/index.ts';
+import { ROLE_STAFF, entryId, formatMoney } from '../../../core/index.ts';
 import type { AiEntry, GameSnapshot, MessageKey } from '../../../core/index.ts';
 import { Button } from '../../../ui/Button.tsx';
 import { OptionRadio, OptionRadioGroup } from '../../../ui/OptionRadio.tsx';
 import { cx } from '../../../ui/cx.ts';
 import { Stamp } from '../../../ui/Stamp.tsx';
 import { signedMoney } from '../shell/format.ts';
+import { ROLE_ICON } from '../studio/parts.tsx';
 import { Stance } from './Stance.tsx';
 
 const DIRECTIONS: readonly (keyof EffectDirections)[] = ['nps', 'acquisition', 'churn', 'mood'];
@@ -88,6 +89,7 @@ export function DecisionCard({ play, snapshot, view, decided, onDecide, onLayoff
   return (
     <div className="flex flex-col rounded-panel border border-rule bg-paper-1">
       {view.source.kind === 'crisis' && <CrisisBand crisis={view.source.crisis} snapshot={snapshot} />}
+      <BranchBand view={view} snapshot={snapshot} />
       <header className="flex flex-col gap-2 px-4 pt-4 pb-4 sm:px-6 sm:pt-6">
         <h3 id={titleId} className="text-title font-semibold text-ink-1 sm:text-headline">
           D{view.day} · {t(`${base}.title` as MessageKey)}
@@ -292,6 +294,29 @@ function CrisisBand({ crisis, snapshot }: { crisis: CrisisId; snapshot: GameSnap
         {t('ui.crisis.label')} · {t(`content.crises.${crisis}.title`)}
       </span>
       {reason && <span>· {reason}</span>}
+    </p>
+  );
+}
+
+/**
+ * v4 动态事件的来源条，和危机原因条同一个位置、卡片出现时就在，不会后来插进来：员工专属事件写触发它的人（岗位上没人时写岗位名），
+ * 经营态势分支写「指标触发」。经典核心事件、旧规则的事件和突发危机没有这一条。
+ */
+function BranchBand({ view, snapshot }: { view: DecisionView; snapshot: GameSnapshot }) {
+  const { t } = useI18n();
+  const labels = useStaffLabels();
+  const role = view.category === 'role' ? (view.triggerRole ?? null) : null;
+  if (!role && view.category !== 'state') return null;
+  const Icon = role ? ROLE_ICON[role] : Activity;
+  const holder = role ? snapshot.state.staff.find((employee) => employee.profile.role === role) : undefined;
+  const title = role
+    ? t('ui.decision.branch.role', { name: holder ? labels.name(holder.profile.id) : t(`content.staff.${ROLE_STAFF[role]}.role`) })
+    : t('ui.decision.branch.state');
+  return (
+    <p data-branch={role ? 'role' : 'state'} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-t-panel border-b border-rule bg-paper-2 px-4 py-2 text-small text-ink-2 sm:px-6">
+      <Icon aria-hidden size={16} className="shrink-0" />
+      <span className="font-medium text-ink-1">{title}</span>
+      <span>· {t(role ? 'ui.decision.branch.roleTag' : 'ui.decision.branch.stateTag')}</span>
     </p>
   );
 }

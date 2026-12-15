@@ -30,6 +30,18 @@ export const ja = {
     liveOnline: 'Fetch.ai エージェント {online} 体稼働中',
     liveHires: '累計採用 {hires} 回',
     liveExternal: '外部エージェント {external} 体',
+    site: {
+      label: '既存のサイトから取り込む（任意）',
+      inspect: 'サイト診断',
+      inspecting: '診断中…',
+      hint: 'サイトのアドレスを貼ると、下のアイデアを自動で入力します。',
+      loading: 'トップページを取得中…',
+      live: 'ライブ取得 · {domain} · HTTP {status} · {ms}ms',
+      simulated: 'ローカルの模擬データ · {domain} · HTTP {status}',
+      attached: 'サイト情報を添付済み',
+      debate: 'AI 社員 9 人が実際のページ内容をもとに議論します。',
+      remove: 'サイト情報を外す',
+    },
   },
   asi1: {
     chat: 'ASI:One で Blaze と話す',
@@ -105,6 +117,7 @@ export const ja = {
     skipped: 'スキップしました。この選択肢は元の推薦者と係数のままです。',
     confirmLayoff: '人員削減を確定',
     layoffPicked: '削減対象：{name}',
+    branch: { role: '{name} の専用イベント', roleTag: '職種による分岐', state: '経営状況による分岐', stateTag: '指標で発生' },
   },
   outcome: {
     decided: '決断済み {option} · {title}',
@@ -222,6 +235,8 @@ export const ja = {
     noMoreDecisions: '重要な決断はすべて終わりました。D30 まで黒字を守りましょう。',
     paused: 'カレンダー一時停止中。次の重要な決断は D{day}：{title}。',
     pausedNoMore: 'カレンダー一時停止中。重要な決断はすべて終わりました。D30 まで黒字を守りましょう。',
+    runningDrawn: 'カレンダー進行中。次の重要な決断は D{day}：当日のチームと経営状況に応じて決まります。',
+    pausedDrawn: 'カレンダー一時停止中。次の重要な決断は D{day}：当日のチームと経営状況に応じて決まります。',
     over: 'ゲーム終了',
     team: 'チーム',
     seats: '{used}/{cap} 席',
@@ -328,6 +343,8 @@ export const ja = {
   },
   studio: {
     title: 'スタジオ',
+    seat: '席 {seat}',
+    unlock: '{amount} MRR',
   },
   listAgent: {
     entry: 'uAgent を掲載',

@@ -31,6 +31,18 @@ export const zh = {
     liveOnline: '{online} 个 Fetch.ai uAgent 在线',
     liveHires: '累计雇佣 {hires} 次',
     liveExternal: '{external} 个外部开发者 Agent',
+    site: {
+      label: '从现有官网导入（可选）',
+      inspect: '抓取体检',
+      inspecting: '抓取中…',
+      hint: '贴上官网地址，自动填好下面的点子。',
+      loading: '正在抓取官网首页…',
+      live: '已实时抓取 · {domain} · HTTP {status} · {ms}ms',
+      simulated: '本地模拟数据 · {domain} · HTTP {status}',
+      attached: '已带上官网上下文',
+      debate: '9 位 AI 员工将围绕你的真实页面内容辩论。',
+      remove: '移除官网上下文',
+    },
   },
   asi1: {
     chat: '去 ASI:One 直接对话 Blaze',
@@ -106,6 +118,7 @@ export const zh = {
     skipped: '已跳过：该选项保留原倡议者和倡议系数。',
     confirmLayoff: '确认裁员',
     layoffPicked: '协商裁员：{name}',
+    branch: { role: '{name} 专属事件', roleTag: '角色分支', state: '经营态势分支', stateTag: '指标触发' },
   },
   outcome: {
     decided: '已拍板 {option} · {title}',
@@ -223,6 +236,8 @@ export const zh = {
     noMoreDecisions: '关键决策已经全部拍板，把账面守在黑字里直到 D30。',
     paused: '日历已暂停。下一个关键决策日是 D{day}：{title}。',
     pausedNoMore: '日历已暂停。关键决策已经全部拍板，把账面守在黑字里直到 D30。',
+    runningDrawn: '日历推进中。下一个关键决策日是 D{day}，事件到当天按团队与经营态势动态抽取。',
+    pausedDrawn: '日历已暂停。下一个关键决策日是 D{day}，事件到当天按团队与经营态势动态抽取。',
     over: '对局结束',
     team: '团队',
     seats: '{used}/{cap} 工位',
@@ -329,6 +344,8 @@ export const zh = {
   },
   studio: {
     title: '工作室',
+    seat: '工位 {seat}',
+    unlock: '{amount} MRR',
   },
   listAgent: {
     entry: '挂牌你的 uAgent',

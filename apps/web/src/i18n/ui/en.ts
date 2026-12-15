@@ -28,6 +28,18 @@ export const en = {
     liveOnline: 'Live Fetch.ai uAgents: {online}',
     liveHires: 'Total hires: {hires}',
     liveExternal: 'Community agents: {external}',
+    site: {
+      label: 'Import from your live site (optional)',
+      inspect: 'Inspect',
+      inspecting: 'Inspecting…',
+      hint: 'Paste your site address to fill in the idea below.',
+      loading: 'Fetching your homepage…',
+      live: 'Fetched live · {domain} · HTTP {status} · {ms}ms',
+      simulated: 'Local simulated data · {domain} · HTTP {status}',
+      attached: 'Site context attached',
+      debate: '9 AI employees will debate your real page content.',
+      remove: 'Remove site context',
+    },
   },
   asi1: {
     chat: 'Chat with Blaze on ASI:One',
@@ -103,6 +115,7 @@ export const en = {
     skipped: 'Skipped. The option keeps its advocate and gain.',
     confirmLayoff: 'Confirm layoff',
     layoffPicked: 'Layoff: {name}',
+    branch: { role: 'Event for {name}', roleTag: 'Role branch', state: 'Business branch', stateTag: 'Triggered by your numbers' },
   },
   outcome: {
     decided: 'Decided {option}: {title}',
@@ -220,6 +233,8 @@ export const en = {
     noMoreDecisions: 'Every key decision is made. Keep the books in the black until D30.',
     paused: 'The calendar is paused. Next key decision: D{day}, {title}.',
     pausedNoMore: 'The calendar is paused. Every key decision is made. Keep the books in the black until D30.',
+    runningDrawn: 'The calendar is running. Next key decision: D{day}, drawn on the day from your team and numbers.',
+    pausedDrawn: 'The calendar is paused. Next key decision: D{day}, drawn on the day from your team and numbers.',
     over: 'Game over',
     team: 'Team',
     seats: '{used}/{cap} seats',
@@ -326,6 +341,8 @@ export const en = {
   },
   studio: {
     title: 'Studio',
+    seat: 'Seat {seat}',
+    unlock: '{amount} MRR',
   },
   listAgent: {
     entry: 'List your uAgent',

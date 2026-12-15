@@ -1,18 +1,22 @@
 import { ArrowRight, Trophy, TriangleAlert } from 'lucide-react';
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { productName, useI18n, usePlay, usePlays, useRuntime } from '../../app/runtime.tsx';
 import type { SavedGame } from '../../app/runtime.tsx';
 import { Brand, TopBar } from '../../app/TopBar.tsx';
-import { clearSave, readSave, useStore } from '../../core/index.ts';
-import type { Idea, RestoreResult } from '../../core/index.ts';
+import { SITE_URL_MAX, clearSave, readSave, useStore } from '../../core/index.ts';
+import type { Idea, RestoreResult, SiteInspectResult } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Field } from '../../ui/Field.tsx';
 import { AsiOneLink } from '../play/drawers/AgentLink.tsx';
+import { SiteImport } from './SiteImport.tsx';
+import type { SiteContext } from './SiteImport.tsx';
 
 const PRESETS = ['relayPost', 'vetBuddy', 'beanPass', 'locaQuest'] as const;
 /** PRD 4.1：一句话描述去掉首尾空白后 10~200 个字符。 */
 const PITCH = { min: 10, max: 200 };
+const NAME_MAX = 40;
+const USERS_MAX = 80;
 
 export function HomeScreen() {
   const { storage } = useRuntime();
@@ -20,12 +24,25 @@ export function HomeScreen() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [saved, setSaved] = useState(() => readSave(storage));
-  // 从阵容页回来改点子时，表单带上刚才的点子。
+  // 从阵容页回来改点子时，表单带上刚才的点子和官网上下文；否则承接 Blaze 沙盘链接的 ?url= / ?name= / ?pitch= / ?users=。
   const play = usePlay();
   const draft = play && !play.controller ? play.idea : null;
-  const [name, setName] = useState(draft?.name ?? '');
-  const [oneLiner, setOneLiner] = useState(draft?.oneLiner ?? '');
-  const [targetUsers, setTargetUsers] = useState(draft?.targetUsers ?? '');
+  const [params] = useSearchParams();
+  const query = (key: string, max: number) => (params.get(key) ?? '').trim().slice(0, max);
+  const linkName = query('name', NAME_MAX);
+  const [name, setName] = useState(draft?.name ?? linkName);
+  const [oneLiner, setOneLiner] = useState(draft?.oneLiner ?? query('pitch', PITCH.max));
+  const [targetUsers, setTargetUsers] = useState(draft?.targetUsers ?? query('users', USERS_MAX));
+  const [site, setSite] = useState<SiteContext | null>(draft?.siteBrief ? { brief: draft.siteBrief, url: draft.siteUrl } : null);
+  const linkUrl = draft ? '' : query('url', SITE_URL_MAX);
+  // 抓取成功：链接里带了产品名就留着它，其余字段换成体检给的建议。
+  const fill = (result: SiteInspectResult) => {
+    setName(linkName || result.suggestedName.slice(0, NAME_MAX));
+    setOneLiner(result.suggestedOneLiner.slice(0, PITCH.max));
+    setTargetUsers(result.suggestedTargetUsers.slice(0, USERS_MAX));
+    // 规范化后的地址超过存档上限就不带地址，摘要照常带上。
+    setSite({ brief: result.siteBrief, url: result.url.length <= SITE_URL_MAX ? result.url : undefined, check: result });
+  };
 
   const pitch = oneLiner.trim();
   const pitchValid = pitch.length >= PITCH.min && pitch.length <= PITCH.max;
@@ -37,7 +54,9 @@ export function HomeScreen() {
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (pitchValid) begin({ name: name.trim(), oneLiner: pitch, targetUsers: targetUsers.trim() });
+    if (!pitchValid) return;
+    const context = site ? { siteBrief: site.brief, ...(site.url ? { siteUrl: site.url } : {}) } : {};
+    begin({ name: name.trim(), oneLiner: pitch, targetUsers: targetUsers.trim(), ...context });
   };
 
   return (
@@ -76,7 +95,8 @@ export function HomeScreen() {
           }}
         />
 
-        <div className="grid gap-8 md:grid-cols-2 md:gap-12">
+        {/* 单列时也用 minmax(0, 1fr)：官网体检结果里截断的长域名不会把整列撑出视口。 */}
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12">
           <section aria-labelledby="presets-title" className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
               <h2 id="presets-title" className="text-title font-semibold text-ink-1">
@@ -114,12 +134,13 @@ export function HomeScreen() {
             <h2 id="own-title" className="text-title font-semibold text-ink-1">
               {t('ui.home.own')}
             </h2>
+            <SiteImport initialUrl={draft?.siteUrl ?? linkUrl} autoInspect={linkUrl !== ''} site={site} onResult={fill} onClear={() => setSite(null)} />
             <form onSubmit={submit} className="flex flex-col gap-4">
               <Field
                 label={t('ui.home.productName')}
                 value={name}
                 onValueChange={setName}
-                maxLength={40}
+                maxLength={NAME_MAX}
                 description={t('ui.home.productNameRule', { fallback: t('content.defaults.productName') })}
               />
               {/* 规则常驻在字段下方；写了但不够长时同一行换成错误色，文字不变，表单高度不变。 */}
@@ -136,7 +157,7 @@ export function HomeScreen() {
                 label={t('ui.home.targetUsers')}
                 value={targetUsers}
                 onValueChange={setTargetUsers}
-                maxLength={80}
+                maxLength={USERS_MAX}
                 description={t('ui.home.targetUsersRule')}
               />
               <Button type="submit" variant="primary" disabled={!pitchValid} className="min-w-44 self-end">

@@ -42,7 +42,7 @@ function Slot({ view, actions, hireOpen, nowSeconds, crisis }: { view: SeatView;
   const slot = 'relative grid size-10 shrink-0 place-items-center rounded-full';
 
   if (seat.locked) {
-    const label = t('content.studio.lockedSeat', { amount: formatMoney(seat.unlockMrr ?? 0) });
+    const label = `${t('ui.studio.seat', { seat: seat.index + 1 })} · ${t('ui.studio.unlock', { amount: formatMoney(seat.unlockMrr ?? 0) })}`;
     return (
       <span data-seat={seat.index} data-state="locked" title={label} aria-label={label} className={cx(slot, 'border border-dashed border-rule-strong text-ink-3')}>
         <Lock aria-hidden size={14} />
