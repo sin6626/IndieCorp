@@ -3,7 +3,7 @@ import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { productName, useI18n, usePlay, usePlays, useRuntime } from '../../app/runtime.tsx';
 import type { SavedGame } from '../../app/runtime.tsx';
-import { TopBar } from '../../app/TopBar.tsx';
+import { Brand, TopBar } from '../../app/TopBar.tsx';
 import { clearSave, readSave, useStore } from '../../core/index.ts';
 import type { Idea, RestoreResult } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -44,7 +44,7 @@ export function HomeScreen() {
     <>
       {/* 挂牌与排行榜入口放在顶栏品牌旁，右端的语言与状态位不动（UI 3.6 固定锚定）；窄屏排行榜只留图标，不挤挂牌入口，也不把预设推出首屏。 */}
       <TopBar>
-        <span className="text-emph font-semibold text-ink-1">{t('ui.brand')}</span>
+        <Brand />
         <Link to="/list-agent" className="block h-10 min-w-0 truncate rounded-control px-2 text-small leading-10 text-ink-2 transition-surface hover:bg-paper-2 hover:text-ink-1 sm:h-auto sm:py-1 sm:leading-5">
           {t('ui.listAgent.entry')}
         </Link>

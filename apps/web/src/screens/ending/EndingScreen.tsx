@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { productName, useI18n, useRuntime, useStaffLabels } from '../../app/runtime.tsx';
 import type { Play } from '../../app/runtime.tsx';
-import { TopBar } from '../../app/TopBar.tsx';
+import { Brand, TopBar } from '../../app/TopBar.tsx';
 import { ROAST_ID, exportMarkdown, formatMoney, teamChanges, useGame, useStore, vaultEntries } from '../../core/index.ts';
 import type { GameController } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
@@ -79,7 +79,7 @@ export function EndingScreen({ play, controller }: { play: Play; controller: Gam
   return (
     <>
       <TopBar status={statusKey}>
-        <span className="text-emph font-semibold text-ink-1">{t('ui.brand')}</span>
+        <Brand />
         <span title={name} className="max-w-60 truncate text-small text-ink-2">
           {name}
         </span>

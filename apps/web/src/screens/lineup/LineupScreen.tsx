@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { productName, useI18n, usePlays, useRuntime, useStaffLabels } from '../../app/runtime.tsx';
 import type { Play } from '../../app/runtime.tsx';
-import { TopBar } from '../../app/TopBar.tsx';
+import { Brand, TopBar } from '../../app/TopBar.tsx';
 import { entryId, formatMoney, hireSpec, useStore } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { IconButton } from '../../ui/IconButton.tsx';
@@ -71,7 +71,7 @@ export function LineupScreen({ play }: { play: Play }) {
     <>
       <TopBar status={statusKey}>
         <IconButton icon={ArrowLeft} label={t('ui.lineup.editIdea')} onClick={() => navigate('/')} className="-ml-2" />
-        <span className="text-emph font-semibold text-ink-1">{t('ui.brand')}</span>
+        <Brand />
       </TopBar>
       <main className="mx-auto flex max-w-360 flex-col gap-6 px-4 pt-6 pb-8 sm:px-6 sm:pt-8">
         <header className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-12">

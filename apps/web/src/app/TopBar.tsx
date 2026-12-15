@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { LANGS } from '../core/index.ts';
 import type { Lang, StatusKey } from '../core/index.ts';
+import { cx } from '../ui/cx.ts';
 import { Popover } from '../ui/Popover.tsx';
 import { useI18n } from './runtime.tsx';
 
@@ -12,12 +13,11 @@ import { useI18n } from './runtime.tsx';
  * 不传 `status` 的页面没有对局会话，不留状态位。经营界面的顶栏控件更多，直接组合下面导出的两个部件。
  */
 export function TopBar({ children, status }: { children?: ReactNode; status?: StatusKey | null }) {
-  const { t } = useI18n();
   return (
     <header className="sticky top-0 z-10 border-b border-rule bg-paper-0">
       <div className="mx-auto flex h-12 max-w-360 items-center gap-3 px-4 sm:h-14 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-3">
-          {children ?? <span className="text-emph font-semibold text-ink-1">{t('ui.brand')}</span>}
+          {children ?? <Brand />}
         </div>
         <LanguageMenu />
         {status !== undefined && <StatusSlot statusKey={status} />}
@@ -26,12 +26,27 @@ export function TopBar({ children, status }: { children?: ReactNode; status?: St
   );
 }
 
-/** 品牌名链回首页：窄屏是 40px 高的触控目标（UI 3.5），宽屏按文字高度。 */
-export function BrandLink() {
+/** 品牌图标：`public/favicon-64x64.png` 显示成 20px，2× 屏也清晰。装饰图，读屏只读旁边的品牌名。 */
+export function BrandIcon({ className }: { className?: string }) {
+  return <img src="/favicon-64x64.png" alt="" width={20} height={20} aria-hidden className={cx('shrink-0', className)} />;
+}
+
+/** 顶栏品牌：图标 + 品牌名，不折行。 */
+export function Brand() {
   const { t } = useI18n();
   return (
-    <Link to="/" className="flex h-10 shrink-0 items-center text-emph font-semibold text-ink-1 sm:h-auto">
+    <span className="flex shrink-0 items-center gap-2 text-emph font-semibold whitespace-nowrap text-ink-1">
+      <BrandIcon />
       {t('ui.brand')}
+    </span>
+  );
+}
+
+/** 品牌链回首页：窄屏是 40px 高的触控目标（UI 3.5），宽屏按文字高度。 */
+export function BrandLink() {
+  return (
+    <Link to="/" className="flex h-10 shrink-0 items-center sm:h-auto">
+      <Brand />
     </Link>
   );
 }

@@ -2,7 +2,7 @@ import { BookOpen, Pause, Play as Resume } from 'lucide-react';
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import { productName, useI18n, useRuntime } from '../../../app/runtime.tsx';
 import type { Play } from '../../../app/runtime.tsx';
-import { LanguageMenu, StatusSlot } from '../../../app/TopBar.tsx';
+import { BrandIcon, LanguageMenu, StatusSlot } from '../../../app/TopBar.tsx';
 import { useGame, useStore, vaultEntries } from '../../../core/index.ts';
 import type { GameController, MessageKey } from '../../../core/index.ts';
 import { cx } from '../../../ui/cx.ts';
@@ -61,6 +61,8 @@ export function PlayShell({ play, controller }: { play: Play; controller: GameCo
         <header className="mx-auto flex h-12 max-w-360 items-center gap-1 px-4 sm:h-14 sm:gap-3 sm:px-6">
           {/* 页面一级标题：窄屏顶栏放不下产品名，标题只给读屏和标题导航。 */}
           <h1 className="sr-only">{name}</h1>
+          {/* 窄屏顶栏的固定锚定控件已经占满（原本只剩约 11px 空隙），品牌图标只在 ≥ 640px 显示，不挤动日期到状态位。 */}
+          <BrandIcon className="hidden sm:block" />
           {large && (
             <div className="flex w-60 shrink-0 flex-col">
               <span title={name} className="truncate text-emph font-semibold text-ink-1">
