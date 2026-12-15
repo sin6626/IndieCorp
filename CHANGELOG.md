@@ -1,5 +1,36 @@
 # Changelog
 
+## v3 · Dynamic branching events & Live URL Audit
+
+Every run used to face the same 10 decision days. Rules `v4` (now the default for new games) keeps D1 positioning and D7 pricing as fixed anchors and draws the other 8 decision days from a pool of 24 event cards, so a different team or a different strategy tells a different story. Blaze also became a real tool agent: paste a website into ASI:One and it fetches the live page before it answers.
+
+### Highlights
+
+- **24-card event pool.** The 8 classic events stay as the baseline. 9 staff-specific events (for example *Ad account banned* for the growth hire, *DDoS at 3 a.m.* for the SRE, *The intern's weekend hit* on Hacker News) can only appear while that role is on the team. 7 business-state events (for example *Micro VC knocks* at $1,500 MRR, *Rush freelance gig* when cash runs low, *Team burnout* when morale sags) unlock from live metrics.
+- **Fair, deterministic draws.** Each dynamic day draws from cards that have not appeared this run, fit the stage window (no acquisition offers on D4) and meet their conditions. Staff-specific and business-state cards weigh more than classic ones. The draw uses its own seed-and-day stream, so the same seed and action log replay identically in the browser, in tests and in the leaderboard's Cloudflare Pages Functions. The daily market noise is unchanged from `v3`.
+- **Decision cards know where they came from.** The decision view now carries `category` (`core`, `role` or `state`) and `triggerRole`, so the UI can badge a card as a staff-specific event or a business-state branch.
+- **Live URL audit.** `POST /api/inspect-url` fetches a public homepage behind strict SSRF guards and returns the title, H1, CTAs, pricing hints and a 450-character site brief. On ASI:One, Blaze quotes the real page in a conversion audit, opens with a `[Live Fetch Verified · domain · HTTP status · ms]` receipt, and ends every reply with a link into an Indie Corp sandbox run.
+- **Your real website in the game.** The idea can carry an optional `siteBrief`, so staff can roast the player's actual headline, CTA and pricing in interviews, stances, assets and chats. The frontend core exposes `inspectUrl()` for the UI to call.
+
+### Balance
+
+The `v4` batch simulation passes the same acceptance gates as `v3` for the default Mira + Blaze team: random play reaches A or better in 11.4% of games, sensible play in 71.7%, and an expert player in 100%, with bankruptcy at 1% or less. Teams without a growth hire already fail those gates under `v3`. Under `v4` their median final MRR for sensible play ranges from on par with `v3` (Atlas + Juno) to about 25% lower (Forge + Mira).
+
+### Changes
+
+- `packages/engine`:
+  - new `Rules = 'v4'` with the 16 new event cards, stage windows, conditions and weights;
+  - event shocks now follow the competitor raid and scaling crisis cards;
+  - new `previewDecision()`;
+  - new `test/v4.test.ts` covering diversity, no repeats, windows, determinism, balance and the unchanged `v1`–`v3` behavior.
+- `apps/web/src/i18n/content`: all 16 new events in Chinese, English, Japanese and Korean, plus the site audit error messages.
+- `apps/web/src/core`:
+  - new games default to `v4`;
+  - the prefetch now uses the engine's preview and discards a prefetch when the event that is actually drawn differs;
+  - `Idea.siteBrief` and `Idea.siteUrl` are new optional fields, and only `siteBrief` is sent to the orchestrator;
+  - new `inspectUrl()` with typed error codes.
+- `apps/web/functions`: the leaderboard accepts and replays both `v3` and `v4` runs.
+
 ## v2 · Merry Shipmas feedback release (2026-12-15)
 
 Merry Shipmas release numbering: `v1` was the first public launch, and this `v2` ships both suggestions from fellow builder `@duc-108`. The sections after this one are the internal build milestones v1–v5.1.

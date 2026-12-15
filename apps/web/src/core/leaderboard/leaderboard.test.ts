@@ -106,8 +106,10 @@ test('契约样例：top.response.json 的每一条都通过网页守卫', () =>
   assert.equal(isLeaderboardEntry({ ...(sample.entries[0] as object), ending: 'Z' }), false);
 });
 
-test('榜单规则与新开对局的规则一致（v3）；旧规则的对局和 survived 结局都不能上榜', async () => {
-  assert.deepEqual([LEADERBOARD_RULES, SERVER_RULES], [CURRENT_RULES, CURRENT_RULES]);
+test('榜单收新开对局的规则 v4 和上线时的 v3，网页与服务端一致；v1、v2 的对局和 survived 结局都不能上榜', async () => {
+  assert.deepEqual(LEADERBOARD_RULES, SERVER_RULES);
+  assert.deepEqual(LEADERBOARD_RULES, ['v3', 'v4']);
+  assert.ok(LEADERBOARD_RULES.includes(CURRENT_RULES));
   const { state, credentials } = await finishedGame();
   assert.throws(() => leaderboardSubmission({ ...state, rules: 'v2' }, credentials, 'P', ''), /v2 规则的对局不能提交榜单/);
   const sample = JSON.parse(readFileSync(new URL('../../../../../contracts/fixtures/leaderboard/top.response.json', import.meta.url), 'utf8')) as { entries: object[] };

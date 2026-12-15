@@ -30,7 +30,53 @@ export interface Idea {
   name: string;
   oneLiner: string;
   targetUsers: string;
+  /** v3 起可选：POST /api/inspect-url 返回的官网摘要（≤450 字），员工据此点评玩家真实官网；随请求发给编排服务 */
+  siteBrief?: string;
+  /** v3 起可选：玩家贴的官网地址（≤256 字），只留在网页和存档里，不发给编排服务 */
+  siteUrl?: string;
 }
+
+export const SITE_BRIEF_MAX = 450;
+export const SITE_URL_MAX = 256;
+
+/** 发给编排服务的点子：服务端不认 siteUrl，siteBrief 为空时不带（与旧请求一字不差）。 */
+export function wireIdea({ name, oneLiner, targetUsers, siteBrief }: Idea): Idea {
+  const brief = siteBrief?.trim().slice(0, SITE_BRIEF_MAX);
+  return { name, oneLiner, targetUsers, ...(brief ? { siteBrief: brief } : {}) };
+}
+
+/** POST /api/inspect-url 的成功响应（contracts/README.md「官网体检」）。文字都是不可信的网页原文，只能当文本显示。 */
+export interface SiteInspectResult {
+  url: string;
+  domain: string;
+  statusCode: number;
+  ttfbMs: number;
+  title: string;
+  h1: string;
+  metaDescription: string;
+  ctaTexts: string[];
+  pricingHints: string[];
+  hasOgImage: boolean;
+  suggestedName: string;
+  suggestedOneLiner: string;
+  suggestedTargetUsers: string;
+  siteBrief: string;
+  /** 编排服务开着本地模拟推理：没有联网，是按域名生成的假数据 */
+  simulated: boolean;
+}
+
+/** 官网体检失败的原因：前 4 个是编排服务的错误码，`offline` 是连不上编排服务或超时。文案在 `content.status.inspect.<码>`。 */
+export type SiteInspectError = 'invalid_url' | 'fetch_failed' | 'not_html' | 'ip_inspect_rate' | 'offline';
+export const SITE_INSPECT_ERRORS: readonly SiteInspectError[] = ['invalid_url', 'fetch_failed', 'not_html', 'ip_inspect_rate', 'offline'];
+/** 官网体检失败原因到 `content.status.<键>` 的文案键。 */
+export const SITE_INSPECT_STATUS = {
+  invalid_url: 'inspect.invalidUrl',
+  fetch_failed: 'inspect.fetchFailed',
+  not_html: 'inspect.notHtml',
+  ip_inspect_rate: 'inspect.tooManyInspects',
+  offline: 'inspect.offline',
+} as const satisfies Record<SiteInspectError, string>;
+export type SiteInspectStatusKey = (typeof SITE_INSPECT_STATUS)[SiteInspectError];
 
 /** 前端数据契约 2：每条 uAgent 文本的元数据。 */
 export interface AiMeta {
@@ -253,7 +299,13 @@ const shape =
     isRecord(value) && Object.entries(fields).every(([key, check]) => check(value[key])) && (!exact || Object.keys(value).every((key) => Object.hasOwn(fields, key)));
 
 const optionId = oneOf('A', 'B', 'C');
-export const isIdea = shape({ name: str, oneLiner: str, targetUsers: str }) as (value: unknown) => value is Idea;
+const maxText =
+  (max: number): Check =>
+  (value) =>
+    typeof value === 'string' && value.length <= max;
+export const isIdea = shape({ name: str, oneLiner: str, targetUsers: str, siteBrief: optional(maxText(SITE_BRIEF_MAX)), siteUrl: optional(maxText(SITE_URL_MAX)) }) as (
+  value: unknown,
+) => value is Idea;
 const isMeta = shape({ messageId: str, address: str, inferenceSource: str, latencyMs: num, ackAt: nullable(str), requestedAt: str, lang: oneOf(...LANGS) });
 const isDecision = shape({ day: num, title: str, options: list(shape({ id: optionId, title: str }), 3) });
 const common = { sessionId: str, token: str, agentId: str, lang: oneOf(...LANGS), idea: isIdea };
@@ -374,6 +426,25 @@ const isExternalMarketAgent = shape({
 export const isMarketResponse = shape({
   agents: list((agent) => isOfficialMarketAgent(agent) || isExternalMarketAgent(agent)),
 }) as (value: unknown) => value is MarketResponse;
+
+const strings = (max: number) => list(str, max);
+export const isSiteInspectResult = shape({
+  url: str,
+  domain: str,
+  statusCode: num,
+  ttfbMs: num,
+  title: str,
+  h1: str,
+  metaDescription: str,
+  ctaTexts: strings(6),
+  pricingHints: strings(5),
+  hasOgImage: oneOf(true, false),
+  suggestedName: str,
+  suggestedOneLiner: str,
+  suggestedTargetUsers: str,
+  siteBrief: maxText(SITE_BRIEF_MAX),
+  simulated: oneOf(true, false),
+}) as (value: unknown) => value is SiteInspectResult;
 
 export function isErrorResponse(value: unknown): value is ErrorResponse {
   return isRecord(value) && typeof value.error === 'string' && Object.hasOwn(ERROR_STATUS, value.error);

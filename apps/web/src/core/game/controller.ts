@@ -37,7 +37,7 @@ export interface ControllerDeps {
 }
 
 /** 新开的对局用这套规则；存档和日志按自己记下的规则重放。 */
-export const CURRENT_RULES: Rules = 'v3';
+export const CURRENT_RULES: Rules = 'v4';
 
 export interface GameSetup {
   seed: number;

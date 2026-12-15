@@ -1,4 +1,5 @@
-export type Rules = 'v1' | 'v2' | 'v3';
+/** v4 = v3 全部特性加动态事件：D4~D28 的 8 个决策日从事件池里按阵容和经营态势抽牌。 */
+export type Rules = 'v1' | 'v2' | 'v3' | 'v4';
 
 export type Attr = 'ENG' | 'UX' | 'GRO' | 'RES';
 export type Attributes = Readonly<Record<Attr, number>>;
@@ -66,9 +67,31 @@ export type FixedEventId =
   | 'scaleCrisis'
   | 'sprint'
   | 'finale';
+/** v4 新增的 16 张动态事件：9 张员工专属（对应岗位在职才会抽到），7 张经营态势分支（指标满足条件才会抽到）。 */
+export type DynamicEventId =
+  | 'growthBan'
+  | 'designViral'
+  | 'ossLicense'
+  | 'ceaseDesist'
+  | 'llmBillSpike'
+  | 'whaleRefund'
+  | 'enterpriseSqueeze'
+  | 'ddosExtortion'
+  | 'internBreakout'
+  | 'microVcOffer'
+  | 'cloneAttack'
+  | 'phLaunchSurge'
+  | 'cashFreelance'
+  | 'podcastInvite'
+  | 'acquireRival'
+  | 'teamBurnout';
+export type EventId = FixedEventId | DynamicEventId;
+/** 决策卡的事件类别：经典核心事件、员工专属事件、经营态势分支。 */
+export type EventCategory = 'core' | 'role' | 'state';
 export type CrisisId = 'cashCrunch' | 'outage' | 'reviewStorm' | 'bigDeal';
 
-export type DecisionSource = { readonly kind: 'fixed'; readonly event: FixedEventId } | { readonly kind: 'crisis'; readonly crisis: CrisisId };
+/** `fixed` 是关键决策日的决策卡（v4 起事件是抽出来的，仍叫 fixed：决策日本身固定），`crisis` 是突发危机。 */
+export type DecisionSource = { readonly kind: 'fixed'; readonly event: EventId } | { readonly kind: 'crisis'; readonly crisis: CrisisId };
 
 export type ModifierKind = 'acquisition' | 'churn' | 'npsTarget';
 export interface Modifier {
@@ -179,6 +202,8 @@ export interface GameState {
   history: DailySnapshot[];
   log: LogEntry[];
   ending: Ending | null;
+  /** 只有 v4 有：本局已经抽到过的动态决策日事件，同一局不重复（v1~v3 的状态里没有这个字段，旧存档的 JSON 不变）。 */
+  drawnEvents?: EventId[];
 }
 
 export type EngineErrorCode =

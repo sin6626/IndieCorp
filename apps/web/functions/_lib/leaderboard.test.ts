@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { replay } from '@indiecorp/engine';
+import { applyAction, createGame, currentDecision, replay } from '@indiecorp/engine';
+import type { GameState } from '@indiecorp/engine';
 import { entry, submit, top } from './leaderboard.ts';
 import { Store } from './store.ts';
 import { ENDING_NAMES, NOW, SECRET, endingFixture, post, submissionFor, testEnv, tokenFor } from './testing.ts';
@@ -243,7 +244,7 @@ test('[B1] 没有 Content-Length 的流式请求体：累计超过 64 KB 就取�
   assert.deepEqual(await read(await submit(invalidUtf8, env, NOW)), { status: 400, body: { error: 'bad_request' } }, '不是合法 UTF-8');
 });
 
-test('[B2] 榜单只收当前正式规则 v3：v1、v2 的提交返回 422；结局只有 7 种，survived 不收', async () => {
+test('[B2] 榜单只收 v3 和 v4：v1、v2 的提交返回 422；结局只有 7 种，survived 不收', async () => {
   const env = testEnv();
   const v2 = JSON.parse(readFileSync(new URL('../../../../packages/engine/test/fixtures/endings/A.json', import.meta.url), 'utf8')) as EndingFixture;
   assert.equal(v2.rules, 'v2');
@@ -254,6 +255,34 @@ test('[B2] 榜单只收当前正式规则 v3：v1、v2 的提交返回 422；结
   const survived = { ...(await submissionFor({ ...v2, rules: 'v1' }, 'survived')), result: { ending: 'survived', survivedDays: 30, mrr: 1, cash: 1 } };
   assert.deepEqual(await read(await submit(post(survived, '10.8.0.9'), env, NOW)), { status: 400, body: { error: 'bad_request' } });
   assert.equal(env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM submissions').get()?.n, 0);
+});
+
+/** 打完一局：决策选第一个可选项，摊牌提价留人，其余日子直接结束。 */
+function playThrough(seed: number, rules: 'v3' | 'v4'): GameState {
+  let state = createGame(seed, rules);
+  for (const staffId of ['mira', 'blaze']) state = applyAction(state, { type: 'hire', staffId });
+  while (state.phase !== 'over') {
+    const decision = currentDecision(state);
+    if (decision?.awaitingLayoffTarget) state = applyAction(state, { type: 'layoff', staffId: state.staff[0]!.profile.id });
+    else if (decision) state = applyAction(state, { type: decision.source.kind === 'fixed' ? 'decide' : 'decideCrisis', option: decision.options.find((option) => !option.disabled)!.id });
+    else if (state.phase === 'ultimatum') state = applyAction(state, { type: 'ultimatum', staffId: state.ultimatumQueue[0]!, choice: 'raise' });
+    else state = applyAction(state, { type: 'endDay' });
+  }
+  return state;
+}
+
+test('v4 动态事件的对局也能上榜：服务端按 v4 重放得到相同的终局；同一份日志冒充 v3 提交返回 422', async () => {
+  const env = testEnv();
+  const state = playThrough(4242, 'v4');
+  assert.ok(state.drawnEvents?.length, '抽过动态事件');
+  const fixture = { ending: state.ending!.code, endingDay: state.ending!.day, rules: 'v4' as const, seed: state.seed, final: { cash: state.cash, mrr: state.mrr }, log: state.log };
+  const accepted = await read(await submit(post(await submissionFor(fixture, 'v4-session'), '10.7.0.1'), env, NOW));
+  assert.equal(accepted.status, 201, JSON.stringify(accepted.body));
+  const replayed = replay(state.seed, state.log, 'v3');
+  const mismatch = replayed.phase !== 'over' || replayed.mrr !== state.mrr || replayed.cash !== state.cash;
+  assert.ok(mismatch, '同一份日志按 v3 重放的结果不同');
+  const posing = await read(await submit(post(await submissionFor({ ...fixture, rules: 'v3' }, 'v4-as-v3'), '10.7.0.2'), env, NOW));
+  assert.deepEqual(posing, { status: 422, body: { error: 'score_mismatch' } });
 });
 
 test('[B3] 被 429 拒绝的请求不计数：第 11~15 次都是 429，最初 10 次满 1 小时后立刻恢复', async () => {

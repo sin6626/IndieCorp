@@ -1,6 +1,7 @@
 import { I18n } from '../i18n/runtime.ts';
 import { Api, logCall } from './api/client.ts';
 import { asi1ProfileUrl } from './api/types.ts';
+import type { SiteInspectResult } from './api/types.ts';
 import { closeOnPageHide } from './api/sse.ts';
 import type { OpenEventSource, PageLifecycle } from './api/sse.ts';
 import type { Scheduler, VisibilitySource } from './game/controller.ts';
@@ -32,6 +33,8 @@ export interface CoreRuntime {
   storage: KeyValueStorage;
   /** 多语言：按浏览器语言自动选择，手动选择优先，切换时改 html lang 不刷新页面。 */
   i18n: I18n;
+  /** 官网体检（POST /api/inspect-url）：失败抛 `SiteInspectFailure`，原因码见 `SiteInspectError`。 */
+  inspectUrl(rawUrl: string): Promise<SiteInspectResult>;
   /** 去 ASI:One 直接和 Blaze 聊天的链接，取构建时的 VITE_BLAZE_ASI1_HANDLE；没配或不合法时为 null，界面不显示入口。 */
   readonly blazeAsi1Url: string | null;
 }
@@ -82,13 +85,14 @@ export function bootstrap(): CoreRuntime {
       },
     }),
     blazeAsi1Url: asi1ProfileUrl(import.meta.env.VITE_BLAZE_ASI1_HANDLE),
+    inspectUrl: (rawUrl) => api.inspectUrl(rawUrl),
   };
 }
 
-export { Api, ApiError } from './api/client.ts';
+export { Api, ApiError, INSPECT_TIMEOUT_MS, SiteInspectFailure } from './api/client.ts';
 export type { ApiCall, ApiDeps } from './api/client.ts';
 export type { EventSourceLike, OpenEventSource } from './api/sse.ts';
-export { ASSET_TYPES, HANDSHAKE_REASONS, ROLES, asi1ProfileUrl, parseAsi1Handle, profileUrl } from './api/types.ts';
+export { ASSET_TYPES, HANDSHAKE_REASONS, ROLES, SITE_BRIEF_MAX, SITE_INSPECT_ERRORS, SITE_INSPECT_STATUS, SITE_URL_MAX, asi1ProfileUrl, parseAsi1Handle, profileUrl, wireIdea } from './api/types.ts';
 export type {
   AssetContent,
   AssetType,
@@ -100,6 +104,9 @@ export type {
   RequestPayload,
   ResignationReasons,
   RoastSummary,
+  SiteInspectError,
+  SiteInspectResult,
+  SiteInspectStatusKey,
   StatusKey,
   VaultType,
 } from './api/types.ts';

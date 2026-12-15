@@ -78,8 +78,8 @@ export class LeaderboardError extends Error {
   }
 }
 
-/** 榜单只收当前正式规则（与 game/controller 的 CURRENT_RULES 相同）；旧规则的存档打完也不能上榜。 */
-export const LEADERBOARD_RULES: Rules = 'v3';
+/** 榜单收的规则：当前正式规则 v4（game/controller 的 CURRENT_RULES）和上线时的 v3（还没打完的 v3 存档）；v1、v2 不能上榜。 */
+export const LEADERBOARD_RULES: readonly Rules[] = ['v3', 'v4'];
 /** PRD 14.3 的 7 种结局，每种有 1 张分享图 */
 const ENDINGS: readonly unknown[] = ['S', 'A', 'B', 'C', 'F1', 'F2', 'F3'];
 const num = (value: unknown) => typeof value === 'number' && Number.isFinite(value);
@@ -105,7 +105,7 @@ export function isLeaderboardEntry(value: unknown): value is LeaderboardEntry {
  */
 export function leaderboardSubmission(state: GameState, credentials: { sessionId: string; token: string }, product: string, signature: string): LeaderboardSubmission {
   if (!state.ending) throw new Error('对局还没结束，不能提交榜单');
-  if (state.rules !== LEADERBOARD_RULES) throw new Error(`${state.rules} 规则的对局不能提交榜单`);
+  if (!LEADERBOARD_RULES.includes(state.rules)) throw new Error(`${state.rules} 规则的对局不能提交榜单`);
   return {
     sessionId: credentials.sessionId,
     token: credentials.token,
@@ -187,7 +187,7 @@ export class Leaderboard {
     if (submitted) return { submittable: false, reason: null, submitted };
     const blocked = (reason: SubmitBlock): Eligibility => ({ submittable: false, reason, submitted: null });
     if (!game.state.ending) return blocked('notOver');
-    if (game.state.rules !== LEADERBOARD_RULES) return blocked('oldRules');
+    if (!LEADERBOARD_RULES.includes(game.state.rules)) return blocked('oldRules');
     const credentials = game.sessionId === null ? null : await session.ensure();
     if (!credentials || credentials.sessionId !== game.sessionId) return blocked('localSeed');
     if (tokenExpired(credentials.token, (this.deps.now ?? Date.now)())) return blocked('sessionExpired');

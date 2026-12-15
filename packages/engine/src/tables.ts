@@ -4,6 +4,8 @@ import type {
   DecisionOption,
   DecisionSource,
   Effect,
+  EventCategory,
+  EventId,
   FixedEventId,
   OfficialStaffId,
   OptionId,
@@ -129,11 +131,14 @@ export const CRISIS_RULES = {
   bigDealChance: 0.25,
 } as const;
 
-/** v1、v2 关闭化学反应、突发危机和人事摊牌；解雇与外部员工从 v2 开始。 */
-export const RULE_FEATURES: Readonly<Record<Rules, { chemistry: boolean; crises: boolean; ultimatums: boolean; firing: boolean; externals: boolean }>> = {
-  v1: { chemistry: false, crises: false, ultimatums: false, firing: false, externals: false },
-  v2: { chemistry: false, crises: false, ultimatums: false, firing: true, externals: true },
-  v3: { chemistry: true, crises: true, ultimatums: true, firing: true, externals: true },
+/** v1、v2 关闭化学反应、突发危机和人事摊牌；解雇与外部员工从 v2 开始；v4 在 v3 上加动态事件。 */
+export const RULE_FEATURES: Readonly<
+  Record<Rules, { chemistry: boolean; crises: boolean; ultimatums: boolean; firing: boolean; externals: boolean; dynamicEvents: boolean }>
+> = {
+  v1: { chemistry: false, crises: false, ultimatums: false, firing: false, externals: false, dynamicEvents: false },
+  v2: { chemistry: false, crises: false, ultimatums: false, firing: true, externals: true, dynamicEvents: false },
+  v3: { chemistry: true, crises: true, ultimatums: true, firing: true, externals: true, dynamicEvents: false },
+  v4: { chemistry: true, crises: true, ultimatums: true, firing: true, externals: true, dynamicEvents: true },
 };
 
 const official = (id: OfficialStaffId, role: RoleId, ENG: number, UX: number, GRO: number, RES: number, dailyRate: number): StaffProfile => ({
@@ -235,15 +240,108 @@ export const CRISES: Readonly<Record<CrisisId, Options>> = {
   bigDeal: options(['GRO', mrr(400), mood(-6), npsTarget(-6, 10)], ['UX', nps(4)], ['RES', mrr(200)]),
 };
 
+/** v4 动态事件能用到的指标：日终后的 MRR、现金、口碑、团队士气（心情均值）和在职人数。 */
+export type EventMetric = 'mrr' | 'cash' | 'nps' | 'morale' | 'headcount';
+export interface EventCondition {
+  readonly metric: EventMetric;
+  readonly min?: number;
+  /** 严格小于；不写为不限 */
+  readonly below?: number;
+}
+
+/** v4 事件池里的一张事件卡。 */
+export interface EventCard {
+  readonly event: EventId;
+  readonly category: EventCategory;
+  /** 员工专属事件对应的岗位：这个岗位有人在职才会抽到 */
+  readonly triggerRole: RoleId | null;
+  /** 能出现的决策日（含两端）：早期不会遇到收购，冲刺留到后期 */
+  readonly window: readonly [number, number];
+  /** 经营态势分支的解锁条件，全部满足才会抽到 */
+  readonly when: readonly EventCondition[];
+  readonly options: Options;
+}
+
+/** v4 抽牌的 8 个动态决策日；D1 产品定位和 D7 定价是固定锚点，保证经济模型有合法价格。 */
+export const DYNAMIC_DAYS: readonly number[] = [4, 10, 13, 16, 19, 22, 25, 28];
+/** 满足条件的员工专属、经营态势事件权重远高于经典核心事件：换阵容、换打法就能看到不同的故事线。 */
+export const EVENT_WEIGHTS: Readonly<Record<EventCategory, number>> = { core: 2, role: 3, state: 3 };
+
+const classic = (event: FixedEventId, window: readonly [number, number]): EventCard => ({
+  event,
+  category: 'core',
+  triggerRole: null,
+  window,
+  when: [],
+  options: FIXED_DECISIONS.find((decision) => decision.event === event)!.options,
+});
+const role = (event: EventId, triggerRole: RoleId, window: readonly [number, number], opts: Options): EventCard => ({
+  event,
+  category: 'role',
+  triggerRole,
+  window,
+  when: [],
+  options: opts,
+});
+const state = (event: EventId, when: readonly EventCondition[], window: readonly [number, number], opts: Options): EventCard => ({
+  event,
+  category: 'state',
+  triggerRole: null,
+  window,
+  when,
+  options: opts,
+});
+
+/** v4 事件池：8 张经典核心事件（兜底）、9 张员工专属、7 张经营态势分支。顺序参与加权抽牌，改动会改变抽牌结果。 */
+export const EVENT_POOL: readonly EventCard[] = [
+  classic('launch', [4, 4]),
+  classic('complaints', [10, 16]),
+  classic('landing', [10, 19]),
+  classic('growthPlay', [13, 22]),
+  classic('competitor', [13, 25]),
+  classic('scaleCrisis', [16, 25]),
+  classic('sprint', [22, 28]),
+  classic('finale', [28, 28]),
+
+  role('growthBan', 'growth', [4, 22], options(['GRO', cash(-200), waitlist(40), acquisition(1.35, 10)], ['UX', npsTarget(6, 14), acquisition(1.1, 10)], ['RES', nps(5), churn(0.8, 10)])),
+  role('designViral', 'designer', [4, 19], options(['UX', nps(8), acquisition(1.2, 10)], ['GRO', waitlist(80), acquisition(1.5, 6), nps(-3)], ['ENG', npsTarget(6, 14), acquisition(1.15, 10)])),
+  role('ossLicense', 'architect', [4, 25], options(['ENG', mood(-4), npsTarget(5, 14), churn(0.85, 10)], ['RES', cash(-300), churn(0.8, 10)], ['GRO', waitlist(50), acquisition(1.2, 8), npsTarget(-3, 10)])),
+  role('ceaseDesist', 'legal', [10, 25], options(['RES', cash(-200), nps(6), churn(0.85, 8)], ['GRO', acquisition(1.35, 8), npsTarget(-4, 10)], ['UX', mood(-3), churn(0.75, 10)])),
+  role('llmBillSpike', 'data', [10, 28], options(['ENG', mood(-4), churn(0.85, 10)], ['GRO', mrr(400), churn(1.15, 8)], ['RES', cash(-300), nps(4)])),
+  role('whaleRefund', 'success', [10, 25], options(['RES', nps(6), churn(0.65, 12), mrr(300)], ['UX', npsTarget(6, 12), acquisition(1.1, 8)], ['GRO', cashTimesMrr(-0.08), churn(0.5, 8)])),
+  role('enterpriseSqueeze', 'sales', [13, 28], options(['GRO', mrr(600), mood(-6), npsTarget(-5, 10)], ['RES', mrr(300)], ['UX', nps(5), churn(0.85, 10)])),
+  role('ddosExtortion', 'sre', [10, 28], options(['RES', cash(-150), nps(6), churn(0.8, 10)], ['ENG', cash(-120), npsTarget(5, 12), acquisition(1.1, 8)], ['UX', nps(-4), npsTarget(7, 12)])),
+  role('internBreakout', 'intern', [4, 22], options(['GRO', waitlist(60), acquisition(1.45, 8), mood(-3)], ['ENG', waitlist(30), npsTarget(5, 12), acquisition(1.15, 10)], ['UX', nps(6), mood(5)])),
+
+  state('microVcOffer', [{ metric: 'mrr', min: 1500 }], [13, 25], options(['GRO', cash(1000), acquisition(1.3, 10), mood(-6), churn(1.15, 10)], ['RES', cash(500)], ['UX', mood(4), nps(4)])),
+  state('cloneAttack', [{ metric: 'mrr', min: 1000 }], [13, 28], options(['GRO', cashTimesMrr(-0.1), churn(0.55, 10)], ['ENG', npsTarget(6, 14), mood(-4)], ['UX', nps(6), acquisition(1.15, 8)])),
+  state('phLaunchSurge', [{ metric: 'nps', min: 55 }], [10, 22], options(['GRO', cash(-150), acquisition(1.6, 5)], ['RES', cash(-100), npsTarget(4, 10), acquisition(1.25, 6)], ['UX', churn(0.7, 10), acquisition(1.15, 6)])),
+  state('cashFreelance', [{ metric: 'cash', below: 2800 }], [4, 25], options(['RES', cash(700), mood(-6), acquisition(0.85, 6)], ['GRO', cash(350), mood(-3)], ['ENG', npsTarget(5, 12), acquisition(1.1, 8)])),
+  state('podcastInvite', [{ metric: 'nps', min: 52 }], [13, 28], options(['GRO', acquisition(1.35, 8), nps(3)], ['UX', nps(5), acquisition(1.15, 8)], ['RES', mood(3), churn(0.85, 8)])),
+  state('acquireRival', [{ metric: 'cash', min: 3200 }], [16, 28], options(['GRO', cash(-600), paidUsers(25), nps(-3)], ['UX', cash(-700), paidUsers(20), npsTarget(4, 10)], ['RES', acquisition(1.15, 8)])),
+  state('teamBurnout', [{ metric: 'headcount', min: 3 }, { metric: 'morale', below: 68 }], [10, 28], options(['RES', mood(12), acquisition(0.85, 3)], ['UX', mood(6), npsTarget(-2, 8)], ['GRO', acquisition(1.25, 6), mood(-8)])),
+];
+
+/** v4 把 D19、D22 的基础事件冲击绑在对应事件上：抽到竞品突袭或扩张危机的那天才有冲击（Lex 在职时同样减半）。 */
+export const EVENT_SHOCKS: Readonly<Partial<Record<EventId, readonly Effect[]>>> = {
+  competitor: BASE_EVENTS[19]!,
+  scaleCrisis: BASE_EVENTS[22]!,
+};
+
 export function fixedDecisionOn(day: number) {
   return FIXED_DECISIONS.find((decision) => decision.day === day);
 }
 
+/** 事件卡的类别和触发岗位：D1、D7 锚点和 v1~v3 的固定事件都是经典核心事件。 */
+export function eventCard(event: EventId): EventCard | undefined {
+  return EVENT_POOL.find((card) => card.event === event);
+}
+
 export function optionsOf(source: DecisionSource): Options {
   if (source.kind === 'crisis') return CRISES[source.crisis];
-  const fixed = FIXED_DECISIONS.find((decision) => decision.event === source.event);
-  if (!fixed) throw new Error(`未知决策事件 ${source.event}`);
-  return fixed.options;
+  const options = FIXED_DECISIONS.find((decision) => decision.event === source.event)?.options ?? eventCard(source.event)?.options;
+  if (!options) throw new Error(`未知决策事件 ${source.event}`);
+  return options;
 }
 
 export function stageOf(day: number): number {

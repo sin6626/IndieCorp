@@ -18,8 +18,9 @@
  */
 
 import { EngineError, chemistryPairs, stageOf } from '@indiecorp/engine';
-import type { Action, CrisisId, DecisionOptionView, DecisionSource, Derived, FixedEventId, GameState, OptionId, StaffId } from '@indiecorp/engine';
+import type { Action, CrisisId, DecisionOptionView, DecisionSource, Derived, EventId, GameState, OptionId, StaffId } from '@indiecorp/engine';
 import type { Lang } from '../../i18n/runtime.ts';
+import { wireIdea } from '../api/types.ts';
 import type { AssetType, ChatContext, Idea, RequestPayload, ResignationReasons } from '../api/types.ts';
 import { decisionAt, decisionBody, pastDecisions, rejectedInARow } from './decisions.ts';
 import type { PastDecision } from './decisions.ts';
@@ -46,8 +47,8 @@ export const entryId = {
 /** 结局页的复盘官复盘：一局只有一条。 */
 export const ROAST_ID = 'roast';
 
-/** PRD 10.1 的资产来源。 */
-const FIXED_ASSETS: Record<FixedEventId, AssetType> = {
+/** PRD 10.1 的资产来源；v4 的 16 张动态事件各自对应最贴近的资产类型。 */
+const FIXED_ASSETS: Record<EventId, AssetType> = {
   positioning: 'positioning',
   launch: 'launch_post',
   pricing: 'pricing',
@@ -58,6 +59,22 @@ const FIXED_ASSETS: Record<FixedEventId, AssetType> = {
   scaleCrisis: 'objection_reply',
   sprint: 'pricing',
   finale: 'launch_post',
+  growthBan: 'launch_post',
+  designViral: 'landing_hero',
+  ossLicense: 'objection_reply',
+  ceaseDesist: 'positioning',
+  llmBillSpike: 'pricing',
+  whaleRefund: 'objection_reply',
+  enterpriseSqueeze: 'pricing',
+  ddosExtortion: 'objection_reply',
+  internBreakout: 'launch_post',
+  microVcOffer: 'positioning',
+  cloneAttack: 'competitor_counter',
+  phLaunchSurge: 'launch_post',
+  cashFreelance: 'positioning',
+  podcastInvite: 'launch_post',
+  acquireRival: 'competitor_counter',
+  teamBurnout: 'positioning',
 };
 const CRISIS_ASSETS: Record<CrisisId, AssetType> = { cashCrunch: 'pricing', outage: 'objection_reply', reviewStorm: 'objection_reply', bigDeal: 'pricing' };
 
@@ -124,6 +141,8 @@ interface PrefetchSlot {
 
 interface Prefetch {
   day: number;
+  /** 预判的那张决策卡的事件：v4 到那天真实抽到的可能不同，不同就整个作废 */
+  event: EventId;
   lang: Lang;
   roster: string;
   slots: Map<OptionId, PrefetchSlot>;
@@ -302,11 +321,11 @@ export class AgentFlows {
     const external = (id: StaffId) => state.staff.some((employee) => employee.profile.id === id && employee.profile.external);
     const options = view?.options.filter((option) => option.speaker !== null && !external(option.speaker)) ?? [];
     const used = texts.filter((entry) => entry.request).length + this.snapshot.interviews.length + this.wasted;
-    if (!view || options.length === 0 || used + options.length > SESSION_REQUEST_LIMIT - PREFETCH_RESERVE) return;
+    if (!view || view.source.kind !== 'fixed' || options.length === 0 || used + options.length > SESSION_REQUEST_LIMIT - PREFETCH_RESERVE) return;
 
     const lang = this.deps.lang();
     const body = decisionBody(view, lang);
-    const prefetch: Prefetch = { day, lang, roster: rosterSignature(state), slots: new Map() };
+    const prefetch: Prefetch = { day, event: view.source.event, lang, roster: rosterSignature(state), slots: new Map() };
     this.prefetch = prefetch;
     for (const option of options) {
       const speaker = option.speaker!;
@@ -324,14 +343,15 @@ export class AgentFlows {
   }
 
   /**
-   * 每次同步先核对预取：语言或在职名单变了、日子过了、对局结束就作废；到了那个固定决策日，倡议者没变、还没失败的选项直接复用，
-   * 其余选项按原路径由调用方重新请求。
+   * 每次同步先核对预取：语言或在职名单变了、日子过了、对局结束就作废；到了那个固定决策日，事件不是预判的那张（v4 抽牌）也整个作废；
+   * 倡议者没变、还没失败的选项直接复用，其余选项按原路径由调用方重新请求。
    */
   private settlePrefetch(state: GameState, decision: GameSnapshot['decision'], has: (id: string) => boolean): void {
     const prefetch = this.prefetch;
     if (!prefetch) return;
     if (prefetch.lang !== this.deps.lang() || prefetch.roster !== rosterSignature(state) || state.day > prefetch.day || state.ending) return this.discardPrefetch();
     if (decision?.day !== prefetch.day || decision.source.kind !== 'fixed') return;
+    if (decision.source.event !== prefetch.event) return this.discardPrefetch();
     const target = this.gameStore();
     for (const option of decision.options) {
       const slot = prefetch.slots.get(option.id);
@@ -371,7 +391,7 @@ export class AgentFlows {
   private send(store: Store, slot: Pick<AiEntry, 'id' | 'kind' | 'agentId' | 'day'>, request: RequestPayload, extra: Partial<AiEntry> = {}): void {
     const base: AiEntry = { id: slot.id, kind: slot.kind, agentId: slot.agentId, day: slot.day, status: 'pending', request, requestedAt: new Date().toISOString(), ...extra };
     store.write(base);
-    this.deps.session.send({ ...request, lang: this.deps.lang(), idea: this.deps.idea }, (patch: EntryPatch) => {
+    this.deps.session.send({ ...request, lang: this.deps.lang(), idea: wireIdea(this.deps.idea) }, (patch: EntryPatch) => {
       const current = store.read(slot.id);
       if (!current) return;
       store.write({ ...current, ...patch });

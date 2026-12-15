@@ -1,6 +1,7 @@
 import { applyEffects, cashCost, effectDirections, findEmployee, halvedForLex, hasStaff, onlineStaff, removeEmployee } from './effects.ts';
 import type { EffectDirections } from './effects.ts';
 import { grade } from './endings.ts';
+import { drawEvent } from './events.ts';
 import { isSeed } from './rng.ts';
 import {
   dailyBurn,
@@ -20,12 +21,15 @@ import { advocacyScale, assignSpeakers } from './speakers.ts';
 import {
   BASE_EVENTS,
   CRISIS_RULES,
+  DYNAMIC_DAYS,
   ECONOMY,
+  EVENT_SHOCKS,
   MOOD,
   OFFICIAL_STAFF,
   RULE_FEATURES,
   STAFFING,
   TOTAL_DAYS,
+  eventCard,
   fixedDecisionOn,
   officialProfile,
   optionsOf,
@@ -37,14 +41,19 @@ import type {
   Attr,
   DecisionOption,
   DecisionSource,
+  Effect,
   Ending,
   EndingCode,
   EngineErrorCode,
+  EventCategory,
+  EventId,
   GameState,
   HireSpec,
   OptionId,
+  PendingDecision,
   Phase,
   PriceTier,
+  RoleId,
   Rules,
   StaffId,
   StaffProfile,
@@ -84,6 +93,7 @@ export function createGame(seed: number, rules: Rules): GameState {
     history: [],
     log: [],
     ending: null,
+    ...(RULE_FEATURES[rules].dynamicEvents ? { drawnEvents: [] } : {}),
   };
 }
 
@@ -189,6 +199,24 @@ function choose(game: GameState, kind: DecisionSource['kind'], option: OptionId)
   else resolveDecision(game, option, null);
 }
 
+/** 关键决策日的事件：v1~v3 按日期固定；v4 的 8 个动态日抽牌，D1、D7 仍是固定锚点。 */
+function eventOn(game: GameState, day: number): EventId | null {
+  const fixed = fixedDecisionOn(day);
+  if (!fixed) return null;
+  return RULE_FEATURES[game.rules].dynamicEvents && DYNAMIC_DAYS.includes(day) ? drawEvent(game, day) : fixed.event;
+}
+
+function pendingDecision(game: GameState, source: DecisionSource): PendingDecision {
+  return {
+    source,
+    speakers: assignSpeakers(game.staff, optionsOf(source)),
+    variant: source.kind === 'fixed' && source.event === 'scaleCrisis' ? (game.lastStrain > 0 ? 'outage' : 'reviews') : null,
+    chosen: null,
+  };
+}
+
+const shock = (game: GameState, effects: readonly Effect[]) => applyEffects(game, hasStaff(game, 'lex') ? effects.map(halvedForLex) : effects, 1);
+
 /** 新一天开始：失联恢复、基础事件冲击、排出当天的决策与倡议者。 */
 function startDay(game: GameState): void {
   for (const employee of game.staff) {
@@ -197,22 +225,24 @@ function startDay(game: GameState): void {
       employee.returnDay = null;
     }
   }
+  const dynamic = RULE_FEATURES[game.rules].dynamicEvents;
   const baseEvent = BASE_EVENTS[game.day];
-  if (baseEvent) applyEffects(game, hasStaff(game, 'lex') ? baseEvent.map(halvedForLex) : baseEvent, 1);
+  if (baseEvent && !dynamic) shock(game, baseEvent);
 
-  const fixed = fixedDecisionOn(game.day);
-  let source: DecisionSource | null = fixed ? { kind: 'fixed', event: fixed.event } : null;
+  const event = eventOn(game, game.day);
+  let source: DecisionSource | null = event ? { kind: 'fixed', event } : null;
+  if (event && dynamic) {
+    // v4：冲击跟着抽到的事件走，抽牌按冲击之前的状态。
+    if (DYNAMIC_DAYS.includes(game.day)) game.drawnEvents = [...(game.drawnEvents ?? []), event];
+    const eventShock = EVENT_SHOCKS[event];
+    if (eventShock) shock(game, eventShock);
+  }
   if (!source && game.crisis.scheduled) {
     source = { kind: 'crisis', crisis: game.crisis.scheduled };
     if (game.crisis.scheduled === 'outage') applyEffects(game, [{ kind: 'nps', delta: CRISIS_RULES.outageShock }], 1);
     game.crisis.scheduled = null;
   }
-  game.decision = source && {
-    source,
-    speakers: assignSpeakers(game.staff, optionsOf(source)),
-    variant: fixed?.event === 'scaleCrisis' ? (game.lastStrain > 0 ? 'outage' : 'reviews') : null,
-    chosen: null,
-  };
+  game.decision = source && pendingDecision(game, source);
   game.phase = source ? 'decision' : 'open';
 }
 
@@ -348,6 +378,35 @@ export interface DecisionView {
   variant: 'outage' | 'reviews' | null;
   awaitingLayoffTarget: boolean;
   options: DecisionOptionView[];
+  /** 关键决策日的事件类别（v4 动态事件才会是 role、state）；突发危机没有这个字段 */
+  category?: EventCategory;
+  /** 员工专属事件对应的岗位，其余为 null；突发危机没有这个字段 */
+  triggerRole?: RoleId | null;
+}
+
+/** 关键决策日事件卡的类别和触发岗位：D1、D7 锚点和 v1~v3 的事件都是经典核心事件。 */
+function eventMeta(source: DecisionSource): Pick<DecisionView, 'category' | 'triggerRole'> {
+  if (source.kind !== 'fixed') return {};
+  const card = eventCard(source.event);
+  return { category: card?.category ?? 'core', triggerRole: card?.triggerRole ?? null };
+}
+
+/**
+ * 按当前状态预判第 `day` 天（关键决策日）的决策卡，原状态不变；不是关键决策日时为 null。
+ * 失联员工到那天已恢复的按在线算。v4 的抽牌按此刻的指标判断条件：到那天指标跨过门槛时，真实抽到的事件可能不同。
+ */
+export function previewDecision(state: GameState, day: number): DecisionView | null {
+  if (!fixedDecisionOn(day)) return null;
+  const probe = JSON.parse(JSON.stringify(state)) as GameState;
+  probe.day = day;
+  for (const employee of probe.staff) {
+    if (employee.returnDay !== null && employee.returnDay <= day) {
+      employee.offline = false;
+      employee.returnDay = null;
+    }
+  }
+  probe.decision = pendingDecision(probe, { kind: 'fixed', event: eventOn(probe, day)! });
+  return currentDecision(probe);
 }
 
 export function currentDecision(state: GameState): DecisionView | null {
@@ -358,6 +417,7 @@ export function currentDecision(state: GameState): DecisionView | null {
     source: decision.source,
     variant: decision.variant,
     awaitingLayoffTarget: decision.chosen !== null,
+    ...eventMeta(decision.source),
     options: optionsOf(decision.source).map((option, index) => {
       const speaker = decision.speakers[index] ?? null;
       return {

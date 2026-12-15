@@ -3,8 +3,9 @@
  *
  * - 结构：字段齐全、类型正确、不允许多余字段；操作日志每条只能有该类操作的字段。
  * - 公开内容：署名 1~24 个字符（可空）、产品名称 1~40 个字符，去掉首尾空白、合并连续空白，拒收控制字符和尖括号。
- * - 规则：榜单只收当前正式规则 v3（与网页 core 的 CURRENT_RULES 一致）。v1、v2 关掉了危机、化学反应和人事摊牌，
- *   而且 v1 会结出没有分享图的「存活未达标」，混进同一张榜不公平，按成绩校验失败拒收。结局只收 PRD 14.3 的 7 种。
+ * - 规则：榜单收当前正式规则 v4（与网页 core 的 CURRENT_RULES 一致，动态事件）和上线时的 v3（两者经济规则相同，只是事件抽法不同）。
+ *   v1、v2 关掉了危机、化学反应和人事摊牌，而且 v1 会结出没有分享图的「存活未达标」，混进同一张榜不公平，按成绩校验失败拒收。
+ *   结局只收 PRD 14.3 的 7 种。
  * - 重放：按种子、规则和操作日志跑 `@indiecorp/engine` 的 `replay()`。引擎拒绝的日志（含两条不变量：私聊每阶段不超过 3 次、
  *   失联只出现在外部员工身上）、没打完的对局、与提交的终局指标不一致，都是「成绩校验失败」。
  *
@@ -38,9 +39,9 @@ export interface Submission {
 
 export const MAX_BODY_BYTES = 64 * 1024;
 const MAX_LOG_ENTRIES = 2000;
-/** 榜单的正式规则版本 */
-export const LEADERBOARD_RULES: Rules = 'v3';
-const RULES: readonly unknown[] = ['v1', 'v2', 'v3'];
+/** 榜单收的规则版本 */
+export const LEADERBOARD_RULES: readonly Rules[] = ['v3', 'v4'];
+const RULES: readonly unknown[] = ['v1', 'v2', 'v3', 'v4'];
 const ENDINGS: readonly unknown[] = ['S', 'A', 'B', 'C', 'F1', 'F2', 'F3'];
 const ROLES: readonly unknown[] = ['architect', 'designer', 'growth', 'success', 'legal', 'intern', 'sales', 'data', 'sre'];
 
@@ -111,7 +112,7 @@ export function parseSubmission(raw: unknown): Submission | null {
 
 /** 按种子和操作日志重放，得到权威的终局指标；日志不合法、对局没打完、与提交不一致时返回 null（422 score_mismatch）。 */
 export function verifyGame(submission: Submission): GameResult | null {
-  if (submission.rules !== LEADERBOARD_RULES) return null;
+  if (!LEADERBOARD_RULES.includes(submission.rules)) return null;
   let state;
   try {
     state = replay(submission.seed, submission.log, submission.rules);

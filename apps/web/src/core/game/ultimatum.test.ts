@@ -34,8 +34,8 @@ function setup(t: test.TestContext, state: GameState) {
   return { server, controller, flows, entry };
 }
 
-test('新开的对局按 v3 规则', () => {
-  assert.equal(CURRENT_RULES, 'v3');
+test('新开的对局按 v4 规则（v3 加动态事件）', () => {
+  assert.equal(CURRENT_RULES, 'v4');
 });
 
 test('人事摊牌：日历暂停；按心情从低到高逐个给摊牌员工发离职信；离职信失败不挡 CEO 选择，可以重试；调解按人计', async (t) => {

@@ -22,7 +22,7 @@ const { values } = parseArgs({
   },
 });
 const rules = values.rules as Rules;
-if (!['v1', 'v2', 'v3'].includes(rules)) throw new Error(`未知规则版本 ${rules}`);
+if (!['v1', 'v2', 'v3', 'v4'].includes(rules)) throw new Error(`未知规则版本 ${rules}`);
 
 interface Result {
   code: EndingCode;
@@ -90,7 +90,7 @@ if (values['f3-path']) {
 }
 
 const team = values.team?.split(',') ?? [...DEFAULT_TEAM];
-const full = rules === 'v3';
+const full = rules === 'v3' || rules === 'v4';
 const gates: { strategy: Strategy; games: number; aPlus: [number, number]; maxBankrupt: number; maxF3?: number }[] = [
   { strategy: 'random', games: 2000, aPlus: [3, 25], maxBankrupt: 15 },
   { strategy: 'passive', games: 1000, aPlus: [0, 0], maxBankrupt: 5 },

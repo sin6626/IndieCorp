@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { DecisionOptionView } from '@indiecorp/engine';
 import { AgentFlows, executorOf } from './agentFlows.ts';
+import { isIdea } from '../api/types.ts';
+import { memoryStorage, readSave, writeSave } from './save.ts';
 import { FakeServer, IDEA, flush, newGame } from './testing.ts';
 
 function setup(t: test.TestContext) {
@@ -132,4 +134,29 @@ test('面试：失败不扣次数可以重试；成功后不能再面试同一�
   );
   assert.equal(flows.interview('atlas', '再问一次'), false);
   assert.equal(server.requests.length, 2);
+});
+
+test('点子带官网信息：发给编排服务的请求只带 siteBrief，siteUrl 留在网页；存档读回时两个可选字段都保留', async (t) => {
+  const server = new FakeServer();
+  const session = server.session();
+  const idea = { ...IDEA, siteUrl: 'https://relay.app', siteBrief: 'Site: relay.app | H1: Post once, publish everywhere' };
+  const storage = memoryStorage();
+  const game = newGame({ storage }, 7, 'v4');
+  const flows = new AgentFlows({ session, lang: () => 'zh', idea });
+  flows.attach(game.controller);
+  t.after(() => {
+    flows.dispose();
+    game.controller.dispose();
+    session.dispose();
+  });
+  await flush();
+  const stance = server.requests.find((request) => request.kind === 'stance')!;
+  assert.deepEqual(stance.idea, { name: IDEA.name, oneLiner: IDEA.oneLiner, targetUsers: IDEA.targetUsers, siteBrief: idea.siteBrief });
+
+  const snapshot = game.controller.getSnapshot();
+  writeSave(storage, { state: snapshot.state, startedAt: snapshot.startedAt, sessionId: snapshot.sessionId, texts: [...snapshot.texts], idea });
+  const restored = readSave(storage);
+  assert.ok(restored?.ok);
+  assert.deepEqual(restored.game.idea, idea);
+  assert.equal(isIdea({ ...idea, siteBrief: 'x'.repeat(451) }), false, 'siteBrief 不超过 450 字');
 });
