@@ -17,6 +17,10 @@
   - Blaze 已认领 `@indiecorp-blaze`，并在 ASI:One 上实机对话验证通过。
 - [x] **G3**：远端 D1 `indiecorp-leaderboard` 已建表；Cloudflare Pages `https://indiecorp.pages.dev` 已上线，真机烟测通过。
 - [x] **Merry Shipmas**：`v1` 已发布，Fetch.ai Sponsor Proof 草稿已保存。
+- [x] **N34 公网立场延迟基准（2026-12-15）**：对 `https://indiecorp-api.sin6626.me` 连续跑 30 个决策日，共 75 个 stance 请求，0 失败，推理来源全部为 `asi1-mini`。
+  - 第 1 条立场：P50 2,084 ms，P90 3,497 ms，最大 6,114 ms，达标（阈值 P50 ≤ 8 秒、P90 ≤ 15 秒）。
+  - 全员到齐：P50 2,475 ms，P90 5,547 ms，最大 6,353 ms。
+  - 已回填 `PRD.md` 第 21 章；实测比阈值好，`config.py` 不改。原始报告在本机 `.workflow/sweep/perf/N34-bench-public.md`（该目录不进 Git）。
 - [x] **首页社交卡片**：`og:url`、`og:image`、`twitter:image` 已改为 `https://indiecorp.pages.dev` 的绝对地址；README 已加 Live links。
 
 仅剩：
@@ -88,6 +92,7 @@
   3. **持久化卷验证**：打一局让某 Agent `hireCount` 变 1，触发一次重启/重部署，再查 `/api/market` 确认 `hireCount` 仍在；
   4. **Agentverse 真资料页验证**：逐个点开 `/api/market` 返回的 10 个官方 `agent1q...` 地址在 Agentverse 的资料页，确保全部真实可访问；
   5. **公网真实延迟回填**：按 `services/agents/G2.md` 第 10 节跑 `uv run python scripts/bench_stances.py --base-url https://<编排域名> --runs 30`，确认 `inferenceSource` 是 `asi1-mini`（绝非 `local-sim`）并把实测 P50/P90 回填 `PRD.md` 第 21 章。
+     - 已完成（2026-12-15）：第 1 条立场 P50 2,084 ms，P90 3,497 ms，75 个请求 0 失败，全部 `asi1-mini`，已回填 `PRD.md` 第 21 章。
 
 ---
 
