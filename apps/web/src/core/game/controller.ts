@@ -9,6 +9,8 @@ import { applyAction, createGame, currentDecision, currentUltimatum, derived, en
 import type { Action, DecisionView, Derived, Ending, GameState, HireSpec, Rules, StaffId, UltimatumChoice, UltimatumView } from '@indiecorp/engine';
 import { Clock } from './clock.ts';
 import type { ClockSnapshot, Speed } from './clock.ts';
+import { decisionOutcome } from './outcome.ts';
+import type { DecisionOutcome } from './outcome.ts';
 import { writeSave } from './save.ts';
 import { studioView } from './studio.ts';
 import type { StudioView } from './studio.ts';
@@ -62,11 +64,18 @@ export interface GameSnapshot {
   /** null 表示编排服务签发失败、用本地种子开局：不可上榜（R7）。 */
   sessionId: string | null;
   texts: readonly AiEntry[];
+  /**
+   * 最近一次拍板（固定决策或危机，协商裁员要等选完对象）的即时回执。只在内存里，读档和重开为 null。
+   * 一直留到界面调 dismissDecisionOutcome() 或下一张决策卡出现：1× 一天只有 2 秒，显示多久由界面定。
+   */
+  lastDecisionOutcome: DecisionOutcome | null;
 }
 
 /** 决策卡、摊牌对话框关闭 1 秒后日历恢复推进（PRD 5.4 第 10 步）。 */
 export const DECISION_RESUME_DELAY_MS = 1000;
 const DECISION_ACTIONS = new Set<Action['type']>(['decide', 'decideCrisis', 'layoff', 'ultimatum']);
+/** 能让决策卡结算的操作：选完选项（协商裁员的选项要等选完对象） */
+const RESOLVING_ACTIONS = new Set<Action['type']>(['decide', 'decideCrisis', 'layoff']);
 
 export class GameController {
   readonly clock: Clock;
@@ -81,6 +90,7 @@ export class GameController {
   private readonly listeners = new Set<() => void>();
   private snapshot: GameSnapshot | null = null;
   private savedDays: number;
+  private outcome: DecisionOutcome | null = null;
 
   static create(setup: GameSetup, deps: ControllerDeps): GameController {
     let state = createGame(setup.seed, setup.rules ?? CURRENT_RULES);
@@ -125,13 +135,20 @@ export class GameController {
       startedAt: this.startedAt,
       sessionId: this.sessionId,
       texts: this.texts,
+      lastDecisionOutcome: this.outcome,
     };
     return this.snapshot;
   };
 
   /** 玩家操作（雇佣、解雇、拍板、私聊已答复等）。非法操作抛出引擎的 EngineError，状态不变。 */
   act(action: Action): void {
+    const before = this.state;
+    const decision = RESOLVING_ACTIONS.has(action.type) ? currentDecision(before) : null;
     this.state = applyAction(this.state, action);
+    if (decision && this.state.decision === null) {
+      const option = action.type === 'layoff' ? before.decision?.chosen : 'option' in action ? action.option : undefined;
+      if (option) this.outcome = decisionOutcome(before, this.state, decision, option);
+    }
     if (DECISION_ACTIONS.has(action.type) && this.state.phase === 'open') this.clock.hold(DECISION_RESUME_DELAY_MS);
     this.afterChange();
   }
@@ -141,6 +158,13 @@ export class GameController {
     const current = currentUltimatum(this.state);
     if (!current) throw new Error('当前没有人事摊牌');
     this.act({ type: 'ultimatum', staffId: current.staffId, choice });
+  }
+
+  /** 界面关掉拍板回执。 */
+  dismissDecisionOutcome(): void {
+    if (this.outcome === null) return;
+    this.outcome = null;
+    this.emit();
   }
 
   pause(): void {
@@ -195,6 +219,8 @@ export class GameController {
 
   private afterChange(): void {
     if (this.state.day !== this.clock.day) this.clock.startDay(this.state.day);
+    // 回执属于上一张决策卡，新的决策卡出现就清掉。
+    if (this.outcome && this.state.decision && this.state.day !== this.outcome.day) this.outcome = null;
     this.clock.setGate(this.state.phase !== 'open');
     // 引擎每结束一天就多一条快照：这时存档（PRD 15「每天日终」）。
     if (this.state.history.length > this.savedDays) {

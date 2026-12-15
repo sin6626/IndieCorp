@@ -1,5 +1,31 @@
 # Changelog
 
+## v2 · Merry Shipmas feedback release (2026-12-15)
+
+Merry Shipmas release numbering: `v1` was the first public launch, and this `v2` ships both suggestions from fellow builder `@duc-108`. The sections after this one are the internal build milestones v1–v5.1.
+
+Feedback from `@duc-108`:
+
+1. The game showed *refused to connect* inside the Merry Shipmas feedback frame and had to be opened in a new tab.
+2. After a call, the impact only became clear once the asset was generated, so decisions felt disconnected. Show a one-line consequence right away.
+
+### Highlights
+
+- **Playable inside the Merry Shipmas feedback frame.** The production CSP now sends `frame-ancestors 'self' https://app.merryshipmas.com https://merryshipmas.com` instead of `'none'`, and `X-Frame-Options: DENY` is gone, so reviewers can play without leaving the feedback page. Every other site still cannot frame the game.
+- **Instant decision receipt.** The moment a call is made, on a decision day or a crisis day (negotiated layoffs once the employee is picked), the core layer exposes `lastDecisionOutcome` with the real engine deltas:
+  - cash, MRR, reputation and morale;
+  - per-employee mood changes;
+  - the lasting effects the choice just started (acquisition, churn, reputation target) with the last day they apply;
+  - who was laid off;
+  - whether an asset is being generated.
+
+  It is the difference between the engine state before and after the same action, so nothing is estimated. It never enters the save file or the action log, and it does not affect replays or leaderboard verification. The UI layer reads it to show the receipt line.
+
+### Changes
+
+- `apps/web/public/_headers`: `frame-ancestors` allows the page itself and the Merry Shipmas feedback frame only; `X-Frame-Options` removed. Every other security header and the `/assets/*` cache rule are unchanged.
+- `apps/web/src/core/game/outcome.ts`, `apps/web/src/core/game/controller.ts`: new `DecisionOutcome` type and `GameSnapshot.lastDecisionOutcome`. It stays until the UI calls `dismissDecisionOutcome()` or the next decision card opens, and it is `null` after loading a save or starting a new game. New tests cover a fixed decision, a crisis decision with a negotiated layoff, and clearing.
+
 ## v5.1
 
 面向黑客松评审与公网上线的临门冲奖打磨与基础设施预置：完成 Merry Shipmas 平台 `indie-corp` 槽位与 `fetch-hired` 赛道登记、远端 Cloudflare D1 建库建表与真实 `database_id` 写入、首页前 60 秒实时在线活数据条、可选 `VITE_BLAZE_ASI1_HANDLE` 三处 ASI:One 直达入口，以及英文评委版双语 README。

@@ -1,40 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyAction, createGame, derived } from '@indiecorp/engine';
+import { applyAction } from '@indiecorp/engine';
 import type { GameState } from '@indiecorp/engine';
 import { isRequestBody } from '../api/types.ts';
 import { exportMarkdown } from '../export/markdown.ts';
 import { vaultEntries } from '../vault/vault.ts';
 import { AgentFlows, entryId } from './agentFlows.ts';
 import { CURRENT_RULES, GameController } from './controller.ts';
-import { EXTERNAL, FakeScheduler, FakeServer, IDEA, flush } from './testing.ts';
+import { EXTERNAL, FakeScheduler, FakeServer, IDEA, earlyCrunch, flush, founded } from './testing.ts';
 
 const NOW = new Date(2026, 11, 14, 9, 5);
-
-function founded(team: readonly (string | { staffId: string; role: 'growth' })[]): GameState {
-  let state = createGame(0, 'v3');
-  for (const member of team) state = applyAction(state, { type: 'hire', ...(typeof member === 'string' ? { staffId: member } : member) });
-  return state;
-}
 
 /** D1 拍板 A（两人都落选）后两人心情压到 20 以下，日终进入人事摊牌。 */
 function ultimatumDay(team: readonly (string | { staffId: string; role: 'growth' })[], moods: [number, number]): GameState {
   const state = applyAction(founded(team), { type: 'decide', option: 'A' });
   state.staff[0]!.mood = moods[0];
   state.staff[1]!.mood = moods[1];
-  return applyAction(state, { type: 'endDay' });
-}
-
-/**
- * 定价之前的现金告急：D1 反复解雇再雇外部员工，把现金花到跑道不超过 5 天，日终排定 D2 的现金告急。
- * 每次解雇心情最低的那个，留下的人心情不会被压到摊牌线。全部走引擎操作，日志合法，可以重放（决策卡、资产都要按日志重放）。
- */
-function earlyCrunch(): GameState {
-  let state = applyAction(founded(['mira', 'blaze']), { type: 'decide', option: 'A' });
-  for (let n = 0; derived(state).runwayDays! > 5; n++) {
-    const victim = state.staff.reduce((low, employee) => (employee.mood < low.mood ? employee : low)).profile.id;
-    state = applyAction(applyAction(state, { type: 'fire', staffId: victim }), { type: 'hire', staffId: `agent1qchurn${n}`, role: 'growth' });
-  }
   return applyAction(state, { type: 'endDay' });
 }
 

@@ -1,9 +1,10 @@
 # Cloudflare Pages 响应头（G3 部署时生效）。本地 Vite 开发服务器不读这个文件。
 # connect-src 里的编排服务域名在 G2 确定公网地址后收紧成那一个域名；/u.js 的脚本域名按 G1 片段核对。
+# 嵌入：frame-ancestors 只放行同源和 Merry Shipmas 的互测反馈框（app.merryshipmas.com、merryshipmas.com），其他站点一律不能把页面嵌进框里。
+# 不再发 X-Frame-Options：它只有 DENY / SAMEORIGIN，没法放行指定站点。现代浏览器以 frame-ancestors 为准，留着 DENY 只会让只认它的浏览器继续拒绝互测框。
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' https://merryshipmas.com https://*.merryshipmas.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://indiecorp-api.sin6626.me https://*.up.railway.app https://*.fly.dev https://merryshipmas.com https://*.merryshipmas.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://merryshipmas.com https://*.merryshipmas.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://indiecorp-api.sin6626.me https://*.up.railway.app https://*.fly.dev https://merryshipmas.com https://*.merryshipmas.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' https://app.merryshipmas.com https://merryshipmas.com
   X-Content-Type-Options: nosniff
-  X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
 

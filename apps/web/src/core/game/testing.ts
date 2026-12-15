@@ -1,6 +1,7 @@
 /** 只给 node --test 用的假时钟、假页面可见性和开局助手，应用代码不引用这个文件。 */
 
-import type { HireSpec, Rules, StaffId } from '@indiecorp/engine';
+import { applyAction, createGame, derived } from '@indiecorp/engine';
+import type { GameState, HireSpec, Rules, StaffId } from '@indiecorp/engine';
 import { Api } from '../api/client.ts';
 import type { EventSourceLike } from '../api/sse.ts';
 import type { RequestBody } from '../api/types.ts';
@@ -159,4 +160,24 @@ export class FakeServer {
 /** 等 fetch、Response.json 和随后的微任务都跑完。 */
 export async function flush(): Promise<void> {
   for (let i = 0; i < 3; i += 1) await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/** 按 v3 规则、种子 0 雇好团队，停在 D1 的决策卡上。 */
+export function founded(team: readonly (string | { staffId: string; role: 'growth' })[]): GameState {
+  let state = createGame(0, 'v3');
+  for (const member of team) state = applyAction(state, { type: 'hire', ...(typeof member === 'string' ? { staffId: member } : member) });
+  return state;
+}
+
+/**
+ * 定价之前的现金告急：D1 反复解雇再雇外部员工，把现金花到跑道不超过 5 天，日终排定 D2 的现金告急。
+ * 每次解雇心情最低的那个，留下的人心情不会被压到摊牌线。全部走引擎操作，日志合法，可以重放（决策卡、资产都要按日志重放）。
+ */
+export function earlyCrunch(): GameState {
+  let state = applyAction(founded(['mira', 'blaze']), { type: 'decide', option: 'A' });
+  for (let n = 0; derived(state).runwayDays! > 5; n++) {
+    const victim = state.staff.reduce((low, employee) => (employee.mood < low.mood ? employee : low)).profile.id;
+    state = applyAction(applyAction(state, { type: 'fire', staffId: victim }), { type: 'hire', staffId: `agent1qchurn${n}`, role: 'growth' });
+  }
+  return applyAction(state, { type: 'endDay' });
 }
