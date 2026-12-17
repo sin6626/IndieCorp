@@ -27,5 +27,15 @@
       }
     ]
   },
-  "option": "B"
+  "option": "B",
+  "team": [
+    {
+      "name": "Mira",
+      "role": "designer"
+    },
+    {
+      "name": "Blaze",
+      "role": "growth"
+    }
+  ]
 }

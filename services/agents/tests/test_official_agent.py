@@ -236,7 +236,7 @@ def test_personas_profiles_and_agent_wiring():
         assert persona.name in readme and persona.role in readme
         assert all(heading in readme for heading in ('## 中文', '## 日本語', '## 한국어'))
     prompt = system_prompt(PERSONAS['blaze'], 'ko')
-    assert 'Atlas the Full-stack Architect' in prompt and 'Nova the AI & Data Engineer' in prompt and prompt.endswith('Answer in Korean.')
+    assert 'Atlas' not in prompt and 'Nova' not in prompt and prompt.endswith('Answer in Korean.'), '化学反应只按在职名单写进任务文本（v4-M1）'
     assert len(CONFLICTS) == 5 and len(SYNERGIES) == 4
     isolate_if_local()
 

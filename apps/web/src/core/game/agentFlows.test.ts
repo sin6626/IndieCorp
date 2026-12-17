@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { DecisionOptionView } from '@indiecorp/engine';
 import { AgentFlows, executorOf } from './agentFlows.ts';
-import { isIdea } from '../api/types.ts';
+import { isIdea, isRequestBody } from '../api/types.ts';
 import { memoryStorage, readSave, writeSave } from './save.ts';
-import { FakeServer, IDEA, flush, newGame } from './testing.ts';
+import { EXTERNAL, FakeServer, IDEA, flush, newGame } from './testing.ts';
 
 function setup(t: test.TestContext) {
   const server = new FakeServer();
@@ -159,4 +159,37 @@ test('点子带官网信息：发给编排服务的请求只带 siteBrief，site
   assert.ok(restored?.ok);
   assert.deepEqual(restored.game.idea, idea);
   assert.equal(isIdea({ ...idea, siteBrief: 'x'.repeat(451) }), false, 'siteBrief 不超过 450 字');
+});
+
+test('每个请求都带当前在职名单（@cheenfan：只雇了 Mira 和 Blaze，发言却提到 Nova 和 Atlas）；开局前的面试名单为空；外部员工只写缩写地址', async (t) => {
+  const { server, flows, controller } = setup(t);
+  flows.interview('atlas', '你第一周做什么？');
+  flows.attach(controller);
+  await flush();
+  controller.act({ type: 'decide', option: 'A' });
+  await flush();
+  const team = (kind: string) => server.requests.find((request) => request.kind === kind)!.team;
+  assert.deepEqual(team('interview'), [], '还没开局，没有在职员工');
+  const miraBlaze = [
+    { name: 'Mira', role: 'designer' },
+    { name: 'Blaze', role: 'growth' },
+  ];
+  assert.deepEqual(team('stance'), miraBlaze);
+  assert.deepEqual(team('asset'), miraBlaze);
+  for (const { requestId, ...body } of server.requests) assert.ok(isRequestBody(body), `${body.kind} 只有契约字段`);
+
+  const external = newGame({}, 7, 'v2', ['mira', { staffId: EXTERNAL, role: 'growth' }]);
+  const externalSession = server.session();
+  const externalFlows = new AgentFlows({ session: externalSession, lang: () => 'zh', idea: IDEA });
+  t.after(() => {
+    externalFlows.dispose();
+    external.controller.dispose();
+    externalSession.dispose();
+  });
+  externalFlows.attach(external.controller);
+  await flush();
+  assert.deepEqual(server.requests.at(-1)!.team, [
+    { name: 'Mira', role: 'designer' },
+    { name: `${EXTERNAL.slice(0, 10)}…${EXTERNAL.slice(-4)}`, role: 'growth' },
+  ]);
 });

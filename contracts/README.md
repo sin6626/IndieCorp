@@ -50,7 +50,7 @@
   - 请求头 `Authorization: Bearer <INDICORP_ADMIN_TOKEN>`；令牌不对或服务没有配置令牌时返回 401 `admin_token`，该地址没有上架时返回 404 `agent_not_listed`，成功返回 `{"address": ..., "delisted": true}`。
   - 下架后人才市场立即不再返回该 Agent。已经雇了它的对局，下一次请求推送 `request.failed`（`reason=delisted`）。
   - 已下架的地址不能重新挂牌（握手第 2 步 `duplicate`）。
-- `POST /api/requests`：返回 HTTP 202 和 `{"requestId": ...}`，结果经事件流推送。公共字段：`sessionId`、`token`、`agentId`（官方 uAgent 的 id，如 `blaze`）、`kind`、`lang`（`zh`、`en`、`ja`、`ko`）、`idea`（`name` 不超过 40 个字符可空，`oneLiner` 10~200 个字符，`targetUsers` 不超过 80 个字符可空；v3 起可选 `siteBrief`，不超过 450 个字符，取 `POST /api/inspect-url` 返回的 `siteBrief`，员工据此点评玩家真实官网）。不允许多余字段。v1 的 `kind` 与专有字段：
+- `POST /api/requests`：返回 HTTP 202 和 `{"requestId": ...}`，结果经事件流推送。公共字段：`sessionId`、`token`、`agentId`（官方 uAgent 的 id，如 `blaze`）、`kind`、`lang`（`zh`、`en`、`ja`、`ko`）、`idea`（`name` 不超过 40 个字符可空，`oneLiner` 10~200 个字符，`targetUsers` 不超过 80 个字符可空；v3 起可选 `siteBrief`，不超过 450 个字符，取 `POST /api/inspect-url` 返回的 `siteBrief`，员工据此点评玩家真实官网）；v4 起可选 `team`：发请求那一刻的在职名单，最多 10 项，每项 `{"name", "role"}`，`name` 是官方员工姓名或外部员工的缩写地址（只含字母、数字和 `…`，1~40 个字符），`role` 是 9 个岗位 id 之一。带 `team` 时任务文本列出名单，点名禁止提及未雇用的官方员工，化学反应只写在职同事；不带时（v3 网页）员工不提任何同事，复盘仍可提团队变动里的人。不允许多余字段。v1 的 `kind` 与专有字段：
 
 | `kind` | 专有字段 |
 | --- | --- |

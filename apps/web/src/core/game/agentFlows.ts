@@ -21,7 +21,7 @@ import { EngineError, chemistryPairs, stageOf } from '@indiecorp/engine';
 import type { Action, CrisisId, DecisionOptionView, DecisionSource, Derived, EventId, GameState, OptionId, StaffId } from '@indiecorp/engine';
 import type { Lang } from '../../i18n/runtime.ts';
 import { wireIdea } from '../api/types.ts';
-import type { AssetType, ChatContext, Idea, RequestPayload, ResignationReasons } from '../api/types.ts';
+import type { AssetType, ChatContext, Idea, RequestPayload, ResignationReasons, TeamMember } from '../api/types.ts';
 import { decisionAt, decisionBody, pastDecisions, rejectedInARow } from './decisions.ts';
 import type { PastDecision } from './decisions.ts';
 import { PREFETCH_RESERVE, SESSION_REQUEST_LIMIT, nextFixedDay, rosterSignature, upcomingDecision } from './prefetch.ts';
@@ -111,6 +111,11 @@ export function resignationReasons(state: GameState, derived: Derived, staffId: 
     ),
     rejectedInARow: Math.min(MAX_REJECTED, rejectedInARow(state, staffId)),
   };
+}
+
+/** 请求里的在职名单（v4-M1）：员工只能提名单上的同事。外部员工和复盘摘要一样只写缩写地址。 */
+export function teamOf(state: GameState | undefined): TeamMember[] {
+  return (state?.staff ?? []).map((employee) => ({ name: promptName(employee.profile.id), role: employee.profile.role }));
 }
 
 /** 私聊和离职信都带的当前日期与 4 项指标。 */
@@ -391,7 +396,8 @@ export class AgentFlows {
   private send(store: Store, slot: Pick<AiEntry, 'id' | 'kind' | 'agentId' | 'day'>, request: RequestPayload, extra: Partial<AiEntry> = {}): void {
     const base: AiEntry = { id: slot.id, kind: slot.kind, agentId: slot.agentId, day: slot.day, status: 'pending', request, requestedAt: new Date().toISOString(), ...extra };
     store.write(base);
-    this.deps.session.send({ ...request, lang: this.deps.lang(), idea: wireIdea(this.deps.idea) }, (patch: EntryPatch) => {
+    const team = teamOf(this.controller?.getSnapshot().state);
+    this.deps.session.send({ ...request, lang: this.deps.lang(), idea: wireIdea(this.deps.idea), team }, (patch: EntryPatch) => {
       const current = store.read(slot.id);
       if (!current) return;
       store.write({ ...current, ...patch });

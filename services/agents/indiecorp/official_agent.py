@@ -107,6 +107,7 @@ def audit_task(text: str, url: str, site: SiteInspection | None, failure: str) -
             f'<live_site_audit_data>\n{payload}\n</live_site_audit_data>',
         ]
     lines.insert(3, '- Stay in character: savage but useful. At most 220 words in English, or 400 characters in Chinese, Japanese or Korean.')
+    lines.insert(4, '- This is your own audit: do not say that any other Indie Corp staff did or will do any of this work.')
     return '\n'.join(lines)
 
 

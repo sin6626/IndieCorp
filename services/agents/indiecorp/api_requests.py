@@ -24,7 +24,7 @@ from indiecorp.events import AgentRecovered, AgentText, Lang, Meta, RequestAccep
 from indiecorp.http import AppContext, client_ip, hash_ip
 from indiecorp.listings import ExternalAgent
 from indiecorp.personas import ROAST
-from indiecorp.prompts import STATUS_QUESTION, build_prompt, external_prompt
+from indiecorp.prompts import ROLE_STAFF, STATUS_QUESTION, build_prompt, external_prompt
 from indiecorp.stats import record_reply
 
 Title = Annotated[str, Field(min_length=1, max_length=80)]
@@ -73,6 +73,13 @@ class ChatTurn(Model):
     answer: Annotated[str, Field(max_length=600)]
 
 
+class TeamMember(Model):
+    """v4：当前在职的一名员工。官方员工写姓名，外部员工写缩写地址（作者填的名字不进官方 uAgent 的提示词），所以只收字母、数字和省略号。"""
+
+    name: Annotated[str, Field(min_length=1, max_length=40, pattern='^[A-Za-z0-9…]+$')]
+    role: Literal[tuple(ROLE_STAFF)]
+
+
 class Base(Model):
     sessionId: Annotated[str, Field(min_length=1, max_length=64)]
     token: Annotated[str, Field(min_length=1, max_length=200)]
@@ -80,6 +87,8 @@ class Base(Model):
     agentId: Annotated[str, Field(min_length=1, max_length=80)]
     lang: Lang
     idea: Idea
+    #: 可选（v4）：发请求那一刻的在职名单。不带（v3 网页）时按「名单未知、不提任何同事」处理
+    team: Annotated[list[TeamMember], Field(max_length=10)] | None = None
 
 
 class InterviewRequest(Base):

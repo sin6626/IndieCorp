@@ -1,5 +1,35 @@
 # Changelog
 
+## v4 · Roster-aware agent speech & iframe-safe modal UX
+
+A player (`cheenfan`) reported that with only Mira and Blaze hired, Blaze's D7 pricing stance talked about Nova and Atlas, two people who were never on the team. The cause was the persona system prompt. It named every official's chemistry partners in every request: Blaze always clashed with Atlas and Lex and always worked well with Nova, hired or not. The game never told the agents who was actually on the team.
+
+### Roster-aware agent speech (backend and frontend core)
+
+- **Every in-game request carries the real roster.** Interview, stance, chat, asset, resignation and roast requests can now send an optional `team`: the staff on payroll at that moment, at most 10 entries of `{name, role}`. External hires appear by their short `agent1q…` address and their role, as in the roast summary, so the names that external authors write never reach an official uAgent's prompt. The orchestrator only accepts letters, digits and `…` in `team` names.
+- **Prompts list the team and forbid everyone else.** The task text now names the current team (for example `"Mira" (Visual & Front-end Designer), "Blaze" (Growth Hacker)`) and explicitly forbids mentioning, quoting or assigning work to the officials who are not on it (`Atlas, Juno, Lex, Pip, Rex, Nova, Forge`). The speaker is never on its own forbidden list, so a candidate can still talk about themselves in an interview.
+- **Chemistry only between colleagues who are actually hired.** The clash and synergy lines (PRD 7.3) moved from the persona system prompt into the task text. They are computed by role from the roster, so an external data engineer counts as Blaze's synergy partner, and nobody absent is ever mentioned. The persona system prompt no longer names any colleague.
+- **Roast can still mention people who left.** The post-mortem may name anyone in the team changes, such as a sales hire fired on D15, but nobody who never joined.
+- **ASI:One direct chat and the Live URL Audit run solo.** One-on-one chats on ASI:One are outside the game. The system prompt now says so and forbids mentioning or assigning work to other Indie Corp staff. The audit task also says that the audit is Blaze's own work.
+- **Backward compatible.** `team` is optional. The `v3` web build keeps working without a 400 or 422. Without a roster, agents are told not to name any colleague. Roast still has its team changes.
+
+### Iframe-safe modal UX
+
+The UI part of this release will be added in a follow-up change.
+
+### Changes
+
+- `services/agents`:
+  - new `TeamMember` model and optional `Base.team`;
+  - `prompts.roster_rules()` writes the roster, the forbidden officials and the chemistry for present colleagues into every task, including external employees' tasks;
+  - `personas.system_prompt()` drops the hard-coded relations and gains the roster and direct-chat rules;
+  - the Live URL Audit task gains the no-colleagues rule;
+  - new `tests/test_roster.py` with 14 tests.
+- `apps/web/src/core`:
+  - `AgentFlows` sends `team` with every request, built from the current game state when the request is sent (empty before the game starts);
+  - `TeamMember` type and the `team` field are added to the exact request guard.
+- `contracts`: documents `team` in `README.md`; `request.stance.json` now carries a Mira + Blaze roster.
+
 ## v3 · Dynamic branching events & Live URL Audit
 
 Every run used to face the same 10 decision days. Rules `v4` (now the default for new games) keeps D1 positioning and D7 pricing as fixed anchors and draws the other 8 decision days from a pool of 24 event cards, so a different team or a different strategy tells a different story. Blaze also became a real tool agent: paste a website into ASI:One and it fetches the live page before it answers.

@@ -35,6 +35,11 @@ test('守卫拒绝多余字段、未知 kind、未知错误码和不合契约的
   assert.equal(isRequestBody({ ...resignation, reasons: { ...resignation.reasons, conflictWith: Array(8).fill('Atlas') } }), false, '冲突对象最多 7 个');
   assert.equal(isRequestBody({ ...stance, kind: 'toString' }), false);
   assert.equal(isRequestBody({ ...stance, lang: 'fr' }), false);
+  const team = [{ name: 'Mira', role: 'designer' }];
+  assert.ok(isRequestBody({ ...stance, team }), 'v4 带在职名单');
+  assert.equal(isRequestBody({ ...stance, team: [{ ...team[0], mood: 80 }] }), false, '名单成员不收多余字段');
+  assert.equal(isRequestBody({ ...stance, team: [{ name: 'Mira', role: 'ceo' }] }), false);
+  assert.equal(isRequestBody({ ...stance, team: Array(11).fill(team[0]) }), false, '名单最多 10 人');
   assert.equal(isErrorResponse({ error: 'teapot' }), false);
   assert.equal(isMarketResponse({ agents: [{ id: 'blaze', address: 'agent1q', official: 'yes', hireable: true }] }), false);
   const text = read('event.agent.text.json') as { data: Record<string, unknown> };

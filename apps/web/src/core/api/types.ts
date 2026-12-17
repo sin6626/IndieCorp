@@ -131,7 +131,14 @@ export type RequestPayload =
   | { kind: 'resignation'; agentId: string; state: ChatContext['state']; reasons: ResignationReasons }
   | { kind: 'offline_retry'; agentId: string };
 
-export type OutgoingRequest = RequestPayload & { lang: Lang; idea: Idea };
+/** v4：发请求那一刻的在职员工。官方员工写姓名，外部员工写缩写地址（作者填的名字不进官方 uAgent 的提示词）。 */
+export interface TeamMember {
+  name: string;
+  role: RoleId;
+}
+
+/** `team` 是可选字段：不带时编排服务按「名单未知、不提任何同事」处理（v3 网页）。 */
+export type OutgoingRequest = RequestPayload & { lang: Lang; idea: Idea; team?: TeamMember[] };
 export type RequestBody = OutgoingRequest & { sessionId: string; token: string };
 
 export interface SessionResponse {
@@ -308,7 +315,15 @@ export const isIdea = shape({ name: str, oneLiner: str, targetUsers: str, siteBr
 ) => value is Idea;
 const isMeta = shape({ messageId: str, address: str, inferenceSource: str, latencyMs: num, ackAt: nullable(str), requestedAt: str, lang: oneOf(...LANGS) });
 const isDecision = shape({ day: num, title: str, options: list(shape({ id: optionId, title: str }), 3) });
-const common = { sessionId: str, token: str, agentId: str, lang: oneOf(...LANGS), idea: isIdea };
+const common = {
+  sessionId: str,
+  token: str,
+  agentId: str,
+  lang: oneOf(...LANGS),
+  idea: isIdea,
+  // 在职名单最多 10 人，与编排服务一致
+  team: optional(list(shape({ name: str, role: oneOf(...ROLES) }, true), 10)),
+};
 
 const REQUESTS: Record<RequestKind, Check> = {
   interview: shape({ ...common, kind: oneOf('interview'), question: str }, true),
