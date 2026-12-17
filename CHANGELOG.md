@@ -15,7 +15,10 @@ A player (`cheenfan`) reported that with only Mira and Blaze hired, Blaze's D7 p
 
 ### Iframe-safe modal UX
 
-The UI part of this release will be added in a follow-up change.
+The same player also reported that the Notes button of the Merry Shipmas review page covered the interview drawer's close button. The review page shows Indie Corp in an iframe and keeps that button in the iframe's top-right corner, which is exactly where every side drawer put its close button.
+
+- **The drawer close button now sits left of the title.** One shared component draws all five drawers: the interview drawer (on the lineup and in the talent market), the employee, chat, talent market and knowledge base drawers. On wide screens the close button is now 367px from the right edge, so a floating toolbar covering the top-right 180×72px cannot hide it. It also gets a hover tooltip. Esc, a click on the backdrop and a swipe still close the drawer.
+- **Centered dialogs did not need a change.** They stay clear of the corner at the tested sizes, and each dialog that can be dismissed also has a Cancel button in its footer.
 
 ### Changes
 
@@ -29,6 +32,7 @@ The UI part of this release will be added in a follow-up change.
   - `AgentFlows` sends `team` with every request, built from the current game state when the request is sent (empty before the game starts);
   - `TeamMember` type and the `team` field are added to the exact request guard.
 - `contracts`: documents `team` in `README.md`; `request.stance.json` now carries a Mira + Blaze roster.
+- `apps/web/src/ui`: `Drawer` puts the close button before the title and gives it a `title` tooltip.
 
 ## v3 · Dynamic branching events & Live URL Audit
 

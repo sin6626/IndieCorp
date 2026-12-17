@@ -51,9 +51,10 @@ export function Drawer({ trigger, title, description, closeLabel, children, ...r
           >
             {!wide && <div aria-hidden className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-paper-3" />}
             <BaseDrawer.Content className="flex flex-col gap-4">
-              <div className="grid grid-cols-[1fr_auto] items-start gap-x-4 gap-y-1">
+              {/* 关闭钮放标题左边：右侧抽屉贴着视口右上角，嵌入评审页时那里会被宿主的悬浮工具条盖住。 */}
+              <div className="grid grid-cols-[auto_1fr] items-start gap-x-2 gap-y-1">
+                <BaseDrawer.Close render={<IconButton icon={X} label={closeLabel} title={closeLabel} className="-mt-1 -ml-2" />} />
                 <BaseDrawer.Title className="text-title font-semibold text-ink-1">{title}</BaseDrawer.Title>
-                <BaseDrawer.Close render={<IconButton icon={X} label={closeLabel} className="-mt-1 -mr-2" />} />
                 {description && (
                   <BaseDrawer.Description className="col-span-2 text-body text-ink-2">{description}</BaseDrawer.Description>
                 )}
