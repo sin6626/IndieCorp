@@ -10,6 +10,8 @@ export const ko = {
   home: {
     title: '30일 안에 아이디어 하나를 흑자 회사로',
     subtitle: 'Fetch.ai에서 실제로 동작하는 AI 직원을 고용하고, 토론을 듣고 결정하며, 흑자를 유지한 채 MRR을 $10K 너머로 끌어올리세요.',
+    playNow: '{product}로 바로 플레이',
+    ownJump: '내 아이디어로 시작하기',
     resumeTitle: '끝나지 않은 게임이 있습니다',
     resumeMeta: '{product} · {day}/30일차',
     endedTitle: '지난 게임이 끝났습니다',

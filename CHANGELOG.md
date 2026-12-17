@@ -1,5 +1,18 @@
 # Changelog
 
+## v5 · One-click "Play first" landing
+
+Merry Shipmas tester `@cheyenne` found that the presets and `/play` got them into a run fast. The landing page, though, led with the custom-company form, so the real play entry was easy to miss before filling in fields. They suggested a clear "Play first" button above the form, with custom setup after it.
+
+- **One-click play in the hero.** A primary **Play now with RelayPost** button now sits under the subtitle, above the presets and the form. It starts the same run as the RelayPost preset row: a fresh session, then straight to `/play` to pick the founding team. The button stays above the fold at 1440×900, at 390×844 and in the ~900×700 Merry Shipmas iframe, in all four languages.
+- **Custom setup second.** A **Bring your own idea** button beside it scrolls smoothly to the custom form (it jumps when the system asks for reduced motion), keeps the heading clear of the sticky top bar, and focuses the site import field. The presets, the custom form and the live site Inspect are unchanged. "Chat with Blaze on ASI:One" stays on the live-stats line below the buttons.
+- **One primary action at a time.** When there is a saved game to continue or an ending to view, the hero button switches to the secondary style, so **Continue** or **View ending** stays the only primary button. The style is chosen from the save on first render, so nothing shifts when the page loads.
+
+### Changes
+
+- `apps/web/src/screens/home/HomeScreen.tsx`: the hero button row; one helper builds preset ideas for both the hero button and the preset list; `scroll-mt` on the custom form section.
+- `apps/web/src/i18n/ui`: new `home.playNow` and `home.ownJump` strings in English, Chinese, Japanese and Korean.
+
 ## v4 · Roster-aware agent speech & iframe-safe modal UX
 
 A player (`cheenfan`) reported that with only Mira and Blaze hired, Blaze's D7 pricing stance talked about Nova and Atlas, two people who were never on the team. The cause was the persona system prompt. It named every official's chemistry partners in every request: Blaze always clashed with Atlas and Lex and always worked well with Nova, hired or not. The game never told the agents who was actually on the team.

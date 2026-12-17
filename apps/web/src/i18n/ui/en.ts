@@ -8,6 +8,8 @@ export const en = {
   home: {
     title: 'Grow one idea into a profitable company in 30 days',
     subtitle: 'Hire AI employees that run as real Fetch.ai uAgents. Hear them argue, make the call, and push MRR past $10K while staying in the black.',
+    playNow: 'Play now with {product}',
+    ownJump: 'Bring your own idea',
     resumeTitle: 'Unfinished game',
     resumeMeta: '{product} · Day {day} of 30',
     endedTitle: 'Last game is over',

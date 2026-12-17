@@ -1,5 +1,6 @@
-import { ArrowRight, Trophy, TriangleAlert } from 'lucide-react';
-import { Fragment, useEffect, useState, type FormEvent } from 'react';
+import { ArrowDown, ArrowRight, Play, Trophy, TriangleAlert } from 'lucide-react';
+import { useReducedMotion } from 'motion/react';
+import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { productName, useI18n, usePlay, usePlays, useRuntime } from '../../app/runtime.tsx';
 import type { SavedGame } from '../../app/runtime.tsx';
@@ -13,6 +14,8 @@ import { SiteImport } from './SiteImport.tsx';
 import type { SiteContext } from './SiteImport.tsx';
 
 const PRESETS = ['relayPost', 'vetBuddy', 'beanPass', 'locaQuest'] as const;
+/** 首屏「先玩再说」按钮用的预设，和点预设列表第一行走同一条开局路径。 */
+const FEATURED = PRESETS[0];
 /** PRD 4.1：一句话描述去掉首尾空白后 10~200 个字符。 */
 const PITCH = { min: 10, max: 200 };
 const NAME_MAX = 40;
@@ -52,6 +55,19 @@ export function HomeScreen() {
     plays.newGame(idea);
     navigate('/play');
   };
+  const presetIdea = (preset: (typeof PRESETS)[number]): Idea => ({
+    name: t(`content.presets.${preset}.name`),
+    oneLiner: t(`content.presets.${preset}.oneLiner`),
+    targetUsers: t(`content.presets.${preset}.targetUsers`),
+  });
+  const featured = presetIdea(FEATURED);
+  // 「写自己的点子」：平滑滚到表单区并把焦点放进第一个输入框；减少动态效果时直接跳过去。
+  const own = useRef<HTMLElement>(null);
+  const reduced = useReducedMotion();
+  const toOwn = () => {
+    own.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    own.current?.querySelector('input')?.focus({ preventScroll: true });
+  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!pitchValid) return;
@@ -80,6 +96,17 @@ export function HomeScreen() {
         <header className="flex max-w-180 flex-col gap-3">
           <h1 className="text-display-sm font-medium break-keep wrap-break-word text-ink-1 sm:text-display">{t('ui.home.title')}</h1>
           <p className="text-body text-ink-2 sm:text-emph sm:font-normal">{t('ui.home.subtitle')}</p>
+          {/* 首屏一键开玩（Merry Shipmas 试玩反馈）：有存档时「继续上局」是主按钮，这里退成次按钮，同屏只留一个主操作。 */}
+          <div className="mt-1 flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Button variant={saved?.ok ? 'secondary' : 'primary'} onClick={() => begin(featured)} className="sm:min-w-56">
+              <Play aria-hidden />
+              {t('ui.home.playNow', { product: featured.name })}
+            </Button>
+            <Button variant="ghost" onClick={toOwn}>
+              {t('ui.home.ownJump')}
+              <ArrowDown aria-hidden />
+            </Button>
+          </div>
           <LiveLine />
         </header>
 
@@ -106,11 +133,7 @@ export function HomeScreen() {
             </div>
             <ul className="-mx-3 flex flex-col divide-y divide-rule border-y border-rule">
               {PRESETS.map((preset) => {
-                const idea = {
-                  name: t(`content.presets.${preset}.name`),
-                  oneLiner: t(`content.presets.${preset}.oneLiner`),
-                  targetUsers: t(`content.presets.${preset}.targetUsers`),
-                };
+                const idea = presetIdea(preset);
                 return (
                   <li key={preset}>
                     <button
@@ -130,7 +153,8 @@ export function HomeScreen() {
             </ul>
           </section>
 
-          <section aria-labelledby="own-title" className="flex flex-col gap-3">
+          {/* scroll-mt 让出吸顶顶栏的高度，滚过来时标题不被盖住。 */}
+          <section ref={own} aria-labelledby="own-title" className="flex scroll-mt-16 flex-col gap-3 sm:scroll-mt-20">
             <h2 id="own-title" className="text-title font-semibold text-ink-1">
               {t('ui.home.own')}
             </h2>

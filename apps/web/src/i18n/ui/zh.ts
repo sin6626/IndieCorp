@@ -11,6 +11,8 @@ export const zh = {
     // \u200B 是中日文标题的换行点：标题用 keep-all，只在空格、标点和这里断行，不把「点子」拆开。
     title: '30 天，把一个点子\u200B做成盈利的公司',
     subtitle: '雇用真实运行在 Fetch.ai 上的 AI 员工，听他们争论，由你拍板，在盈利的同时把 MRR 推过 $10K。',
+    playNow: '用 {product} 一键开玩',
+    ownJump: '写下自己的点子',
     resumeTitle: '有一局还没打完',
     resumeMeta: '{product} · 第 {day}/30 天',
     endedTitle: '上局已结束',

@@ -10,6 +10,8 @@ export const ja = {
   home: {
     title: '30 日で、ひとつの\u200Bアイデアを\u200B黒字の会社に',
     subtitle: 'Fetch.ai 上で実際に動く AI 社員を雇い、議論を聞いて決断し、黒字を保ったまま MRR を $10K の先へ押し上げましょう。',
+    playNow: '{product} ですぐに遊ぶ',
+    ownJump: '自分のアイデアで遊ぶ',
     resumeTitle: '途中のゲームがあります',
     resumeMeta: '{product} · {day}/30 日目',
     endedTitle: '前回のゲームは終了しました',
