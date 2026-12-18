@@ -88,6 +88,27 @@ ASSET_FORMATS = {
 }
 
 
+def _stance_rules(request: Any, chosen: Any) -> list[str]:
+    """支持哪个选项、反驳谁（v6-M1）。`against` 和网页工位标签「For X · Against Y」同源：反驳对象就是 Y，
+    没人主张的选项不当主要靶子；没有其他倡议者或旧版请求不带时，沿用「至少点名反对一个选项」。
+    """
+    if not request.against:
+        return [f'Clearly support option {chosen.id} ("{chosen.title}") and name at least one other option you oppose.']
+    titles = {option.id: option.title for option in request.decision.options}
+    named = [f'option {rival.option} ("{titles[rival.option]}"), argued by "{rival.name}"' for rival in request.against]
+    rules = [f'Clearly support option {chosen.id} ("{chosen.title}").']
+    if len(named) == 1:
+        option = request.against[0].option
+        rules.append(f'Your direct rival is {named[0]}: rebut option {option} specifically and name its weaknesses.')
+    else:
+        rules.append(f'Your direct rivals are {", and ".join(named)}: rebut each of them specifically.')
+    argued = {chosen.id, *(rival.option for rival in request.against)}
+    for option in request.decision.options:
+        if option.id not in argued:
+            rules.append(f'Do not turn your main attack on option {option.id} ("{option.title}"): nobody on the team argues for it.')
+    return rules
+
+
 def build_prompt(request: Any) -> str:
     """`request` 是 api_requests 里按 kind 区分的请求体模型。"""
     lang = request.lang
@@ -100,7 +121,7 @@ def build_prompt(request: Any) -> str:
             request,
             [
                 f'Use {length(lang, 150, 80)}.',
-                f'Clearly support option {chosen.id} ("{chosen.title}") and name at least one other option you oppose.',
+                *_stance_rules(request, chosen),
                 'Quote at least one concrete detail of the idea: its product name, one-liner or target users.',
                 'Give one concrete action the team can take.',
                 'Stay true to your personality.',

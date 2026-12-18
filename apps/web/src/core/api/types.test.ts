@@ -40,6 +40,12 @@ test('守卫拒绝多余字段、未知 kind、未知错误码和不合契约的
   assert.equal(isRequestBody({ ...stance, team: [{ ...team[0], mood: 80 }] }), false, '名单成员不收多余字段');
   assert.equal(isRequestBody({ ...stance, team: [{ name: 'Mira', role: 'ceo' }] }), false);
   assert.equal(isRequestBody({ ...stance, team: Array(11).fill(team[0]) }), false, '名单最多 10 人');
+  const rival = { option: 'A', name: 'Mira' };
+  assert.ok(isRequestBody({ ...stance, against: [rival] }), 'v6 立场带反驳对象');
+  assert.equal(isRequestBody({ ...stance, against: [{ ...rival, conflict: true }] }), false, '反驳对象不收多余字段');
+  assert.equal(isRequestBody({ ...stance, against: [{ ...rival, option: 'D' }] }), false);
+  assert.equal(isRequestBody({ ...stance, against: [rival, rival, rival] }), false, '最多 2 个反驳对象');
+  assert.equal(isRequestBody({ ...(read('request.chat.json') as Record<string, unknown>), against: [rival] }), false, '只有立场请求带 against');
   assert.equal(isErrorResponse({ error: 'teapot' }), false);
   assert.equal(isMarketResponse({ agents: [{ id: 'blaze', address: 'agent1q', official: 'yes', hireable: true }] }), false);
   const text = read('event.agent.text.json') as { data: Record<string, unknown> };

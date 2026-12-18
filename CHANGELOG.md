@@ -1,5 +1,41 @@
 # Changelog
 
+## v6 · Stance-label alignment & transparent metric formulas
+
+Merry Shipmas tester `@ph506988859` played RelayPost with Mira and Blaze and reported: "On D4, Blaze's message argued against option C, but the desk label said 'supports B, opposes A' — the label didn't match the text." The desk label's *Against* side comes from the other speakers on the same decision card. The stance request never carried them, though. The prompt only asked the agent to "name at least one other option you oppose", so Blaze attacked C, which nobody on the team argued for.
+
+### Stance-label alignment (backend and frontend core)
+
+- **One source for the label and the stance.** A new core helper, `rivalsOf()`, lists the other speakers on a decision card and the options they argue for. The studio's `For X · Against Y` label and the stance request are both built from it, for stances sent on the day and for prefetched stances.
+- **Stances name their rival.** Stance requests now carry an optional `against` field: at most 2 entries of `{option, name}`, using the same names as `team`. The prompt says which option to back and which one to rebut. On the reported D4 card that is: *support B; your direct rival is option A, argued by "Mira": rebut option A specifically*. It also tells the agent not to aim its main attack at option C, which nobody on the team argues for.
+- **Strict validation.** The orchestrator accepts only options that are on the decision card, differ from the speaker's own option and appear once. Names follow the `team` rule (letters, digits and `…`). Anything else is a 400 `bad_request`.
+- **Backward compatible.** Older web builds that omit `against`, or send an empty list, get the earlier wording and still receive a 202.
+
+### Transparent metric formulas
+
+The UI part of this release will be added in a follow-up change.
+
+### Deploy order
+
+`against` is a new request field. Deploy the VPS orchestrator first and Cloudflare Pages second: an older orchestrator rejects the extra field with a 400.
+
+### Changes
+
+- `services/agents`:
+  - new `Rival` model and optional `StanceRequest.against` with validation;
+  - the shared `StaffName` type now also covers `TeamMember.name`;
+  - `prompts._stance_rules()` writes the rival and unargued-option rules;
+  - new `tests/test_stance_rivals.py` with 11 tests.
+- `apps/web/src/core`:
+  - `rivalsOf()` in `game/decisions.ts`;
+  - `studio.ts` builds the label from it;
+  - `agentFlows.stanceRequest()` builds every stance request, direct and prefetched, from it;
+  - the `StanceRival` type and the exact request guard gain `against`;
+  - new tests in `prefetch.test.ts` and `types.test.ts`.
+- `contracts`:
+  - `README.md` documents `against`;
+  - `request.stance.json` now carries Blaze's rival, Mira on option A.
+
 ## v5 · One-click "Play first" landing
 
 Merry Shipmas tester `@cheyenne` found that the presets and `/play` got them into a run fast. The landing page, though, led with the custom-company form, so the real play entry was easy to miss before filling in fields. They suggested a clear "Play first" button above the form, with custom setup after it.

@@ -73,11 +73,22 @@ class ChatTurn(Model):
     answer: Annotated[str, Field(max_length=600)]
 
 
-class TeamMember(Model):
-    """v4：当前在职的一名员工。官方员工写姓名，外部员工写缩写地址（作者填的名字不进官方 uAgent 的提示词），所以只收字母、数字和省略号。"""
+#: 写进任务说明的员工名：官方员工写姓名，外部员工写缩写地址（作者填的名字不进官方 uAgent 的提示词），所以只收字母、数字和省略号。
+StaffName = Annotated[str, Field(min_length=1, max_length=40, pattern='^[A-Za-z0-9…]+$')]
 
-    name: Annotated[str, Field(min_length=1, max_length=40, pattern='^[A-Za-z0-9…]+$')]
+
+class TeamMember(Model):
+    """v4：当前在职的一名员工。"""
+
+    name: StaffName
     role: Literal[tuple(ROLE_STAFF)]
+
+
+class Rival(Model):
+    """v6：同一张决策卡上另一位倡议者和他主张的选项，与工位标签「For X · Against Y」里的 Y 同源。"""
+
+    option: OptionId
+    name: StaffName
 
 
 class Base(Model):
@@ -100,11 +111,17 @@ class StanceRequest(Base):
     kind: Literal['stance']
     decision: Decision
     option: OptionId
+    #: 可选（v6）：其他倡议者主张的选项，立场要直接反驳它们。不带（旧版网页）时由员工自己挑一个反对的选项
+    against: Annotated[list[Rival], Field(max_length=2)] | None = None
 
     @model_validator(mode='after')
     def option_exists(self):
-        if self.option not in {option.id for option in self.decision.options}:
+        ids = {option.id for option in self.decision.options}
+        if self.option not in ids:
             raise ValueError('option 不在决策选项里')
+        rivals = [rival.option for rival in self.against or []]
+        if len(set(rivals)) != len(rivals) or not set(rivals) <= ids - {self.option}:
+            raise ValueError('against 只能是决策卡上其他各不相同的选项')
         return self
 
 

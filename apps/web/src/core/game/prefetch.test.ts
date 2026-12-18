@@ -259,3 +259,31 @@ test('v4 预取作废：到 D4 时现金跌破门槛，真实抽到的事件与�
     assert.equal(entry(entryId.stance(4, option.id))?.status, 'pending', '预取的旧回复不写进决策卡');
   }
 });
+
+test('立场的反驳对象与工位标签同源（@ph506988859：D4 Blaze 的发言反驳 C，工位却写「支持 B · 反对 A」）：直接发的和复用的预取都一样', async (t) => {
+  const { server, controller, stances, untilDecision, closeD1 } = setup(t, ['mira', 'blaze'], 'v4');
+  type Stand = [string, string[]];
+  const labels = () =>
+    Object.fromEntries(
+      controller.getSnapshot().studio.seats.flatMap((seat): [string, Stand][] => (seat.staffId && seat.argument ? [[seat.staffId, [seat.argument.option, seat.argument.against.map((rival) => rival.option)]]] : [])),
+    );
+  const sent = (day: number) =>
+    Object.fromEntries(stances(day).flatMap((request): [string, Stand][] => (request.kind === 'stance' ? [[request.agentId, [request.option, (request.against ?? []).map((rival) => rival.option)]]] : [])));
+  await flush();
+  assert.deepEqual(sent(1), { mira: ['A', ['B']], blaze: ['B', ['A']] }, 'C 没人主张，谁的反驳对象里都没有它');
+  assert.deepEqual(sent(1), labels());
+  assert.deepEqual(
+    stances(1).flatMap((request) => (request.kind === 'stance' ? (request.against ?? []) : [])),
+    [
+      { option: 'B', name: 'Blaze' },
+      { option: 'A', name: 'Mira' },
+    ],
+  );
+
+  await closeD1();
+  untilDecision();
+  await flush();
+  assert.equal(controller.getSnapshot().decision?.day, 4);
+  assert.equal(stances(4).length, 2, 'D4 用的是预取的立场请求');
+  assert.deepEqual(sent(4), labels(), 'D4 预取的立场同样与工位标签一致');
+});

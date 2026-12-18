@@ -124,12 +124,18 @@ export interface ResignationReasons {
 /** 各类请求的专有字段，条目里存这一份，重试时按当前语言原样重发。 */
 export type RequestPayload =
   | { kind: 'interview'; agentId: string; question: string }
-  | { kind: 'stance'; agentId: string; decision: DecisionBody; option: OptionId }
+  | { kind: 'stance'; agentId: string; decision: DecisionBody; option: OptionId; against?: StanceRival[] }
   | { kind: 'asset'; agentId: string; assetType: AssetType; decision?: DecisionBody; choice?: OptionId; newUserPrice?: number }
   | ({ kind: 'chat'; agentId: string; question: string } & ChatContext)
   | { kind: 'roast'; agentId: 'roast'; summary: RoastSummary }
   | { kind: 'resignation'; agentId: string; state: ChatContext['state']; reasons: ResignationReasons }
   | { kind: 'offline_retry'; agentId: string };
+
+/** v6：同一张决策卡上另一位倡议者主张的选项，与工位标签「Against Y」同源。`name` 的写法同 `TeamMember`。 */
+export interface StanceRival {
+  option: OptionId;
+  name: string;
+}
 
 /** v4：发请求那一刻的在职员工。官方员工写姓名，外部员工写缩写地址（作者填的名字不进官方 uAgent 的提示词）。 */
 export interface TeamMember {
@@ -327,7 +333,7 @@ const common = {
 
 const REQUESTS: Record<RequestKind, Check> = {
   interview: shape({ ...common, kind: oneOf('interview'), question: str }, true),
-  stance: shape({ ...common, kind: oneOf('stance'), decision: isDecision, option: optionId }, true),
+  stance: shape({ ...common, kind: oneOf('stance'), decision: isDecision, option: optionId, against: optional(list(shape({ option: optionId, name: str }, true), 2)) }, true),
   asset: shape(
     { ...common, kind: oneOf('asset'), assetType: oneOf(...ASSET_TYPES), decision: optional(isDecision), choice: optional(optionId), newUserPrice: optional(num) },
     true,

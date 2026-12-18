@@ -17,6 +17,7 @@
 
 import { MOOD, STAFFING, chemistryPairs } from '@indiecorp/engine';
 import type { ChemistryPair, CrisisId, DailySnapshot, DecisionView, Derived, GameState, LogEntry, OptionId, StaffId } from '@indiecorp/engine';
+import { rivalsOf } from './decisions.ts';
 import type { AiEntry } from './save.ts';
 
 export const SEAT_COUNT = 8;
@@ -30,7 +31,7 @@ export type StudioState = 'working' | 'thinking' | 'arguing' | 'alarm' | 'leavin
 export interface Argument {
   /** 自己支持的选项 */
   option: OptionId;
-  /** 同一张决策卡上的其他倡议者；`conflict` 为冲突组合（PRD 7.3），演出更强烈 */
+  /** 同一张决策卡上的其他倡议者（`rivalsOf`，与立场请求的 `against` 同源）；`conflict` 为冲突组合（PRD 7.3），演出更强烈 */
   against: { staffId: StaffId; option: OptionId; conflict: boolean }[];
 }
 
@@ -143,7 +144,8 @@ export function studioView(input: StudioInput): StudioView {
   const chemistry = chemistryPairs(state);
   const conflict = (a: StaffId, b: StaffId) => chemistry.some((pair) => pair.kind === 'conflict' && ((pair.a === a && pair.b === b) || (pair.a === b && pair.b === a)));
 
-  const speakers = (decision?.options ?? []).flatMap((option) => (option.speaker === null ? [] : [{ staffId: option.speaker, option: option.id }]));
+  const options = decision?.options ?? [];
+  const speakers = options.flatMap((option) => (option.speaker === null ? [] : [{ staffId: option.speaker, option: option.id }]));
   const debates = speakers.flatMap((a, index) => speakers.slice(index + 1).map((b) => ({ a: a.staffId, b: b.staffId, conflict: conflict(a.staffId, b.staffId) })));
 
   const seatOf = (index: number): Seat => {
@@ -159,9 +161,7 @@ export function studioView(input: StudioInput): StudioView {
     const pending = texts.filter((entry) => entry.agentId === id && entry.status === 'pending' && entry.requestedAt).map((entry) => entry.requestedAt!);
     const waitingSince = pending.length ? pending.reduce((a, b) => (a < b ? a : b)) : null;
     const own = speakers.find((speaker) => speaker.staffId === id);
-    const argument = own
-      ? { option: own.option, against: speakers.filter((other) => other.staffId !== id).map((other) => ({ ...other, conflict: conflict(id, other.staffId) })) }
-      : null;
+    const argument = own ? { option: own.option, against: rivalsOf(options, id).map((other) => ({ ...other, conflict: conflict(id, other.staffId) })) } : null;
     const joined = joinedAt.get(id) ?? -1;
     const low = employee.mood < MOOD.warningBelow;
     // 按优先级取第一个成立的状态（见文件头）；开局 2 人不算入职。

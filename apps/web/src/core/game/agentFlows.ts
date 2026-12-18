@@ -21,8 +21,8 @@ import { EngineError, chemistryPairs, stageOf } from '@indiecorp/engine';
 import type { Action, CrisisId, DecisionOptionView, DecisionSource, Derived, EventId, GameState, OptionId, StaffId } from '@indiecorp/engine';
 import type { Lang } from '../../i18n/runtime.ts';
 import { wireIdea } from '../api/types.ts';
-import type { AssetType, ChatContext, Idea, RequestPayload, ResignationReasons, TeamMember } from '../api/types.ts';
-import { decisionAt, decisionBody, pastDecisions, rejectedInARow } from './decisions.ts';
+import type { AssetType, ChatContext, DecisionBody, Idea, RequestPayload, ResignationReasons, TeamMember } from '../api/types.ts';
+import { decisionAt, decisionBody, pastDecisions, rejectedInARow, rivalsOf } from './decisions.ts';
 import type { PastDecision } from './decisions.ts';
 import { PREFETCH_RESERVE, SESSION_REQUEST_LIMIT, nextFixedDay, rosterSignature, upcomingDecision } from './prefetch.ts';
 import { promptName, roastSummary } from './roast.ts';
@@ -111,6 +111,12 @@ export function resignationReasons(state: GameState, derived: Derived, staffId: 
     ),
     rejectedInARow: Math.min(MAX_REJECTED, rejectedInARow(state, staffId)),
   };
+}
+
+/** 立场请求：`against` 与工位标签「For X · Against Y」都取自 `rivalsOf`（v6-M1），员工反驳的就是工位上写的选项。 */
+export function stanceRequest(options: readonly DecisionOptionView[], option: OptionId, speaker: StaffId, decision: DecisionBody): RequestPayload {
+  const against = rivalsOf(options, speaker).map((rival) => ({ option: rival.option, name: promptName(rival.staffId) }));
+  return { kind: 'stance', agentId: speaker, decision, option, against };
 }
 
 /** 请求里的在职名单（v4-M1）：员工只能提名单上的同事。外部员工和复盘摘要一样只写缩写地址。 */
@@ -295,7 +301,7 @@ export class AgentFlows {
       for (const option of decision.options) {
         const id = entryId.stance(decision.day, option.id);
         if (option.speaker === null || has(id)) continue;
-        this.send(this.gameStore(), { id, kind: 'stance', agentId: option.speaker, day: decision.day }, { kind: 'stance', agentId: option.speaker, decision: body, option: option.id });
+        this.send(this.gameStore(), { id, kind: 'stance', agentId: option.speaker, day: decision.day }, stanceRequest(decision.options, option.id, option.speaker, body));
       }
       // 当天才失联的人不查：决策位上有「重试一次」。
       for (const employee of state.staff) {
@@ -343,7 +349,7 @@ export class AgentFlows {
         },
       };
       prefetch.slots.set(option.id, slot);
-      this.send(store, { id: entryId.stance(day, option.id), kind: 'stance', agentId: speaker, day }, { kind: 'stance', agentId: speaker, decision: body, option: option.id });
+      this.send(store, { id: entryId.stance(day, option.id), kind: 'stance', agentId: speaker, day }, stanceRequest(view.options, option.id, speaker, body));
     }
   }
 

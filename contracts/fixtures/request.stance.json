@@ -37,5 +37,11 @@
       "name": "Blaze",
       "role": "growth"
     }
+  ],
+  "against": [
+    {
+      "option": "A",
+      "name": "Mira"
+    }
   ]
 }

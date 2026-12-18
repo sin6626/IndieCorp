@@ -3,7 +3,7 @@
  */
 
 import { currentDecision, replay } from '@indiecorp/engine';
-import type { DecisionView, GameState, OptionId, StaffId } from '@indiecorp/engine';
+import type { DecisionOptionView, DecisionView, GameState, OptionId, StaffId } from '@indiecorp/engine';
 import { translate } from '../../i18n/runtime.ts';
 import type { Lang, MessageKey } from '../../i18n/runtime.ts';
 import type { DecisionBody } from '../api/types.ts';
@@ -16,6 +16,14 @@ export function decisionBody(view: DecisionView, lang: Lang): DecisionBody {
     title: translate(lang, `${base}.title` as MessageKey),
     options: view.options.map((option) => ({ id: option.id, title: translate(lang, `${base}.${option.id}` as MessageKey) })),
   };
+}
+
+/**
+ * 同一张决策卡上其他倡议者和他们主张的选项（v6-M1）。工位标签「For X · Against Y」的 Y 和发给倡议者的立场请求里的
+ * `against` 都只从这里取，保证员工嘴上反驳的正是工位上写的那个选项。
+ */
+export function rivalsOf(options: readonly DecisionOptionView[], staffId: StaffId): { staffId: StaffId; option: OptionId }[] {
+  return options.flatMap((option) => (option.speaker === null || option.speaker === staffId ? [] : [{ staffId: option.speaker, option: option.id }]));
 }
 
 export interface PastDecision {

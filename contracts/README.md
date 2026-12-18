@@ -55,7 +55,7 @@
 | `kind` | 专有字段 |
 | --- | --- |
 | `interview` | `question`：1~100 个字符 |
-| `stance` | `decision`（`day`、`title`、`options`：1~3 个 `{id, title}`）、`option`：倡议者被分配的选项 `A`、`B` 或 `C` |
+| `stance` | `decision`（`day`、`title`、`options`：1~3 个 `{id, title}`）、`option`：倡议者被分配的选项 `A`、`B` 或 `C`；v6 起可选 `against`：同一张决策卡上其他倡议者主张的选项，最多 2 项 `{"option", "name"}`，与工位标签「For X · Against Y」的 Y 同源。`option` 必须在决策卡上、不同于自己的 `option` 且互不重复，`name` 的写法同 `team`。带 `against` 时立场任务点名反驳这些选项，没人主张的选项不当主要靶子；不带或为空时沿用「至少点名反对一个其他选项」 |
 | `asset` | `assetType`：`positioning`、`launch_post`、`pricing`、`objection_reply`、`landing_hero`、`competitor_counter`；`decision`、`choice` 可选；`newUserPrice`：大于 0，`pricing` 在定价之后必带（D2~D6 的现金告急发生在定价之前，不带） |
 | `chat` | `question`：1~200 个字符；`state`（`day`、`cash`、`mrr`、`nps`、`morale`）；`recentDecisions`：最多 3 条 `{day, title, choice}`；`history`：最多 3 轮 `{question, answer}` |
 | `resignation` | 人事摊牌的离职信（v3）。`state`（同 `chat`）；`reasons`：`mood`（0~100）、`runwayDays`（不小于 0，盈利时为 `null`）、`conflictWith`（最多 7 个冲突对象：官方员工姓名或外部员工缩写地址，每个 1~40 个字符）、`rejectedInARow`（连续被否决的次数，0~10）。官方员工（复盘官除外）和外部员工都可以收 |
