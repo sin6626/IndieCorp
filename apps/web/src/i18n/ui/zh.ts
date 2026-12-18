@@ -122,6 +122,32 @@ export const zh = {
     layoffPicked: '协商裁员：{name}',
     branch: { role: '{name} 专属事件', roleTag: '角色分支', state: '经营态势分支', stateTag: '指标触发' },
   },
+  formulas: {
+    button: '公式',
+    title: '数字怎么算',
+    gain: {
+      term: '收益 ×',
+      formula: '倡议者该方向能力 ÷ 7，限 0.50 到 1.30',
+      note: '无人支持 ×0.60。只放大正向效果，现金花费、心情和负面效果按原值。',
+    },
+    growth: {
+      term: '付费用户与 MRR',
+      formula: '每天 MRR + 新增 × 新客单价 − 流失 × 平均单价',
+      note: 'D7 定价时候补名单转化一部分。新增看团队增长力（随心情）、口碑、价格、阶段和决策加成，±15% 波动；口碑低于 55 流失加快。',
+    },
+    cash: {
+      term: '日现金',
+      formula: 'MRR ÷ 30 − 日支出（在岗日费率 + 基础开销 $20）',
+      note: '年付预收的部分不计入。MRR ≥ 日支出 × 30 即盈利，也就是盈亏线。',
+    },
+    ending: {
+      term: 'D30 结局',
+      formula: '盈利且 MRR ≥ $3,000 为 B，≥ $10,000 为 A',
+      note: 'S 还要 MRR ≥ $13,000、口碑 ≥ 55、在岗员工至少 6 人。',
+      formulaV1: '盈利且 MRR ≥ $10,000 为 A',
+      noteV1: '其余撑到 D30 的为「存活未达标」。',
+    },
+  },
   outcome: {
     decided: '已拍板 {option} · {title}',
     generating: '正在生成资产…',

@@ -13,7 +13,15 @@ Merry Shipmas tester `@ph506988859` played RelayPost with Mira and Blaze and rep
 
 ### Transparent metric formulas
 
-The UI part of this release will be added in a follow-up change.
+The same tester also wrote: "I couldn't tell how the revenue multipliers and MRR/user growth were calculated, so I couldn't judge why choosing B produced that result." The game showed `gain ×1.14` and the MRR curve but never said where those numbers came from.
+
+- **A Formulas button above the decision card and on the ledger.** On a decision day it sits at the right end of the **Today** heading, directly above the card; the ledger heading has the same button, so players can also check the rules while reviewing the curves on any other day. It opens one short popover with four entries, each a formula and a line of notes, written from the engine's actual rules:
+  - **Gain ×**: the advocate's skill in the option's direction ÷ 7, kept within 0.50 to 1.30, or ×0.60 with no supporter. Only positive effects grow; cash costs, mood and setbacks stay as listed.
+  - **Paid users and MRR**: each day MRR adds new users × new-user price and loses churned users × average price. D7 pricing converts part of the waitlist. Sign-ups follow team growth (mood helps), reputation, price, stage and decisions, with ±15% noise, and churn rises while reputation is under 55.
+  - **Daily cash**: MRR ÷ 30 − daily burn (daily rates of staff on duty + $20 base overhead), leaving out prepaid annual revenue. MRR ≥ daily burn × 30 counts as profitable; that is the break-even line on the MRR chart.
+  - **D30 ending**: profitable with MRR ≥ $3,000 is B and ≥ $10,000 is A; S also needs MRR ≥ $13,000, reputation ≥ 55 and 6 staff on duty. Older saves on the original rules show their own A-or-survived grading instead.
+- **Nothing moves.** Both headings are fixed 40px rows with free space on the right, and the button is 24px tall with an invisible 40px touch target, so the decision card, its options and stance areas, the confirm bar, the ledger and the studio keep their exact positions. The card's own title row was the other candidate, but giving up the button's width there made several event titles wrap onto a second line in some languages and screen widths, which pushed the options down. Opening the popover shifts nothing. Enter opens it; Esc closes it and returns focus to the button without touching the selected option.
+- **Clear of the iframe toolbar.** The popover opens down and to the left of the button and never comes within 80px of the top of the viewport, so it stays out of the Notes toolbar in the top-right corner of the Merry Shipmas review page. It fits in the viewport without inner scrolling at 1440×900, 1100×720 and 390×844 in all four languages.
 
 ### Deploy order
 
@@ -35,6 +43,9 @@ The UI part of this release will be added in a follow-up change.
 - `contracts`:
   - `README.md` documents `against`;
   - `request.stance.json` now carries Blaze's rival, Mira on option A.
+- `apps/web/src/screens/play`: new `Formulas` popover, placed in the `TodayPanel` heading (while a decision card is shown) and the `LedgerPanel` heading.
+- `apps/web/src/ui`: `Popover` accepts optional `align`, `collisionPadding` and `collisionAvoidance` settings.
+- `apps/web/src/i18n/ui`: new `formulas` strings in English, Chinese, Japanese and Korean.
 
 ## v5 · One-click "Play first" landing
 

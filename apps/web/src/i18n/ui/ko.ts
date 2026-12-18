@@ -121,6 +121,32 @@ export const ko = {
     layoffPicked: '감원 대상: {name}',
     branch: { role: '{name} 전용 이벤트', roleTag: '직무 분기', state: '경영 상황 분기', stateTag: '지표로 발생' },
   },
+  formulas: {
+    button: '계산식',
+    title: '숫자 계산 방식',
+    gain: {
+      term: '효과 ×',
+      formula: '지지자의 해당 방향 능력치 ÷ 7, 0.50~1.30',
+      note: '지지자가 없으면 ×0.60. 긍정적인 효과에만 곱하고 현금 지출, 기분, 부정적인 효과는 그대로입니다.',
+    },
+    growth: {
+      term: '유료 사용자와 MRR',
+      formula: '매일 MRR + 신규 × 신규 단가 − 이탈 × 평균 단가',
+      note: 'D7 가격 결정 때 대기자 명단 일부가 유료로 전환. 신규는 그로스 역량(기분 반영), 평판, 가격, 단계, 결정 효과로 정해지며 ±15% 변동. 평판 55 미만이면 이탈 증가.',
+    },
+    cash: {
+      term: '일 현금',
+      formula: 'MRR ÷ 30 − 일 지출(근무 중인 직원 일급 + 기본 경비 $20)',
+      note: '연간 선결제로 미리 받은 몫은 빠집니다. MRR ≥ 일 지출 × 30이면 흑자, 이것이 손익분기선입니다.',
+    },
+    ending: {
+      term: 'D30 엔딩',
+      formula: '흑자에 MRR ≥ $3,000이면 B, ≥ $10,000이면 A',
+      note: 'S는 MRR ≥ $13,000, 평판 ≥ 55, 근무 중 직원 6명 이상도 필요.',
+      formulaV1: '흑자에 MRR ≥ $10,000이면 A',
+      noteV1: '그 밖에 D30까지 버티면 「생존했지만 목표 미달」입니다.',
+    },
+  },
   outcome: {
     decided: '{option} 결정 · {title}',
     generating: '자산 생성 중…',

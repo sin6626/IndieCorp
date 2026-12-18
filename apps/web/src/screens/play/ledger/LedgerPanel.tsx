@@ -12,6 +12,7 @@ import { cx } from '../../../ui/cx.ts';
 import { spring } from '../../../ui/motion.ts';
 import { ASSET_STATUS_LABEL, assetStatus } from '../assetStatus.ts';
 import type { AssetStatus } from '../assetStatus.ts';
+import { Formulas } from '../Formulas.tsx';
 import { deltaTone, signedMoney } from '../shell/format.ts';
 
 export type Metric = 'cash' | 'mrr' | 'reputation' | 'morale';
@@ -36,10 +37,11 @@ export function LedgerPanel({ snapshot }: { snapshot: GameSnapshot }) {
   const [metric, setMetric] = useState<Metric>('mrr');
   return (
     <section aria-labelledby="ledger-title" className="flex flex-col gap-4">
-      <div className="flex h-10 items-center">
+      <div className="flex h-10 items-center justify-between gap-3">
         <h2 id="ledger-title" className="text-title font-semibold text-ink-1">
           {t('ui.play.ledger')}
         </h2>
+        <Formulas rules={snapshot.state.rules} />
       </div>
       <Tabs.Root value={metric} onValueChange={(next: Metric) => setMetric(next)} className="flex flex-col gap-3">
         {/* 每个 Tab 用 ::before 上下各延伸 4px：窄屏触控区 40px 高，布局不变。 */}

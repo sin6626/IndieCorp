@@ -119,6 +119,32 @@ export const en = {
     layoffPicked: 'Layoff: {name}',
     branch: { role: 'Event for {name}', roleTag: 'Role branch', state: 'Business branch', stateTag: 'Triggered by your numbers' },
   },
+  formulas: {
+    button: 'Formulas',
+    title: 'How the numbers work',
+    gain: {
+      term: 'Gain ×',
+      formula: "advocate's skill here ÷ 7, within 0.50 to 1.30",
+      note: 'No supporter: ×0.60. Only positive effects grow; cash costs, mood and setbacks stay as listed.',
+    },
+    growth: {
+      term: 'Paid users and MRR',
+      formula: 'each day MRR + new users × new price − churned × average price',
+      note: 'D7 pricing converts part of the waitlist. Sign-ups follow team growth (mood helps), reputation, price, stage and decisions, ±15%. Churn rises below 55 reputation.',
+    },
+    cash: {
+      term: 'Daily cash',
+      formula: 'MRR ÷ 30 − daily burn (on-duty daily rates + $20 base)',
+      note: 'Prepaid annual revenue is excluded. Profitable once MRR ≥ daily burn × 30, the break-even line.',
+    },
+    ending: {
+      term: 'D30 ending',
+      formula: 'profitable with MRR ≥ $3,000 is B, ≥ $10,000 is A',
+      note: 'S also needs MRR ≥ $13,000, reputation ≥ 55 and 6 staff on duty.',
+      formulaV1: 'profitable with MRR ≥ $10,000 is A',
+      noteV1: 'Any other run that reaches D30 is "Survived, goal not reached".',
+    },
+  },
   outcome: {
     decided: 'Decided {option}: {title}',
     generating: 'Generating asset…',

@@ -9,6 +9,7 @@ import type { GameController, GameSnapshot, MessageKey } from '../../../core/ind
 import { spring } from '../../../ui/motion.ts';
 import { DecisionCard } from '../decision/DecisionCard.tsx';
 import { OutcomeReceipt } from '../decision/OutcomeReceipt.tsx';
+import { Formulas } from '../Formulas.tsx';
 
 /** 阶段横幅显示 2 秒，日历不暂停（UI 3.8）。 */
 const BANNER_MS = 2000;
@@ -48,10 +49,12 @@ export function TodayPanel({ play, controller, snapshot }: { play: Play; control
   return (
     <section aria-labelledby="today-title" className="relative flex flex-col gap-4">
       <StageBanner stage={derived.stage} />
-      <header className="flex h-10 flex-col justify-center">
+      <header className="flex h-10 items-center justify-between gap-3">
         <h2 id="today-title" className="text-title font-semibold text-ink-1">
           {t('ui.play.today', { day: state.day })}
         </h2>
+        {/* 有决策卡时，「公式」入口放在卡片正上方这一行的右端：行高固定 40px、右侧本来空着，不占决策卡标题的宽度。 */}
+        {!ending && card && <Formulas rules={state.rules} />}
       </header>
       {/* 卡片收起后才出现今日概况，两者不同时占位。 */}
       <AnimatePresence mode="wait">
