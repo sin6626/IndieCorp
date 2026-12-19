@@ -92,7 +92,7 @@ test('首页 index.html 自带的 description、og:*、twitter:* 在分享页里
   assert.equal(meta(html, 'description'), meta(html, 'og:description'));
   assert.ok(!html.includes('Grow one idea into a profitable company'), '首页的标题和描述都不在了');
   assert.ok(!html.includes('https://indiecorp.pages.dev/'), '首页的 og:url、og:image、twitter:image 都不在了');
-  for (const kept of ['<meta charset="UTF-8" />', '<meta name="color-scheme" content="light" />', '<title>Indie Corp</title>', '<script defer src="https://app.merryshipmas.com/u.js" data-project="indie-corp"></script>', '<div id="root"></div>']) assert.ok(html.includes(kept), kept);
+  for (const kept of ['<meta charset="UTF-8" />', '<meta name="color-scheme" content="light" />', '<title>Indie Corp</title>', '<script async src="https://app.merryshipmas.com/u.js" data-project="indie-corp"></script>', '<div id="root"><div class="boot" role="status"><i></i>Indie Corp</div></div>']) assert.ok(html.includes(kept), kept);
 
   const missing = await page(env, 'AAAAAAAAAAAAAAAAAAAAAA');
   assert.equal(await missing.text(), template, '找不到记录时原样返回首页，社交卡片也是首页的');

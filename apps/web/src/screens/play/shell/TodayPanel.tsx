@@ -16,7 +16,7 @@ const BANNER_MS = 2000;
 
 /**
  * 主舞台「今日」：顶部是阶段横幅，下面是决策卡（决策日）或今日概况。
- * 拍板后引擎里的决策立刻了结，这里留住那张卡 1 秒盖章（与控制器拍板后的 1 秒停顿同步），然后收起，原位接上拍板回执：
+ * 拍板后引擎里的决策立刻了结，这里留住那张卡 1 秒盖章（与控制器拍板后的 1 秒停顿同步），然后收起，换成日历状态和拍板回执：
  * 盖章那 1 秒里不往卡片上方插东西，选项和确认拍板条不被挤动（护栏 10）。
  */
 export function TodayPanel({ play, controller, snapshot }: { play: Play; controller: GameController; snapshot: GameSnapshot }) {
@@ -80,10 +80,8 @@ export function TodayPanel({ play, controller, snapshot }: { play: Play; control
             />
           </motion.div>
         ) : (
+          // 日历状态和下一个决策日写在最上面，上次拍板的回执排在它下面：一眼先看到「现在在等 D7」，回执关掉时这句也不跳。
           <motion.div key="running" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex flex-col gap-4">
-            <AnimatePresence>
-              {outcome && <OutcomeReceipt key={outcome.day} controller={controller} snapshot={snapshot} outcome={outcome} />}
-            </AnimatePresence>
             <p className="text-body text-ink-2">
               {!next
                 ? t(paused ? 'ui.play.pausedNoMore' : 'ui.play.noMoreDecisions')
@@ -91,6 +89,9 @@ export function TodayPanel({ play, controller, snapshot }: { play: Play; control
                   ? t(paused ? 'ui.play.pausedDrawn' : 'ui.play.runningDrawn', { day: next.day })
                   : t(paused ? 'ui.play.paused' : 'ui.play.running', { day: next.day, title: t(`content.events.${next.event}.title`) })}
             </p>
+            <AnimatePresence>
+              {outcome && <OutcomeReceipt key={outcome.day} controller={controller} snapshot={snapshot} outcome={outcome} />}
+            </AnimatePresence>
           </motion.div>
         )}
       </AnimatePresence>

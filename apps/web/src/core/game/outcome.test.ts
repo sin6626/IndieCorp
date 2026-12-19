@@ -7,7 +7,7 @@ import { FakeScheduler, IDEA, earlyCrunch, newGame } from './testing.ts';
 
 const close = (actual: number, expected: number, message?: string) => assert.ok(Math.abs(actual - expected) < 1e-9, `${message ?? ''} ${actual} ≠ ${expected}`);
 
-test('固定决策：拍板后立刻给出前后真实差值和新挂上的持续效果；不进存档、不写日志，下一张决策卡出现或界面关掉时清空', (t) => {
+test('固定决策：拍板后立刻给出前后真实差值和新挂上的持续效果；不进存档、不写日志，界面关掉时清空，下一次拍板换成新的', (t) => {
   const { controller, scheduler } = newGame({}, 7, 'v3', ['mira', 'blaze']);
   t.after(() => controller.dispose());
   const before = controller.getSnapshot();
@@ -47,7 +47,7 @@ test('固定决策：拍板后立刻给出前后真实差值和新挂上的持�
 
   scheduler.advance(3000);
   assert.equal(controller.getSnapshot().state.day, 2);
-  assert.equal(controller.getSnapshot().lastDecisionOutcome, outcome, '切到下一天仍留着，显示多久由界面定');
+  assert.deepEqual(controller.getSnapshot().lastDecisionOutcome, { ...outcome, betweenDays: 1, betweenDaysDeltas: controller.getSnapshot().lastDecisionOutcome!.betweenDaysDeltas }, '切到下一天仍留着、只多了这次日终，显示多久由界面定');
   controller.dismissDecisionOutcome();
   assert.equal(controller.getSnapshot().lastDecisionOutcome, null, '界面关掉');
 
@@ -56,7 +56,50 @@ test('固定决策：拍板后立刻给出前后真实差值和新挂上的持�
   again.controller.act({ type: 'decide', option: 'B' });
   while (!again.controller.getSnapshot().decision) again.scheduler.advance(100);
   assert.equal(again.controller.getSnapshot().decision?.day, 4);
-  assert.equal(again.controller.getSnapshot().lastDecisionOutcome, null, '下一张决策卡出现就清掉');
+  assert.deepEqual([again.controller.getSnapshot().lastDecisionOutcome?.day, again.controller.getSnapshot().lastDecisionOutcome?.betweenDays], [1, 3], '下一张决策卡出现时还留着，带着 D1~D3 三次日终');
+  again.controller.act({ type: 'decide', option: 'A' });
+  assert.equal(again.controller.getSnapshot().lastDecisionOutcome?.day, 4, '下一张决策卡拍板后换成新的回执');
+});
+
+test('拍板之后每次日终都把回执量到最新快照：即时变化加之后几天的变化等于拍板前到最近一次日终的总变化', (t) => {
+  // Merry Shipmas 选手反馈：D4 选了 B（口碑 ▲），到 D7 口碑还是 55、指标条写 −2。
+  const { controller, scheduler } = newGame({}, 2, 'v4', ['mira', 'blaze']);
+  t.after(() => controller.dispose());
+  controller.act({ type: 'decide', option: 'A' });
+  while (controller.getSnapshot().decision?.day !== 4) scheduler.advance(100);
+  const before = controller.getSnapshot().state;
+  assert.deepEqual(controller.getSnapshot().decision?.source, { kind: 'fixed', event: 'launch' });
+
+  controller.act({ type: 'decide', option: 'B' });
+  const decided = controller.getSnapshot().lastDecisionOutcome!;
+  assert.ok(decided.npsDelta > 0, 'B 的口碑 +5 乘倡议系数');
+  assert.equal(decided.betweenDays, 0);
+  assert.deepEqual(decided.betweenDaysDeltas, { cash: 0, mrr: 0, nps: 0, morale: 0 });
+  assert.deepEqual(decided.afterChoice, { cash: before.cash + decided.cashDelta, mrr: before.mrr + decided.mrrDelta, nps: before.nps + decided.npsDelta, morale: derived(before).morale + decided.moraleDelta });
+
+  const seen: number[] = [];
+  while (controller.getSnapshot().decision?.day !== 7) {
+    scheduler.advance(100);
+    const days = controller.getSnapshot().lastDecisionOutcome!.betweenDays;
+    if (seen.at(-1) !== days) seen.push(days);
+  }
+  assert.deepEqual(seen, [0, 1, 2, 3], 'D4、D5、D6 每次日终加 1，D7 出卡时停在 3');
+
+  const after = controller.getSnapshot();
+  const outcome = after.lastDecisionOutcome!;
+  const [d5, d6] = after.state.history.slice(-2);
+  assert.equal(d6!.day, 6);
+  assert.equal(outcome.day, 4);
+  const choice = { cash: outcome.cashDelta, mrr: outcome.mrrDelta, nps: outcome.npsDelta, morale: outcome.moraleDelta };
+  const total = { cash: d6!.cash - before.cash, mrr: d6!.mrr - before.mrr, nps: d6!.nps - before.nps, morale: d6!.morale - derived(before).morale };
+  for (const key of ['cash', 'mrr', 'nps', 'morale'] as const) close(choice[key] + outcome.betweenDaysDeltas[key], total[key], key);
+  assert.ok(outcome.betweenDaysDeltas.nps < -outcome.npsDelta, '口碑每天向团队质量决定的目标回落 25%，三天吃掉了选择带来的全部涨幅');
+  assert.deepEqual([Math.round(before.nps), Math.round(after.state.nps), Math.round(d6!.nps - d5!.nps)], [55, 55, -2], '选手看到的：D4 和 D7 都是 55，指标条 −2');
+
+  assert.deepEqual(after.state, replay(after.state.seed, after.state.log, after.state.rules), '回执不碰引擎状态和日志');
+  const storage = memoryStorage();
+  writeSave(storage, { ...after, texts: [] });
+  assert.ok(!/betweenDays|afterChoice/.test(storage.getItem('indiecorp.save')!), '不进存档');
 });
 
 test('危机决策：降薪全员心情 -15；协商裁员要等选完对象才出回执，被裁的人记在 laidOff、不在心情列表里', (t) => {

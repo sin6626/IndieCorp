@@ -14,6 +14,7 @@ import { cx } from '../../../ui/cx.ts';
 import { Stamp } from '../../../ui/Stamp.tsx';
 import { signedMoney } from '../shell/format.ts';
 import { ROLE_ICON } from '../studio/parts.tsx';
+import { RecapBand } from './OutcomeReceipt.tsx';
 import { Stance } from './Stance.tsx';
 
 const DIRECTIONS: readonly (keyof EffectDirections)[] = ['nps', 'acquisition', 'churn', 'mood'];
@@ -53,6 +54,8 @@ export function DecisionCard({ play, snapshot, view, decided, onDecide, onLayoff
   const selected = view.options.find((option) => option.id === choice);
   const negative = decided === null && selected !== undefined && snapshot.state.cash - selected.cashCost < 0;
   const reduced = useReducedMotion();
+  // 上次拍板的回顾条只看卡片挂载那一刻：这张卡拍板后回执换成新的，回顾条也不在盖章那 1 秒里消失、把选项往上拉。
+  const [recap] = useState(() => (snapshot.lastDecisionOutcome && snapshot.lastDecisionOutcome.day < view.day ? snapshot.lastDecisionOutcome : null));
   // 键盘走到的选项、第 2 步的裁员名单滚进粘性顶栏和确认栏之间；已经露全的不动。
   const reveal = (element: Element | null | undefined) => element?.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
 
@@ -88,6 +91,7 @@ export function DecisionCard({ play, snapshot, view, decided, onDecide, onLayoff
 
   return (
     <div className="flex flex-col rounded-panel border border-rule bg-paper-1">
+      {recap && <RecapBand outcome={recap} />}
       {view.source.kind === 'crisis' && <CrisisBand crisis={view.source.crisis} snapshot={snapshot} />}
       <BranchBand view={view} snapshot={snapshot} />
       <header className="flex flex-col gap-2 px-4 pt-4 pb-4 sm:px-6 sm:pt-6">
@@ -217,7 +221,10 @@ function OptionRow({ day, option, title, checked, decided, frozen, entry, name, 
     <div
       data-option={option.id}
       onClick={(event) => {
-        if (!locked && !(event.target as HTMLElement).closest('button, a')) onSelect();
+        if (locked || (event.target as HTMLElement).closest('button, a')) return;
+        onSelect();
+        // 点在行上时焦点会落回 body，卡片收不到 Enter 和方向键：交给本行的单选，接着按 Enter 就是确认这一项。
+        radio.current?.focus({ preventScroll: true });
       }}
       className={cx(
         'relative grid grid-cols-[16px_minmax(0,1fr)] gap-x-3 px-4 py-4 transition-[background-color,opacity] duration-120 ease-ledger sm:px-6',
@@ -288,7 +295,7 @@ function CrisisBand({ crisis, snapshot }: { crisis: CrisisId; snapshot: GameSnap
     bigDeal: t('ui.crisis.bigDeal', { mrr: formatMoney(Math.round(state.mrr)) }),
   }[crisis];
   return (
-    <p data-crisis={crisis} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-t-panel border-b border-rule bg-loss-soft px-4 py-2 text-small text-loss sm:px-6">
+    <p data-crisis={crisis} className="flex flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-rule bg-loss-soft first:rounded-t-panel px-4 py-2 text-small text-loss sm:px-6">
       <Siren aria-hidden size={16} className="shrink-0" />
       <span className="font-medium">
         {t('ui.crisis.label')} · {t(`content.crises.${crisis}.title`)}
@@ -313,7 +320,7 @@ function BranchBand({ view, snapshot }: { view: DecisionView; snapshot: GameSnap
     ? t('ui.decision.branch.role', { name: holder ? labels.name(holder.profile.id) : t(`content.staff.${ROLE_STAFF[role]}.role`) })
     : t('ui.decision.branch.state');
   return (
-    <p data-branch={role ? 'role' : 'state'} className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-t-panel border-b border-rule bg-paper-2 px-4 py-2 text-small text-ink-2 sm:px-6">
+    <p data-branch={role ? 'role' : 'state'} className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-rule bg-paper-2 px-4 py-2 text-small text-ink-2 first:rounded-t-panel sm:px-6">
       <Icon aria-hidden size={16} className="shrink-0" />
       <span className="font-medium text-ink-1">{title}</span>
       <span>· {t(role ? 'ui.decision.branch.roleTag' : 'ui.decision.branch.stateTag')}</span>

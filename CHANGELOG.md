@@ -1,5 +1,38 @@
 # Changelog
 
+## v7 · Clearer decision receipts, Enter-to-confirm & iframe boot
+
+Merry Shipmas tester `@era` reported three snags. After confirming D4 they still saw a D4 card under the next days and thought the click had failed. Pressing Enter after clicking an option did nothing, although the card says "Enter confirms". And after picking Reputation ▲ on D4, the D7 bar showed `55 (−2)`, so the pick looked like it had backfired. Tester `@plucky-koala` noted that the receipt only said "Generating asset…" with no sign of progress, and that the game showed a blank panel inside the review iframe.
+
+### Decision receipts that read as results
+
+- **A result slip, not a second card.** The receipt that replaces a confirmed card now has its own look: a compact tinted slip with no panel border, a `✓ Decided · D4` tag (the same words as the stamp on the card), the chosen option as its title and the event name as secondary text. The calendar line ("Next key decision: D7, Pricing call.") now sits above it, so the current state comes first and dismissing the receipt moves nothing.
+- **Cause and effect on one line per metric.** Each metric the decision touched reads `Reputation +6 → −7` under the column headers `Now → By end of D6`. The first number is what the pick did on the spot. The second is the change over the day-ends since then: reputation drifts 25% a day toward the level the team supports, so a one-off boost fades. Together they add up to the change from before the decision to the latest day-end, which is what the metric bar shows. Choices that only add an ongoing effect show the metric it targets (reputation target → Reputation, acquisition or churn → MRR). Before the first day-end the second column reads `After D4 ends`, so the slip keeps the same height when the numbers arrive.
+- **The next card recaps the last call.** When the next decision card opens, a band at its top reads, for example, `Last call D4 · B · Reputation +6 → −7 · Now → By end of D6`. Like the crisis and branch bands, it is there from the card's first frame and does not appear or vanish while the card is stamped.
+
+### Enter confirms after a mouse click
+
+Clicking an option row selected it but left keyboard focus on the page body, so the card never saw the Enter key (or the arrow keys). A row click now moves focus to that option's radio, so Enter confirms the selection right away. Inline buttons and links in the row (Expand, Retry, Skip, the agent address) still handle their own clicks.
+
+### Live asset progress
+
+The receipt's last row shows the asset's real progress, taken from the request events: the executor's name, then `Sending`, `Waiting for uAgent` (accepted by the orchestrator, before the uAgent acknowledges), `Writing` (acknowledged) with the seconds waited, and finally `Saved`, `Structure incomplete` or `Generation failed`. A small dot pulses while it waits (static when the system asks for reduced motion). The row is a single fixed line, so the slip never changes height. Seconds and day-end numbers are kept out of screen-reader announcements; stage changes are announced.
+
+### No blank panel in the iframe
+
+- **Storage blocked in third-party iframes.** Browsers that block third-party storage made the first `localStorage` read throw, so React never mounted and the panel stayed empty. Storage access now goes through one guarded helper that falls back to memory: the game plays normally in that iframe, and progress is kept for the page session only.
+- **A boot shell before JavaScript runs.** `index.html` now paints the paper background and a small "Indie Corp" indicator while the bundle downloads, using inline CSS only (the CSP allows no inline scripts). React replaces it on mount.
+- **Analytics no longer delays start-up.** The Merry Shipmas `u.js` tag is now `async`. As a `defer` script placed before the entry module, it made the game wait for it to download and run.
+
+### Changes
+
+- `apps/web/src/core/game`: `DecisionOutcome` gains `afterChoice`, `betweenDays` and `betweenDaysDeltas`, and the controller updates them after each day-end. The receipt now stays until the next decision replaces it or the player dismisses it. All of this lives in memory only: saves, the action log and replays are unchanged. `safeStorage()` in `save.ts` is the shared storage helper.
+- `apps/web/src/screens/play/decision`: the `OutcomeReceipt` redesign and the new `RecapBand`; `DecisionCard` focuses the radio on row click and shows the recap band; `Stance` exports the `useSeconds` timer.
+- `apps/web/src/screens/play/assetStatus.ts`: new `assetStage()`, with a test.
+- `apps/web/src/screens/play/shell/TodayPanel.tsx`: the calendar line now comes before the receipt.
+- `apps/web/index.html`: boot shell and `async` analytics tag.
+- `apps/web/src/i18n/ui`: new `outcome` strings in English, Chinese, Japanese and Korean.
+
 ## v6 · Stance-label alignment & transparent metric formulas
 
 Merry Shipmas tester `@ph506988859` played RelayPost with Mira and Blaze and reported: "On D4, Blaze's message argued against option C, but the desk label said 'supports B, opposes A' — the label didn't match the text." The desk label's *Against* side comes from the other speakers on the same decision card. The stance request never carried them, though. The prompt only asked the agent to "name at least one other option you oppose", so Blaze attacked C, which nobody on the team argued for.

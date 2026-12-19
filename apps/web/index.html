@@ -18,10 +18,45 @@
     <meta property="og:image" content="https://indiecorp.pages.dev/og/S.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://indiecorp.pages.dev/og/S.png" />
-    <script defer src="https://app.merryshipmas.com/u.js" data-project="indie-corp"></script>
+    <!-- async：第三方统计脚本不排在入口模块前面，它慢或卡住都不耽误游戏启动。 -->
+    <script async src="https://app.merryshipmas.com/u.js" data-project="indie-corp"></script>
+    <!-- 启动骨架：JS 包还在下载时嵌框里也是纸色底加品牌名，不是一块白板。React 挂载时整块替换；CSP 不放行内联脚本，这里只用 HTML 和 CSS。 -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #f4f2ec;
+      }
+      .boot {
+        display: flex;
+        min-height: 100dvh;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        color: #59544b;
+        font: 500 14px/20px system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      .boot i {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #2b4cc4;
+        animation: boot 1.6s ease-in-out infinite;
+      }
+      @keyframes boot {
+        50% {
+          opacity: 0.3;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot i {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="boot" role="status"><i></i>Indie Corp</div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

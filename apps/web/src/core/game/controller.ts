@@ -9,7 +9,7 @@ import { applyAction, createGame, currentDecision, currentUltimatum, derived, en
 import type { Action, DecisionView, Derived, Ending, GameState, HireSpec, Rules, StaffId, UltimatumChoice, UltimatumView } from '@indiecorp/engine';
 import { Clock } from './clock.ts';
 import type { ClockSnapshot, Speed } from './clock.ts';
-import { decisionOutcome } from './outcome.ts';
+import { afterDayEnd, decisionOutcome } from './outcome.ts';
 import type { DecisionOutcome } from './outcome.ts';
 import { writeSave } from './save.ts';
 import { studioView } from './studio.ts';
@@ -65,8 +65,8 @@ export interface GameSnapshot {
   sessionId: string | null;
   texts: readonly AiEntry[];
   /**
-   * 最近一次拍板（固定决策或危机，协商裁员要等选完对象）的即时回执。只在内存里，读档和重开为 null。
-   * 一直留到界面调 dismissDecisionOutcome() 或下一张决策卡出现：1× 一天只有 2 秒，显示多久由界面定。
+   * 最近一次拍板（固定决策或危机，协商裁员要等选完对象）的回执，之后每次日终更新 betweenDays。只在内存里，读档和重开为 null。
+   * 一直留到界面调 dismissDecisionOutcome() 或下一次拍板换成新的：下一张决策卡出现时还在，带着之间几天的变化。
    */
   lastDecisionOutcome: DecisionOutcome | null;
 }
@@ -219,12 +219,11 @@ export class GameController {
 
   private afterChange(): void {
     if (this.state.day !== this.clock.day) this.clock.startDay(this.state.day);
-    // 回执属于上一张决策卡，新的决策卡出现就清掉。
-    if (this.outcome && this.state.decision && this.state.day !== this.outcome.day) this.outcome = null;
     this.clock.setGate(this.state.phase !== 'open');
-    // 引擎每结束一天就多一条快照：这时存档（PRD 15「每天日终」）。
+    // 引擎每结束一天就多一条快照：这时存档（PRD 15「每天日终」），回执量到这次日终。
     if (this.state.history.length > this.savedDays) {
       this.savedDays = this.state.history.length;
+      if (this.outcome) this.outcome = afterDayEnd(this.outcome, this.state.history.at(-1)!);
       this.save();
     }
     this.emit();

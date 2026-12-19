@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ENGINE_VERSION, replay } from '@indiecorp/engine';
 import { GameController } from './controller.ts';
-import { INTERRUPTED_KEY, SAVE_KEY, clearSave, loadFromLog, memoryStorage, readSave, writeSave } from './save.ts';
+import { I18n, LANG_STORAGE_KEY } from '../../i18n/runtime.ts';
+import { INTERRUPTED_KEY, SAVE_KEY, clearSave, loadFromLog, memoryStorage, readSave, safeStorage, writeSave } from './save.ts';
+import type { KeyValueStorage } from './save.ts';
 import { FakeScheduler, IDEA, newGame } from './testing.ts';
 
 function playDays(controller: GameController, scheduler: FakeScheduler, days: number): void {
@@ -103,4 +105,54 @@ test('对局结束后到达的资产就地补写存档', () => {
   const saved = readSave(storage);
   assert.ok(saved?.ok);
   assert.deepEqual(saved.game.texts.at(-1), { id: 'asset:28', kind: 'asset', agentId: 'blaze', day: 28, status: 'arrived', text: '终局公告' });
+});
+
+const denied = new DOMException("Failed to read the 'localStorage' property from 'Window': Access is denied for this document.", 'SecurityError');
+
+/** 拒绝写入的 localStorage；`readable` 时原来存着的值照常读得出（写满），否则读也拒绝（被拦截）。 */
+function refusing(error: DOMException, readable: boolean) {
+  const kept = memoryStorage();
+  const fail = (): never => {
+    throw error;
+  };
+  return { kept, getItem: (key: string) => (readable ? kept.getItem(key) : fail()), setItem: fail, removeItem: fail };
+}
+
+const i18n = (storage: KeyValueStorage) => new I18n({ browserLanguage: () => 'en-US', storage, setDocumentLang: () => {} });
+
+test('嵌在跨站框里读不到 localStorage（取值器抛 SecurityError、方法抛错或拿到 null）：存档、读档、清档和语言偏好都改用内存，不抛错', () => {
+  const cases = [
+    safeStorage(() => {
+      throw denied;
+    }),
+    safeStorage(() => refusing(denied, false)),
+    safeStorage(() => null as unknown as Storage),
+  ];
+  for (const storage of cases) {
+    const { controller, scheduler } = newGame({ storage });
+    playDays(controller, scheduler, 2);
+    const saved = readSave(storage);
+    assert.ok(saved?.ok, '这一页里能读回刚存的档');
+    assert.deepEqual(saved.game.state, controller.getSnapshot().state);
+    clearSave(storage);
+    assert.equal(readSave(storage), null);
+    controller.dispose();
+
+    i18n(storage).setLang('ja');
+    assert.equal(i18n(storage).getLang(), 'ja', '手动选的语言在这一页里记得住');
+  }
+});
+
+test('localStorage 写满（setItem 抛 QuotaExceededError）：没写进去的值留在内存里、读到最新的，原来存着的照常读', () => {
+  const browser = refusing(new DOMException('The quota has been exceeded.', 'QuotaExceededError'), true);
+  browser.kept.setItem(LANG_STORAGE_KEY, 'ko');
+  const storage = safeStorage(() => browser);
+  assert.equal(i18n(storage).getLang(), 'ko');
+
+  const { controller, scheduler } = newGame({ storage });
+  playDays(controller, scheduler, 2);
+  const saved = readSave(storage);
+  assert.ok(saved?.ok);
+  assert.deepEqual(saved.game.state, controller.getSnapshot().state);
+  controller.dispose();
 });

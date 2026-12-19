@@ -11,7 +11,7 @@ import type { AiMeta, Asset, Idea, RequestKind, RequestPayload, StatusKey } from
 
 export type { AiMeta, Idea } from '../api/types.ts';
 
-/** localStorage 满足这个接口；测试用 memoryStorage()。 */
+/** localStorage 满足这个接口；浏览器里经 safeStorage() 包一层，测试用 memoryStorage()。 */
 export interface KeyValueStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -128,5 +128,44 @@ export function memoryStorage(): KeyValueStorage & { items: Map<string, string> 
     getItem: (key) => items.get(key) ?? null,
     setItem: (key, value) => void items.set(key, value),
     removeItem: (key) => void items.delete(key),
+  };
+}
+
+/**
+ * 浏览器存储的安全包装，全应用共用一个。嵌在跨站框里、浏览器拦截第三方存储时，读 `window.localStorage` 就抛 SecurityError；
+ * 写满时 setItem 抛 QuotaExceededError。拿不到存储或某次调用抛错时改用内存：这一页照常能玩，刷新后不保留。
+ * 没写进浏览器的值留在内存里，读的时候优先，读到的总是最新的。
+ */
+export function safeStorage(open: () => KeyValueStorage): KeyValueStorage {
+  const unsaved = memoryStorage();
+  const browser = (() => {
+    try {
+      return open();
+    } catch {
+      return null;
+    }
+  })();
+  const attempt = <T>(call: (storage: KeyValueStorage) => T): { ok: true; value: T } | { ok: false } => {
+    if (!browser) return { ok: false };
+    try {
+      return { ok: true, value: call(browser) };
+    } catch {
+      return { ok: false };
+    }
+  };
+  return {
+    getItem(key) {
+      if (unsaved.items.has(key)) return unsaved.getItem(key);
+      const read = attempt((storage) => storage.getItem(key));
+      return read.ok ? read.value : null;
+    },
+    setItem(key, value) {
+      if (attempt((storage) => storage.setItem(key, value)).ok) unsaved.removeItem(key);
+      else unsaved.setItem(key, value);
+    },
+    removeItem(key) {
+      unsaved.removeItem(key);
+      attempt((storage) => storage.removeItem(key));
+    },
   };
 }

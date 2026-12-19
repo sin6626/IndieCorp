@@ -128,15 +128,20 @@ function OfflineSlot({ entry, onRetryOnce, onSkip }: { entry: AiEntry; onRetryOn
   );
 }
 
-// 「思考中 · Ns」：从请求时间起算，每秒跳一次；秒数连同单位放在固定 4ch 的格里，位数变化不改变宽度。
-function Thinking({ since }: { since: string | undefined }) {
-  const { t } = useI18n();
+/** 从请求时间起算已等了几秒，每秒更新一次；拍板回执的资产行也用它。 */
+export function useSeconds(since: string | undefined): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
-  const seconds = since ? Math.max(0, Math.round((now - Date.parse(since)) / 1000)) : 0;
+  return since ? Math.max(0, Math.round((now - Date.parse(since)) / 1000)) : 0;
+}
+
+// 「思考中 · Ns」：秒数连同单位放在固定 4ch 的格里，位数变化不改变宽度。
+function Thinking({ since }: { since: string | undefined }) {
+  const { t } = useI18n();
+  const seconds = useSeconds(since);
   const [before, after = ''] = t('content.status.agent.thinking', { seconds: '\u0000' }).split('\u0000');
   return (
     <p>

@@ -7,6 +7,7 @@ import type { OpenEventSource, PageLifecycle } from './api/sse.ts';
 import type { Scheduler, VisibilitySource } from './game/controller.ts';
 import { Market } from './game/market.ts';
 import { Leaderboard } from './leaderboard/leaderboard.ts';
+import { safeStorage } from './game/save.ts';
 import type { KeyValueStorage } from './game/save.ts';
 
 declare global {
@@ -45,6 +46,7 @@ export interface CoreRuntime {
  * `import.meta.env.DEV` 必须原样写在这里：生产构建把它替换成 false，`logCall` 没有引用，整段日志代码被摇树删掉。
  */
 export function bootstrap(): CoreRuntime {
+  const storage = safeStorage(() => window.localStorage);
   const api = new Api({ base: import.meta.env.VITE_API_BASE ?? '', fetch: (input, init) => fetch(input, init), log: import.meta.env.DEV ? logCall : undefined });
   const page: PageLifecycle = {
     subscribe(listener) {
@@ -62,7 +64,7 @@ export function bootstrap(): CoreRuntime {
     api,
     openEvents: closeOnPageHide((url) => new EventSource(url), page),
     market: new Market(api),
-    leaderboard: new Leaderboard({ fetch: (input, init) => fetch(input, init), log: import.meta.env.DEV ? logCall : undefined, storage: window.localStorage }),
+    leaderboard: new Leaderboard({ fetch: (input, init) => fetch(input, init), log: import.meta.env.DEV ? logCall : undefined, storage }),
     scheduler: {
       now: () => Date.now(),
       setInterval: (callback, ms) => window.setInterval(callback, ms),
@@ -76,10 +78,10 @@ export function bootstrap(): CoreRuntime {
         return () => document.removeEventListener('visibilitychange', onChange);
       },
     },
-    storage: window.localStorage,
+    storage,
     i18n: new I18n({
       browserLanguage: () => navigator.language,
-      storage: window.localStorage,
+      storage,
       setDocumentLang: (lang) => {
         document.documentElement.lang = lang;
       },
@@ -126,7 +128,7 @@ export { CURRENT_RULES, DECISION_RESUME_DELAY_MS, GameController } from './game/
 export { ALARM_RUNWAY_DAYS, CELEBRATE_MRR, SEAT_COUNT, seatsFromLog, studioView } from './game/studio.ts';
 export type { Alarm, Argument, Celebration, Seat, StudioState, StudioView } from './game/studio.ts';
 export type { ControllerDeps, GameSetup, GameSnapshot, Scheduler, VisibilitySource } from './game/controller.ts';
-export type { DecisionOutcome, MoodDelta } from './game/outcome.ts';
+export type { DecisionOutcome, Metrics, MoodDelta } from './game/outcome.ts';
 export type { ClockSnapshot, Speed } from './game/clock.ts';
 export { INTERRUPTED_KEY, clearSave, loadFromLog, readSave } from './game/save.ts';
 export type { AiEntry, AiMeta, Idea, KeyValueStorage, RestoreFailure, RestoreResult } from './game/save.ts';
