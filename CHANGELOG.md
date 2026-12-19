@@ -1,5 +1,33 @@
 # Changelog
 
+## v8 · Talent card preview, a real passed listing & bring your own app
+
+Thanks to Merry Shipmas testers `@abdul282808` and `@ilgassq`. `@abdul282808` builds on the Fetch.ai track and asked two things of `/list-agent`: "show a preview of the finished talent card before the handshake starts", and "add one sample listed agent or a short success state example, so a first-time builder knows what a passed handshake looks like before waiting up to 45 seconds." `@ilgassq` liked the instant preset but wrote: "all demo numbers, no add-my-app form seen. Let me enter own revenue."
+
+### A preview that matches the talent market card
+
+The preview on `/list-agent` updates as you type and now follows the external talent card in the lineup: name, a `Community` tag and the `Verified Live uAgent` badge, role, short address, the 4 stats as bars, daily rate, persona and author. The daily rate and the stats come from the official employee for the chosen role in the engine's `OFFICIAL_STAFF`, so switching roles updates them with the numbers players will see. The badge stays grey until all 5 steps pass, then turns verified green as the stamp lands. Before the address is valid, the card shows `agent1q…` in its place. The tag row sits above the name, and the persona keeps 2 lines of room, so typing does not move the card or the handshake table below it.
+
+### What a pass looks like
+
+A new block under the form (at the end of the page on phones) shows what passing gets you:
+
+- **A real listed agent.** `/list-agent` reads the talent market (`GET /api/market`, loaded once, with no retry loop). When it lists at least one hireable community agent, the first one is shown as it is: name, role and daily rate, persona, author and domain, short Agentverse address, and a `5/5 passed · Hireable` stamp. Every field comes from the API.
+- **An honest fallback.** When the market has no community agent, or cannot be reached, the block becomes a dashed card labelled `Example` with all 5 steps checked. It names no agent and shows no counts.
+- **No layout shift.** The block renders after the market answers and sits last in its column, so nothing above it moves when it appears.
+
+### Bring your own app or URL
+
+- **A clearer second button.** The home page's second button next to "Play now" now reads `Bring your own app / URL` in all four languages. It scrolls to the custom idea form, focuses the site URL field and draws a brief accent outline around the form. With reduced motion, the scroll jumps and the outline shows without a fade. The outline takes no layout space, and the form now stops 96px below the top so the heading and outline clear the iframe's Notes toolbar.
+- **Why you cannot enter your own revenue.** A line under the form heading explains that every run starts from $4,000 seed cash and $0 MRR, so the global D30 leaderboard can replay each submitted game fairly on the server. Pasting a product URL or a one-liner still puts a real Fetch.ai team to work on your product for 30 days. Both numbers are read from the engine's opening state, not typed into the copy.
+
+### Changes
+
+- `apps/web/src/screens/list-agent`: `PreviewCard` follows the lineup's external card and exports `CommunityTag`. The new `PassedSample` shows a listed community agent or the labelled example. `ListAgentScreen` places it in a two-row grid (the preview column spans both rows) and passes address validity to the preview.
+- `apps/web/src/screens/home/HomeScreen.tsx`: the jump button adds a short outline highlight, and the form section gets the cold-start note with numbers from `createGame()`.
+- `apps/web/src/i18n/ui`: new `home.ownNote` and `listAgent` sample strings and a new `home.ownJump` label, in English, Chinese, Japanese and Korean.
+- No engine, orchestrator, `core` or Pages Functions changes. The starting cash and the leaderboard's replay rules are unchanged.
+
 ## v7 · Clearer decision receipts, Enter-to-confirm & iframe boot
 
 Merry Shipmas tester `@era` reported three snags. After confirming D4 they still saw a D4 card under the next days and thought the click had failed. Pressing Enter after clicking an option did nothing, although the card says "Enter confirms". And after picking Reputation ▲ on D4, the D7 bar showed `55 (−2)`, so the pick looked like it had backfired. Tester `@plucky-koala` noted that the receipt only said "Generating asset…" with no sign of progress, and that the game showed a blank panel inside the review iframe.

@@ -1,3 +1,4 @@
+import { createGame } from '@indiecorp/engine';
 import { ArrowDown, ArrowRight, Play, Trophy, TriangleAlert } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { Fragment, useEffect, useRef, useState, type FormEvent } from 'react';
@@ -5,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { productName, useI18n, usePlay, usePlays, useRuntime } from '../../app/runtime.tsx';
 import type { SavedGame } from '../../app/runtime.tsx';
 import { Brand, TopBar } from '../../app/TopBar.tsx';
-import { SITE_URL_MAX, clearSave, readSave, useStore } from '../../core/index.ts';
+import { CURRENT_RULES, SITE_URL_MAX, clearSave, formatMoney, readSave, useStore } from '../../core/index.ts';
 import type { Idea, RestoreResult, SiteInspectResult } from '../../core/index.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Field } from '../../ui/Field.tsx';
@@ -20,6 +21,8 @@ const FEATURED = PRESETS[0];
 const PITCH = { min: 10, max: 200 };
 const NAME_MAX = 40;
 const USERS_MAX = 80;
+/** 开局资金和 MRR 直接取引擎开局状态：每局都一样，服务端才能按同一起点重放 D30 榜单的提交。 */
+const START = createGame(0, CURRENT_RULES);
 
 export function HomeScreen() {
   const { storage } = useRuntime();
@@ -61,12 +64,20 @@ export function HomeScreen() {
     targetUsers: t(`content.presets.${preset}.targetUsers`),
   });
   const featured = presetIdea(FEATURED);
-  // 「写自己的点子」：平滑滚到表单区并把焦点放进第一个输入框；减少动态效果时直接跳过去。
+  // 「填入我的产品 / 网址」：平滑滚到表单区，焦点放进第一个输入框（官网地址），表单区描一圈 accent 边框 1.6 秒再淡出。
+  // 减少动态效果时直接跳过去，边框直接出现、直接消失。边框用 outline，不占版面。
   const own = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
+  const [flash, setFlash] = useState(0);
+  useEffect(() => {
+    if (!flash) return;
+    const timer = setTimeout(() => setFlash(0), 1600);
+    return () => clearTimeout(timer);
+  }, [flash]);
   const toOwn = () => {
     own.current?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
     own.current?.querySelector('input')?.focus({ preventScroll: true });
+    setFlash((count) => count + 1);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -153,11 +164,20 @@ export function HomeScreen() {
             </ul>
           </section>
 
-          {/* scroll-mt 让出吸顶顶栏的高度，滚过来时标题不被盖住。 */}
-          <section ref={own} aria-labelledby="own-title" className="flex scroll-mt-16 flex-col gap-3 sm:scroll-mt-20">
-            <h2 id="own-title" className="text-title font-semibold text-ink-1">
-              {t('ui.home.own')}
-            </h2>
+          {/* scroll-mt 96px：让出吸顶顶栏，标题和高亮边框也都落在嵌框右上角 72px 高的悬浮工具条下方。 */}
+          <section
+            ref={own}
+            aria-labelledby="own-title"
+            data-flash={flash ? '' : undefined}
+            className="flex scroll-mt-24 flex-col gap-3 rounded-card outline-2 outline-offset-8 outline-transparent data-flash:outline-accent motion-safe:transition-[outline-color] motion-safe:duration-300 motion-safe:ease-ledger"
+          >
+            <div className="flex flex-col gap-1">
+              <h2 id="own-title" className="text-title font-semibold text-ink-1">
+                {t('ui.home.own')}
+              </h2>
+              {/* 为什么不能填自己的营收（Merry Shipmas 试玩反馈）：开局数字统一，D30 榜单才能在服务端公平重放。 */}
+              <p className="text-small text-ink-2">{t('ui.home.ownNote', { cash: formatMoney(START.cash), mrr: formatMoney(START.mrr) })}</p>
+            </div>
             <SiteImport initialUrl={draft?.siteUrl ?? linkUrl} autoInspect={linkUrl !== ''} site={site} onResult={fill} onClear={() => setSite(null)} />
             <form onSubmit={submit} className="flex flex-col gap-4">
               <Field

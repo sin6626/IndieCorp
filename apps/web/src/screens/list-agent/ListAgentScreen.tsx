@@ -11,10 +11,12 @@ import { Button } from '../../ui/Button.tsx';
 import { cx } from '../../ui/cx.ts';
 import { HandshakeSteps } from './HandshakeSteps.tsx';
 import { draftErrors, EMPTY_DRAFT, ListingFields, toListingForm } from './ListingFields.tsx';
+import { PassedSample } from './PassedSample.tsx';
 import { PreviewCard } from './PreviewCard.tsx';
 
 /**
- * `/list-agent`：外部开发者挂牌（PRD 11.1、11.2）。左边表单，右边人才市场预览卡和握手 5 步表；窄屏依次排列。
+ * `/list-agent`：外部开发者挂牌（PRD 11.1、11.2）。左边表单，右边人才市场预览卡和握手 5 步表，表单下方是「通过后是什么样」；
+ * 窄屏依次排列表单、预览卡、握手表，「通过后是什么样」在最后。
  * 底部 sticky 条写明下架同意，右端一个定宽按钮原位切换「提交挂牌 → 重试 → 开一局去雇它」，状态文字在它左边预留的 2 行里替换。
  */
 export function ListAgentScreen() {
@@ -59,8 +61,9 @@ export function ListAgentScreen() {
           <h1 className="text-headline font-semibold text-ink-1 sm:text-display-sm sm:font-medium">{t('ui.listAgent.title')}</h1>
           <p className="text-body text-ink-2 sm:text-emph sm:font-normal">{t('ui.listAgent.subtitle')}</p>
         </header>
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:gap-12">
-          <section aria-labelledby="listing-form-title" className="flex flex-col gap-3">
+        {/* 宽屏右栏跨两行；第二行用 1fr，表单那一行只按表单本身的高度，「通过后是什么样」紧贴表单下方。 */}
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2 md:grid-rows-[auto_1fr] md:gap-12">
+          <section aria-labelledby="listing-form-title" className="flex flex-col gap-3 md:col-start-1 md:row-start-1">
             <h2 id="listing-form-title" className="text-title font-semibold text-ink-1">
               {t('ui.listAgent.form')}
             </h2>
@@ -68,10 +71,11 @@ export function ListAgentScreen() {
               <ListingFields draft={draft} errors={errors} disabled={locked} onChange={setDraft} />
             </form>
           </section>
-          <div ref={result} className="flex scroll-mt-20 flex-col gap-8">
-            <PreviewCard draft={draft} snapshot={snapshot} />
+          <div ref={result} className="flex scroll-mt-20 flex-col gap-8 md:col-start-2 md:row-span-2 md:row-start-1">
+            <PreviewCard draft={draft} addressValid={draft.address.trim() !== '' && !errors.has('address')} snapshot={snapshot} />
             <HandshakeSteps snapshot={snapshot} agent={submitted} />
           </div>
+          <PassedSample className="md:col-start-1 md:row-start-2 md:self-start" />
         </div>
       </main>
 
